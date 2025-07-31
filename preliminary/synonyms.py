@@ -299,7 +299,7 @@ class SynonymSet:
   def __repr__(self) -> str:
     return f'<SynonymSet: "{self.forms_as_string}">'
 
-  def image(self) -> Image:
+  def image(self) -> Image.Image:
     return Image.frombuffer(
       "RGB",
       (self.width, self.height),
@@ -307,7 +307,7 @@ class SynonymSet:
       decoder_name="raw",
     )
 
-  def stack_image(self, *others: Sequence["SynonymSet"]) -> Image:
+  def stack_image(self, *others: Sequence["SynonymSet"]) -> Image.Image:
     stack = [self.pixels]
     height = self.height
     for other in others:
@@ -466,10 +466,10 @@ class SynonymSystem:
       [-log(p) for p in self.signature_probs.values()]
     )
 
-  def image(self) -> Image:
+  def image(self) -> Image.Image:
     return self.synonym_sets[0].stack_image(*self.synonym_sets[1:])
 
-  def summary_image(self, prob_sort: bool=False) -> Image:
+  def summary_image(self, prob_sort: bool=False) -> Image.Image:
     seen_signatures = set()
     keep_sets = []
     probabilities = defaultdict(float)
@@ -653,11 +653,11 @@ def signature_to_form_distribution(signature: Tuple[int]) -> Sequence[Set[int]]:
 
 
 def summary_image_table(
-    images: Sequence[Image],
+    images: Sequence[Image.Image],
     border: int=10,
     ncol: int=5,
     height: int=-1,
-) -> Image:
+) -> Image.Image:
   nrow = ceil(len(images) / ncol)
   width = images[0].width
   if height == -1:

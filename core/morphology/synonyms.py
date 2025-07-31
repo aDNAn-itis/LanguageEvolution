@@ -1,3 +1,4 @@
+from __future__ import annotations
 """Models a morphological system in development.
 
 Following:

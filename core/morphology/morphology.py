@@ -6,15 +6,15 @@ Tools for assigning morphological patterns to paradigms and stem alternants.
 import core.phonology.phonrules as phonrules
 import core.morphology.synonyms as synonyms
 import core.utils as utils
+import core.extension as predictor  # Provides Classifier used in tree_based_prediction
+
+import core.phonology.rule_library as rules
 
 import numpy as np
 import pynini as py
-import core.phonology.rule_library as rules
-import signature_slot_predictor as predictor
-
-from absl import logging
 from collections import defaultdict
 from typing import Dict, Optional, Sequence, Tuple, Union
+import logging
 
 
 def rem_accent(form):

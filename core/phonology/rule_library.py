@@ -1,6 +1,6 @@
 """Library of common phonological rules."""
 
-import phonemes
+import core.phonology.phonemes as phonemes
 
 import pynini as py
 
