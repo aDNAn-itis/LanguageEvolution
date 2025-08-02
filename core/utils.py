@@ -10,6 +10,22 @@ from collections.abc import Iterable
 from scipy.stats import lognorm
 from typing import Any, List, Tuple
 
+import core.phonology.rule_library as rules
+
+def rem_accent(form):
+  return form.replace('"', "").replace("'", "")
+
+
+def stem_and_suffix(form, deaccent=False):
+  stem, suffixes = form.split(rules.MORPH_BOUNDARY, 1)
+  if deaccent:
+    stem, suffixes = rem_accent(stem), rem_accent(suffixes)
+  return stem, suffixes
+
+
+def make_form(stem: str, suffixes: str):
+  return f"{stem}{rules.MORPH_BOUNDARY}{suffixes}"
+
 
 # From https://docs.python.org/3/library/itertools.html
 def powerset(iterable: Iterable[Any]) -> List[Tuple[Any]]:

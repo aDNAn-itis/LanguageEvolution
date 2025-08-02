@@ -1,226 +1,237 @@
-"""Signature-completion (extension) utilities.
-
-The preliminary implementation lived in `preliminary/signature_slot_predictor.py`
-and provided a very small wrapper around scikit-learn decision-tree
-classifiers that could "fill in" unknown (-1) cells of a stem-alternation
-signature.  That functionality is still handy, so we port it here.
-
-Usage
------
->>> from core.extension import Classifier
->>> tree = Classifier(training_signatures, use_num_slots=True)
->>> completed = tree.fill(partial_signature)
-
-This module now also houses *all* strategies that can update / extend a
-Morphology instance once learning evidence becomes available.  Two
-algorithms are currently implemented:
-
-1. drastic_reset_signatures – collapse signatures when one variant
-dominates;
-2. tree_based_prediction      – fill low-frequency slots with a decision-
-                                  tree ensemble.
-
-Each strategy is exposed through the STRATEGIES registry so that the
-simulation code (or YAML config files) can pick the desired method by
-name.
-"""
-
-from __future__ import annotations
-
+from abc import ABC, abstractmethod
 from collections import defaultdict
-from copy import copy
 from typing import Sequence, Tuple
 
+import logging
 import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 
-# ---------------------------------------------------------------------
-# Public exports
-# ---------------------------------------------------------------------
-__all__ = [
-    "Classifier",
-    "drastic_reset_signatures",
-    "tree_based_prediction",
-    "STRATEGIES",
-]
+import core.morphology.morphology as morph
 
-# ---------------------------------------------------------------------
-# Core helper – slot-filling classifier
-# ---------------------------------------------------------------------
 
-class Classifier:
-    """Decision-tree ensemble for slot prediction in morphological signatures."""
+# --------------------------------------------------------------------------- #
+# Generic base class (mirrors AdoptionPolicy)
+# --------------------------------------------------------------------------- #
+
+class ExtensionPolicy(ABC):
+    """Anything that can be called on a Morphology to mutate it in place."""
+
+    @abstractmethod
+    def __call__(self, m: morph.Morphology) -> bool: ...
+    # returns True iff the morphology changed
+
+
+# --------------------------------------------------------------------------- #
+# Default concrete policy
+# --------------------------------------------------------------------------- #
+
+class AnalogyExtensionPolicy(ExtensionPolicy):
+    """
+    **One‐stop** extender that optionally simplifies signatures and then fills
+    missing slots by analogy (decision-tree prediction).
+
+    Parameters
+    ----------
+    simplification_thresh : float | None
+        If provided, perform majority-vote simplification first.  E.g.
+        `0.9` means “if ≥ 90 % of signatures of the same *shape* are identical,
+        replace the minority variants with that majority”.
+        Pass `None` to skip the step.
+    analog_prob : float
+        Probability threshold used when marking a cell as “missing”.
+    criterion : str
+        Criterion for `sklearn.tree.DecisionTreeClassifier`.
+    """
 
     def __init__(
         self,
-        training_signatures: Sequence[Tuple[int]],
         *,
-        use_num_slots: bool = False,
-        criterion: str = "gini",
+        simplification_thresh: float | None = 0.9,
+        analog_prob: float = 1e-4,
+        criterion: str = "log_loss",
     ) -> None:
-        lengths = list({len(s) for s in training_signatures})
-        assert len(lengths) == 1, "All signatures must have the same length"
-        self.length = lengths[0]
-        self.training_signatures = training_signatures
-        self.use_num_slots = use_num_slots
+        self.simplification_thresh = simplification_thresh
+        self.analog_prob = analog_prob
         self.criterion = criterion
 
-        # Build per-slot training matrices.
-        self.X: list[list[list[float]]] = []
-        self.Y: list[list[int]] = []
-        for i in range(self.length):
-            X_slot: list[list[float]] = []
-            Y_slot: list[int] = []
-            for sig in training_signatures:
-                if sig[i] == -1:
-                    continue  # Unknown at this slot → cannot use as training row
-                prefix_features: list[float] = []
-                if use_num_slots:
-                    max_sig = max(sig)
-                    prefix_features.append(0 if max_sig == -1 else max_sig)
-                # Replace -1 with NaN so the tree can treat it as missing.
-                prefix_features.extend([
-                    x if x > -1 else np.nan for x in sig[:i] + sig[i + 1 :]
-                ])
-                X_slot.append(prefix_features)
-                Y_slot.append(sig[i])
-            self.X.append(X_slot)
-            self.Y.append(Y_slot)
+    # --------------------------------------------------------------------- #
+    # Public entry point
+    # --------------------------------------------------------------------- #
 
-        # One decision tree per signature position.
-        self.trees = [
-            DecisionTreeClassifier(criterion=self.criterion) for _ in range(self.length)
-        ]
-        self.train()
+    def __call__(self, m: morph.Morphology) -> bool:
+        changed = False
+        if self.simplification_thresh is not None:
+            changed |= self._simplify(m, self.simplification_thresh)
+        changed |= self._analogy(m, self.analog_prob, self.criterion)
+        return changed
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
+    # --------------------------------------------------------------------- #
+    # Internals
+    # --------------------------------------------------------------------- #
 
-    def train(self) -> None:
-        """Fit each per-slot decision tree."""
-        for X, Y, tree in zip(self.X, self.Y, self.trees):
-            if X:  # Only train if we have rows for this slot.
-                tree.fit(X, Y)
+    # 1) simplification ---------------------------------------------------- #
 
-    def fill(self, sig: Tuple[int], *, sequential: bool = False) -> Tuple[int]:
-        """Fill in unknown (-1) values of *sig* and return a new signature."""
-        assert len(sig) == self.length, "Signature length mismatch"
-        if -1 not in sig:
-            return sig  # already complete
+    @staticmethod
+    def _simplify(m: morph.Morphology, thresh: float) -> bool:
+        stats: dict[str, dict[Tuple[int], int]] = defaultdict(lambda: defaultdict(int))
+        for stem in m.stem_list:
+            sig = m.stem_alternation_signature(stem)
+            stats[str(set(sig))][sig] += 1
 
-        new_sig = list(sig)
-        for i, val in enumerate(sig):
-            if val != -1:
-                continue
-            # Build feature vector for this position.
-            features: list[float] = []
-            if self.use_num_slots:
-                max_sig = max(new_sig if sequential else sig)
-                features.append(0 if max_sig == -1 else max_sig)
-            prefix_seq = list(new_sig[:i]) if sequential else list(sig[:i])
-            suffix_seq = list(sig[i + 1 :])
-            features.extend([x if x > -1 else np.nan for x in prefix_seq + suffix_seq])
-            # Predict and fill.
-            predicted = int(self.trees[i].predict([features])[0])
-            new_sig[i] = predicted
-        return tuple(new_sig)
+        replacements: dict[str, Tuple[int]] = {}
+        for shape, counts in stats.items():
+            total = sum(counts.values())
+            best_sig, best_n = max(counts.items(), key=lambda kv: kv[1])
+            if best_n / total >= thresh:
+                replacements[shape] = best_sig
 
-    # Diagnostic helper – identical to the original naming.
-    def plot(self, idx: int):  # pragma: no cover – diagnostic only
-        import matplotlib.pyplot as plt
-        from sklearn.tree import plot_tree
+        indices, new_sigs = [], []
+        for i, stem in enumerate(m.stem_list):
+            sig = m.stem_alternation_signature(stem)
+            new = replacements.get(str(set(sig)))
+            if new and new != sig:
+                indices.append(i)
+                new_sigs.append(new)
 
-        assert 0 <= idx < self.length
-        plot_tree(self.trees[idx])
-        plt.show()
+        if indices:
+            m.set_signatures(indices, new_sigs)
+            logging.info(f"Simplified {len(indices)} signatures (thresh={thresh})")
+            return True
+        return False
 
+    # 2) analogy fill ------------------------------------------------------ #
 
-# ---------------------------------------------------------------------
-# Extension strategies – paradigm modification algorithms
-# ---------------------------------------------------------------------
+    class _Filler:
+        """One decision tree per slot."""
 
-def drastic_reset_signatures(morphology, thresh: float = 0.9) -> None:
-    """Collapse signatures when one variant overwhelmingly dominates.
-
-    For each *set* of slots, if the most frequent full signature accounts for
-    at least *thresh* share of that set, every rarer signature is replaced by
-    the dominant one (akin to the `--explore_updates=drastic` behaviour in the
-    preliminary code).
-    """
-
-    stats = defaultdict(lambda: defaultdict(int))
-    sigs = []
-    for stem in morphology.stem_list:
-        sig = morphology.stem_alternation_signature(stem)
-        stats[str(set(sig))][sig] += 1
-        sigs.append(sig)
-
-    # Decide winner per slot set.
-    replacements = {}
-    for key in stats:
-        if max(stats[key].values()) / sum(stats[key].values()) >= thresh:
-            best = max(stats[key].items(), key=lambda it: it[1])[0]
-            replacements[key] = best
-
-    # Apply.
-    indices: list[int] = []
-    new_signatures: list[Tuple[int]] = []
-    for i, sig in enumerate(sigs):
-        try:
-            best = replacements[str(set(sig))]
-        except KeyError:
-            continue
-        if best != sig:
-            indices.append(i)
-            new_signatures.append(best)
-    morphology.set_signatures(indices, new_signatures)
-
-
-def tree_based_prediction(
-    morphology,
-    prob: float,
-    path: str | None = None,
-) -> None:
-    """Fill low-probability slots with decision-tree predictions."""
-
-    signatures = morphology.compute_below_threshold_signatures(prob)
-    if not signatures:
-        return
-
-    tree = Classifier(
-        training_signatures=signatures,
-        use_num_slots=True,
-        criterion="log_loss",
-    )
-
-    indices: list[int] = []
-    new_signatures: list[Tuple[int]] = []
-    for i, signature in enumerate(signatures):
-        new_signature = tree.fill(signature, sequential=True)
-        if new_signature != signature:
-            indices.append(i)
-            new_signatures.append(new_signature)
-
-    if path:
-        with open(path, "w") as f:
-            sigs = [
-                morphology.stem_alternation_signature(morphology.stem_list[i])
-                for i in indices
+        def __init__(self, sigs: Sequence[Tuple[int]], criterion: str):
+            lengths = {len(s) for s in sigs}
+            if len(lengths) != 1:
+                raise ValueError("Signatures differ in length")
+            self.L = lengths.pop()
+            self.trees = [
+                DecisionTreeClassifier(criterion=criterion) for _ in range(self.L)
             ]
-            trunc_sigs = [signatures[i] for i in indices]
-            for sig, trunc_sig, new_sig in zip(sigs, trunc_sigs, new_signatures):
-                tag = 1 if new_sig == sig else 0
-                f.write(f"{tag}\t{sig}\t{trunc_sig}\t{new_sig}\n")
+            self._train(sigs)
 
-    morphology.set_signatures(indices, new_signatures)
+        def _train(self, sigs: Sequence[Tuple[int]]):
+            X_cols, y_cols = [[] for _ in range(self.L)], [[] for _ in range(self.L)]
+            for sig in sigs:
+                max_slot = max(sig)
+                numslot = [0] if max_slot == -1 else [max_slot]
+                for i in range(self.L):
+                    if sig[i] == -1:
+                        continue
+                    feats = numslot + [
+                        x if x > -1 else np.nan for x in sig[:i] + sig[i + 1 :]
+                    ]
+                    X_cols[i].append(feats)
+                    y_cols[i].append(sig[i])
+            for T, X, y in zip(self.trees, X_cols, y_cols):
+                if len(set(y)) > 1:
+                    T.fit(X, y)
+
+        def fill(self, sig: Tuple[int]) -> Tuple[int]:
+            sig = list(sig)
+            max_slot = max(sig)
+            numslot = [0] if max_slot == -1 else [max_slot]
+            for i, v in enumerate(sig):
+                if v != -1:
+                    continue
+                feats = numslot + [
+                    x if x > -1 else np.nan for x in sig[:i] + sig[i + 1 :]
+                ]
+                sig[i] = int(self.trees[i].predict([feats])[0])
+            return tuple(sig)
+
+    @staticmethod
+    def _analogy(m: morph.Morphology, prob: float, criterion: str) -> bool:
+        truncated = [
+            m.prob_threshold_signature(stem, prob) for stem in m.stem_list
+        ]
+        filler = AnalogyExtensionPolicy._Filler(truncated, criterion)
+        indices, new_sigs = [], []
+        for i, sig in enumerate(truncated):
+            filled = filler.fill(sig)
+            if filled != sig:
+                indices.append(i)
+                new_sigs.append(filled)
+
+        if indices:
+            m.set_signatures(indices, new_sigs)
+            logging.info(f"Analogy filled {len(indices)} signatures (prob≤{prob})")
+            return True
+        return False
 
 
-# ---------------------------------------------------------------------
-# Simple public registry so callers can choose a strategy by name
-# ---------------------------------------------------------------------
 
-STRATEGIES = {
-    "drastic": drastic_reset_signatures,
-    "tree": tree_based_prediction,
+# --------------------------------------------------------------------------- #
+#  ••• 1) drastic-only policy (majority-vote simplification, NO tree) •••
+# --------------------------------------------------------------------------- #
+
+class DrasticOnlyPolicy(ExtensionPolicy):
+    def __init__(self, *, thresh: float = 0.9):
+        self.thresh = thresh
+
+    def __call__(self, m: morph.Morphology) -> bool:
+        return AnalogyExtensionPolicy._simplify(m, self.thresh)   # reuse helper
+
+
+# --------------------------------------------------------------------------- #
+#  ••• 2) tree-only policy (decision-tree fill, NO simplification) •••
+# --------------------------------------------------------------------------- #
+
+class TreeOnlyPolicy(ExtensionPolicy):
+    def __init__(self, *, prob: float = 1e-4, criterion: str = "log_loss"):
+        self.prob = prob
+        self.criterion = criterion
+
+    def __call__(self, m: morph.Morphology) -> bool:
+        return AnalogyExtensionPolicy._analogy(m, self.prob, self.criterion)
+
+
+# --------------------------------------------------------------------------- #
+#  ••• 3) switch-after-k policy (tree for k steps, then drastic) •••
+# --------------------------------------------------------------------------- #
+
+class SwitchAfterK(ExtensionPolicy):
+    def __init__(
+        self,
+        *,
+        k: int,
+        thresh: float = 0.9,
+        prob: float = 1e-4,
+        criterion: str = "log_loss",
+    ):
+        self.k = k
+        self.step = 0
+        self.tree_phase   = TreeOnlyPolicy(prob=prob, criterion=criterion)
+        self.drastic_phase = DrasticOnlyPolicy(thresh=thresh)
+
+    def __call__(self, m: morph.Morphology) -> bool:
+        policy = self.drastic_phase if self.step >= self.k else self.tree_phase
+        changed = policy(m)
+        self.step += 1
+        return changed
+
+
+# --------------------------------------------------------------------------- #
+#  UPDATE THE REGISTRY
+# --------------------------------------------------------------------------- #
+
+_POLICY_REGISTRY: dict[str, type[ExtensionPolicy]] = {
+    "analogy"   : AnalogyExtensionPolicy,  # (drastic + tree)
+    "drastic"   : DrasticOnlyPolicy,       # drastic only
+    "tree"      : TreeOnlyPolicy,          # tree only
+    "switch_k"  : SwitchAfterK,            # tree → drastic after k
 }
+
+def make_policy(name: str = "analogy", **kwargs) -> ExtensionPolicy:
+    try:
+        cls = _POLICY_REGISTRY[name]
+    except KeyError as e:
+        raise ValueError(
+            f"Unknown extension policy '{name}'. "
+            f"Available: {list(_POLICY_REGISTRY)}"
+        ) from e
+    return cls(**kwargs)

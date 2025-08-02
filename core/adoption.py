@@ -1,60 +1,41 @@
 import random
-import logging
-from typing import TYPE_CHECKING
+from typing import Protocol
+from core.agent import Agent
 
-if TYPE_CHECKING:
-    from core.agent import Agent  # pragma: no cover
-
-
-class AdoptionPolicy:
-    """Simple stochastic replacement policy used during conversation.
-
-    The listener replaces its current form with the speaker's form with
-    probability ``probability_of_acceptance``.
+class AdoptionPolicy(Protocol):
+    """
+    A callable object deciding whether the *listener* adopts *form*.
     """
 
-    def __init__(self, probability_of_acceptance: float = 0.01):
-        self.probability_of_acceptance = probability_of_acceptance
-
-    # ---------------------------------------------------------------------
-    # Public API
-    # ---------------------------------------------------------------------
-    def maybe_adopt(
+    def __call__(
         self,
+        *,
         speaker: "Agent",
         listener: "Agent",
         stem_index: int,
         affix_index: int,
         form: str,
-    ) -> bool:
-        """Decide whether *listener* adopts *form* uttered by *speaker*.
+    ) -> bool: ...
 
-        Parameters
-        ----------
-        speaker, listener : Agent
-            Agents involved in the interaction.
-        stem_index, affix_index : int
-            Coordinates of the form in the paradigm.
-        form : str
-            The form uttered by the speaker.
+class BernoulliAdoption(AdoptionPolicy):
+    """Listener adopts with a fixed probability (status quo behaviour)."""
 
-        Returns
-        -------
-        bool
-            ``True`` if adoption happened.
-        """
-        current_form = listener.morphology.get_form(stem_index, affix_index)
-        if form == current_form:
-            return False  # nothing to do
+    def __init__(self, p: float = 0.01) -> None:
+        self.p = p
 
-        if random.random() >= self.probability_of_acceptance:
+    def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
+        # short-circuit if nothing would change
+        if form == listener.morphology.get_form(stem_index, affix_index):
             return False
 
-        # Determine whether the stem itself changes.
-        other_stem = listener.morphology.stem_list[stem_index]
-        this_stem = speaker.morphology.stem_list[stem_index]
-        stem_change = other_stem != this_stem
+        if random.random() >= self.p:
+            return False
 
+        # adopt
+        stem_change = (
+            listener.morphology.stem_list[stem_index]
+            != speaker.morphology.stem_list[stem_index]
+        )
         listener.morphology.set_form(
             stem_index,
             affix_index,
@@ -62,15 +43,18 @@ class AdoptionPolicy:
             record_transfer=True,
             stem_change=stem_change,
         )
-
-        logging.debug(
-            "Adoption: '%s' (%d,%d) transferred from Agent %d to Agent %d (stem_change=%s)",
-            form,
-            stem_index,
-            affix_index,
-            speaker.idx,
-            listener.idx,
-            stem_change,
-        )
         return True
 
+_POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
+    "bernoulli"   : BernoulliAdoption,       # drastic only
+}
+
+def make_policy(name: str = "bernoulli", **kwargs) -> AdoptionPolicy:
+    try:
+        cls = _POLICY_REGISTRY[name]
+    except KeyError as e:
+        raise ValueError(
+            f"Unknown adoption policy '{name}'. "
+            f"Available: {list(_POLICY_REGISTRY)}"
+        ) from e
+    return cls(**kwargs)

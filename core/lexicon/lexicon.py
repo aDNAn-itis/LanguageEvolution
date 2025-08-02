@@ -42,7 +42,7 @@ class Lexicon:
     return self._forms[:n]
 
 
-SYNONYM_IMAGE_WIDTH_TO_HEIGHT_RATIO = 10
+SYNONYM_IMAGE_WIDTH_TO_HEIGHT_RATIO = 1
 
 
 def gen_relative_frequencies(
@@ -63,5 +63,3 @@ def gen_relative_frequencies(
   if sorted:
     result.sort(reverse=True)
   return [f/tot for f in result]
-
-

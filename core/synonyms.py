@@ -1,4 +1,7 @@
-from __future__ import annotations
+# coding=utf-8
+# Copyright 2024 Sakana AI - All Rights Reserved
+# Unauthorized copying of this file, via any medium is strictly prohibited
+# Proprietary and confidential
 """Models a morphological system in development.
 
 Following:
@@ -296,7 +299,7 @@ class SynonymSet:
   def __repr__(self) -> str:
     return f'<SynonymSet: "{self.forms_as_string}">'
 
-  def image(self) -> Image:
+  def image(self) -> Image.Image:
     return Image.frombuffer(
       "RGB",
       (self.width, self.height),
@@ -304,7 +307,7 @@ class SynonymSet:
       decoder_name="raw",
     )
 
-  def stack_image(self, *others: Sequence["SynonymSet"]) -> Image:
+  def stack_image(self, *others: Sequence["SynonymSet"]) -> Image.Image:
     stack = [self.pixels]
     height = self.height
     for other in others:
@@ -409,159 +412,6 @@ class SynonymSystem:
     else:
       assert len(target_probabilities) == len(synonym_sets)
       self.target_probabilities = target_probabilities
-    self._compute_costs()
-
-  def _compute_costs(self):
-    # `variation` for size n represents the number of distinct distribution
-    # patterns for a SynonymSet with n distinct forms. Thus
-    #
-    # 1112
-    # 1211
-    # 1221
-    #
-    # for two stem alternants would represent three different patterns hence
-    # variation[2] = 3
-    #
-    # The cost for the system is just the sum of these with the idea being that
-    # a system with higher numbers of patterns per stem-alternant count is more
-    # costly, per Carstairs-McCarthy.
-    #
-    # `weighted_variation_cost` downweights the cost for more populous `n`.
-    #
-    # `individual_cost` is another way of getting at this, being the sum of the
-    # cost of the individual synonym sets, as defined above.
-    #
-    # `weighted_individual_cost` downweights the costs in `individual_costs` by
-    # their relative frequency.
-    #
-    # This is all experimental: we provide a range of costs and will figure out
-    # which one(s) is/are the most useful.
-    variation = defaultdict(set)
-    variation_probs = defaultdict(float)
-    for synonym_set, prob in zip(self.synonym_sets, self.target_probabilities):
-      variation[synonym_set.set_size].add(synonym_set.signature)
-      variation_probs[synonym_set.set_size] += prob
-    self.variation = variation
-    self.variation_probs = variation_probs
-    self.variation_cost = sum([len(variation[s]) for s in self.variation])
-    self.weighted_variation_cost = sum(
-      [len(variation[s]) * (1 - variation_probs[s]) for s in self.variation]
-    )
-    self.individual_cost = sum([s.cost for s in self.synonym_sets])
-    self.weighted_individual_cost = sum(
-      [s.cost * (1 - w) for s, w in zip(
-        self.synonym_sets,
-        self.target_probabilities,
-      )]
-    )
-    # New cost of the system, which hopefully makes more sense than the above:
-    # -log of the sum of the least probability slot for a signature. The
-    # intuition is that a signature with a slot that is very unlikely to be
-    # observed and for which there are not many instances of that signature in
-    # the dataset, should go away.
-    self.signature_cost = sum(
-      [-log(p) for p in self.signature_probs.values()]
-    )
-
-  def image(self) -> Image:
-    return self.synonym_sets[0].stack_image(*self.synonym_sets[1:])
-
-  def summary_image(self, prob_sort: bool=False) -> Image:
-    seen_signatures = set()
-    keep_sets = []
-    probabilities = defaultdict(float)
-    for synonym_set, prob in zip(self.synonym_sets, self.target_probabilities):
-      if synonym_set.signature not in seen_signatures:
-        keep_sets.append(synonym_set)
-        seen_signatures.add(synonym_set.signature)
-      probabilities[synonym_set.signature] += prob
-    if prob_sort:
-      keep_sets.sort(key=lambda s: probabilities[s.signature], reverse=True)
-    else:
-      keep_sets.sort(key=lambda s: s.signature)
-    probabilities = [probabilities[s.signature] for s in keep_sets]
-    image = keep_sets[0].stack_image(*keep_sets[1:])
-
-    def make_weight_border(probabilities):
-      cell_width = keep_sets[0].cell_width
-      width = cell_width
-      height = keep_sets[0].height
-      border = keep_sets[0].border
-      num_sigs = len(keep_sets)
-      grays = [_prob_to_gray(p) for p in probabilities]
-      grays = [(f"{g:06x}", g) for g in grays]
-      images = []
-      for i in range(len(probabilities)):
-        signature = (i,)
-        pixels = _create_pixels(
-          width,
-          height,
-          cell_width,
-          signature,
-          border,
-          grays,
-        )
-        images.append(
-          Image.frombuffer(
-            "RGB",
-            (width, height),
-            pixels,
-            decoder_name="raw",
-          )
-        )
-      dst = Image.new("RGB", (width, height * len(probabilities)))
-      height_offset = 0
-      for image in images:
-        dst.paste(image, (0, height_offset))
-        height_offset += height
-      image = dst
-      return image
-
-    weight_border = make_weight_border(probabilities)
-
-    dst = Image.new("RGB", (image.width + weight_border.width, image.height))
-    dst.paste(weight_border, (0, 0))
-    dst.paste(image, (weight_border.width, 0))
-    image = dst
-    return image
-
-  # WIP: These next two may not be needed as such.
-  # Return (one of the) worst offending variant-count-set and its cardinality:
-  def worst(self) -> Tuple[int]:
-    worst_var = -1
-    worst_set = -1
-    worst_sigs = {}
-    for s in self.variation:
-      if len(self.variation[s]) > worst_var:
-        worst_var = len(self.variation[s])
-        worst_set = s
-        worst_sigs = self.variation[s]
-    return worst_set, worst_var, worst_sigs
-
-  def find_synonym_sets_with_signatures(
-      self,
-      signatures: Sequence[Tuple[int]],
-  ) -> Sequence[SynonymSet]:
-    return [s for s in self.synonym_sets if s.signature in signatures]
-
-  @property
-  def num_systems(self):
-    return len(self.synonym_sets)
-
-  # Needed?
-  def replace(self, forms_as_string: str, new_synonym_set: SynonymSet) -> bool:
-    for i in range(self.num_systems):
-      if self.synonym_sets[i].forms_as_string == forms_as_string:
-        break
-    if i < self.num_systems:
-      self.synonym_sets[i] = new_synonym_set
-      self._compute_costs()
-      return True
-    return False
-
-  def add(self, new_synonym_set: SynonymSet):
-    self.synonym_sets.append(new_synonym_set)
-    self._compute_costs()
 
   def update_system(
       self,
@@ -650,11 +500,11 @@ def signature_to_form_distribution(signature: Tuple[int]) -> Sequence[Set[int]]:
 
 
 def summary_image_table(
-    images: Sequence[Image],
+    images: Sequence[Image.Image],
     border: int=10,
     ncol: int=5,
     height: int=-1,
-) -> Image:
+) -> Image.Image:
   nrow = ceil(len(images) / ncol)
   width = images[0].width
   if height == -1:
