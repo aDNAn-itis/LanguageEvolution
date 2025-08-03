@@ -187,10 +187,16 @@ class ParadigmInstance(Paradigm):
 
 
 class InflectedWord(ParadigmInstance):
-  def __init__(self, features: Sequence[Feature], affix_type="suffix"):
+  def __init__(
+      self,
+      features: Sequence[Feature],
+      lexeme_probability: float=0.0,
+      affix_type="suffix",
+  ):
     super(InflectedWord, self).__init__(features, affix_type)
     self.stem_forms = collections.defaultdict(list)
     self.semantics_to_stem_form = collections.defaultdict(str)
+    self.lexeme_probability = lexeme_probability
 
   def set_stem_form(self, form: str, slots: Sequence[str]=[]) -> None:
     if slots:
@@ -223,4 +229,4 @@ class InflectedWord(ParadigmInstance):
     return self._signature(self.semantics_to_stem_form)
 
   def compute_synonymy(self) -> int:
-    return len(set(self.stem_signature()))
+    return len(set(self.stem_signature())) - 1
