@@ -7,6 +7,11 @@ from absl import flags
 from absl import logging
 from absl.testing import absltest
 
+VOLUME = flags.DEFINE_integer(
+  "volume",
+  1_000,
+  "Number of paradigms to create en masse to test capacity.",
+)
 
 SANSKRIT_ADJECTIVE_ENDINGS = [
   ("cas=nom,gen=mas,num=sg", "as"),
@@ -320,6 +325,16 @@ class ParadigmTest(absltest.TestCase):
     self.assertEqual(signature[1], 1)
     forms = paradigm.gen_forms()
     self.assertEqual(forms[1][1], "dufus#a")
+
+  def test_volume(self) -> None:
+    paradigms = []
+    for _ in range(VOLUME.value):
+      paradigm = p.InflectedWord([self.cas, self.gen, self.num])
+      for f, e in SANSKRIT_ADJECTIVE_ENDINGS:
+        paradigm.set_affix_form(f, e)
+      paradigm.set_stem_form("sundar")
+      paradigms.append(paradigm)
+    self.assertEqual(len(paradigms), VOLUME.value)
 
 
 if __name__ == "__main__":
