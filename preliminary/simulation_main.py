@@ -273,9 +273,19 @@ def run_simulation():
   height = max(
     [max([image.height for image in image_set]) for image_set in image_sets],
   )
+  all_images = []
   for idx, image_dir, image_set in zip(indices, image_dirs, image_sets):
     image_table = syn.summary_image_table(image_set, height=height)
     image_table.save(f"{OUTPUT_BASE.value}/{image_dir}/all_agents_{idx}.png")
+    all_images.append(image_table)
+  all_images[0].save(
+    f"{OUTPUT_BASE.value}/all_agents.gif",
+    save_all=True,
+    append_images=all_images[1:],
+    optimize=False,
+    duration=1000,
+    loop=0,
+  )
 
 
 def main(unused_argv):
