@@ -13,13 +13,13 @@ import networkx as nx
 
 
 def build_neighbor_lists(
-    num_agents: int,
-    kind: str = "scale_free",       # "scale_free" or "log_normal"
+    num_agents,
+    kind="scale_free",       # "scale_free" or "log_normal"
     *,
-    use_networkx: bool = False,     # eventually retire legacy
-    seed: int | None = None,        # forwarded to random / networkx
+    use_networkx=False,     # eventually retire legacy
+    seed=None,        # forwarded to random / networkx
     **nx_kwargs,                    # extra args to NetworkX (m, mu, sigma…)
-) -> List[List[int]]:
+):
     """
     Return adjacency lists for each agent (undirected, connected).
 

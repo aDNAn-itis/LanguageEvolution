@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 import logging
 import numpy as np
@@ -46,7 +46,7 @@ class AnalogyExtensionPolicy(ExtensionPolicy):
     def __init__(
         self,
         *,
-        simplification_thresh: float | None = 0.9,
+        simplification_thresh: Optional[float] = 0.9,
         analog_prob: float = 1e-4,
         criterion: str = "log_loss",
     ) -> None:
@@ -128,7 +128,7 @@ class AnalogyExtensionPolicy(ExtensionPolicy):
                     X_cols[i].append(feats)
                     y_cols[i].append(sig[i])
             for T, X, y in zip(self.trees, X_cols, y_cols):
-                if len(set(y)) > 1:
+                if len(y) > 0:  # Only need some training data
                     T.fit(X, y)
 
         def fill(self, sig: Tuple[int]) -> Tuple[int]:
@@ -226,12 +226,14 @@ _POLICY_REGISTRY: dict[str, type[ExtensionPolicy]] = {
     "switch_k"  : SwitchAfterK,            # tree → drastic after k
 }
 
-def make_policy(name: str = "analogy", **kwargs) -> ExtensionPolicy:
+def make_policy(name: str = "analogy", kind: str = None, **kwargs) -> ExtensionPolicy:
+    # Support both 'name' and 'kind' for backward compatibility
+    policy_name = kind if kind is not None else name
     try:
-        cls = _POLICY_REGISTRY[name]
+        cls = _POLICY_REGISTRY[policy_name]
     except KeyError as e:
         raise ValueError(
-            f"Unknown extension policy '{name}'. "
+            f"Unknown extension policy '{policy_name}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
     return cls(**kwargs)

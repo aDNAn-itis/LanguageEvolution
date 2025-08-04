@@ -3,21 +3,24 @@
 import core.morphology.morphology as morph
 
 from copy import deepcopy
+from typing import Optional
 
 from core.adoption import AdoptionPolicy, BernoulliAdoption
-from core.extension import ExtensionPolicy, TreeBasedExtensionPolicy
+from core.extension import ExtensionPolicy, TreeOnlyPolicy
+from core.contact import ContactPolicy, RandomContact
 
 
 class Agent:
     """Simple agent model, with grammar."""
-    def __init__(self, morphology: morph.Morphology, idx: int, adoption_policy: AdoptionPolicy | None = None, extension_policy: ExtensionPolicy | None = None):
+    def __init__(self, morphology: morph.Morphology, idx: int, adoption_policy: Optional[AdoptionPolicy] = None, extension_policy: Optional[ExtensionPolicy] = None, contact_policy: Optional[ContactPolicy] = None, utterance_length: int = 1):
         # Deep-copy so each agent can diverge.
         self.morphology = deepcopy(morphology)
         self.other_agents = []
         self.idx = idx
         self.adoption_policy = adoption_policy or BernoulliAdoption(p=0.01)
-        self.extension_policy = extension_policy or TreeBasedExtensionPolicy()
-        self.contact_policy = contact_policy or BernoulliContactPolicy()
+        self.extension_policy = extension_policy or TreeOnlyPolicy()
+        self.contact_policy = contact_policy or RandomContact()
+        self.utterance_length = utterance_length
 
     def __repr__(self) -> str:
         others = [a.idx for a in self.other_agents]
@@ -71,30 +74,42 @@ class Agent:
     def step(self) -> None:
         """
         One conversational tick for *this* agent.
-
-        1. Choose a set of interlocutors via `contact_strategy`.
-        2. For each partner pick a random (stem, affix) pair to utter.
-        3. Partner hears and may adopt.
-        4. Optionally extend morphology after talking.
+        Combined communication + extension for backward compatibility.
         """
-        partners = self.contact_strategy(self.other_agents)
+        self.communicate()
+        self.extend()
+
+    def communicate(self) -> None:
+        """
+        Communication phase: talk to selected partners.
+
+        1. Choose a set of interlocutors via `contact_policy`.
+        2. Generate `utterance_length` random forms to share.
+        3. Partners hear and may adopt.
+        """
+        partners = self.contact_policy(self.other_agents)
 
         if not partners:
             return  # isolated or strategy returned empty
 
-        # pick one random form to re-use with *all* partners this tick
-        stem_idx, aff_idx, form = self.morphology.random_generation(1)[0]
+        # Generate forms to communicate (configurable length)
+        forms = self.morphology.random_generation(self.utterance_length)
 
         for partner in partners:
-            partner.hear(
-                speaker=self,
-                stem_index=stem_idx,
-                affix_index=aff_idx,
-                form=form,
-            )
+            for stem_idx, aff_idx, form in forms:
+                partner.hear(
+                    speaker=self,
+                    stem_index=stem_idx,
+                    affix_index=aff_idx,
+                    form=form,
+                )
 
-        # chance to innovate after the conversation
-        self.extend_morphology()
+    def extend(self) -> bool:
+        """
+        Extension phase: apply extension policy.
+        Returns True if morphology changed.
+        """
+        return self.extend_morphology()
 
 
     def random_generation(self, n: int = 100):

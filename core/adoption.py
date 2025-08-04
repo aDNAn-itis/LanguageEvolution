@@ -1,6 +1,5 @@
 import random
 from typing import Protocol
-from core.agent import Agent
 
 class AdoptionPolicy(Protocol):
     """
@@ -49,12 +48,13 @@ _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
     "bernoulli"   : BernoulliAdoption,       # drastic only
 }
 
-def make_policy(name: str = "bernoulli", **kwargs) -> AdoptionPolicy:
+def make_policy(name: str = "bernoulli", kind: str = None, **kwargs) -> AdoptionPolicy:
+    policy_name = kind if kind is not None else name
     try:
-        cls = _POLICY_REGISTRY[name]
+        cls = _POLICY_REGISTRY[policy_name]
     except KeyError as e:
         raise ValueError(
-            f"Unknown adoption policy '{name}'. "
+            f"Unknown adoption policy '{policy_name}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
     return cls(**kwargs)

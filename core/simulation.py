@@ -4,42 +4,17 @@ Simulation driver (“model”).
 * builds Population from a config
 * builds an activation Scheduler
 * runs `.step()` on each agent for `ticks` iterations
-* records metrics each tick into a pandas DataFrame
 """
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import List, Callable
+from typing import List
 import importlib
 
 import pandas as pd
 
-from population import Population, PopulationConfig   # your existing module
-from scheduler import make_scheduler
-from metrics import MetricCollector, MetricFn
-
-
-# ─── config helpers ─────────────────────────────────────────────────────── #
-
-@dataclass
-class SchedulerConfig:
-    kind: str = "sequential"   # seq | random
-    seed: int | None = None
-
-@dataclass
-class SimulationConfig:
-    population: PopulationConfig
-    ticks: int = 10
-    scheduler: SchedulerConfig = field(default_factory=SchedulerConfig)
-    metric_fns: List[str] = field(default_factory=list)   # dotted import paths
-
-
-def _resolve_functions(names: List[str]) -> List[MetricFn]:
-    """Turn dotted strings into callables."""
-    out: List[MetricFn] = []
-    for dotted in names:
-        mod, fn = dotted.rsplit(".", 1)
-        out.append(getattr(importlib.import_module(mod), fn))
-    return out
+from core.population import Population
+from core.scheduler import make_scheduler, PhasedScheduler
+from core.metrics import artifacts
+from core.config import SimulationConfig
 
 
 # ─── core model ─────────────────────────────────────────────────────────── #
@@ -49,24 +24,42 @@ class Simulation:
         self.cfg = cfg
         self.population: Population = Population.from_config(cfg.population)
 
+        scheduler_kwargs = {}
+        if cfg.scheduler.kind in ["phased", "phases"]:
+            scheduler_kwargs["comm_order"] = cfg.scheduler.comm_order
+            scheduler_kwargs["ext_order"] = cfg.scheduler.ext_order
+            
         self.scheduler = make_scheduler(
             cfg.scheduler.kind,
             len(self.population),
             seed=cfg.scheduler.seed,
+            **scheduler_kwargs
         )
 
-        metric_fns = _resolve_functions(cfg.metric_fns)
-        self.metrics = MetricCollector(metric_fns)
+        print("initializing simulation")
 
     # single tick
     def step(self, t: int) -> None:
-        for idx in self.scheduler.order():
-            self.population.agents[idx].step()
-        self.metrics.collect(self.population, t)
+        print(f"step {t}")
+        if isinstance(self.scheduler, PhasedScheduler):
+            # Communication phase: all agents communicate
+            for idx in self.scheduler.get_communication_order():
+                self.population.agents[idx].communicate()
+            
+            # Extension phase: all agents extend
+            for idx in self.scheduler.get_extension_order():
+                self.population.agents[idx].extend()
+        else:
+            # Standard single-phase scheduling
+            for idx in self.scheduler.order():
+                self.population.agents[idx].step()
+                
+        # Generate output files directly like preliminary system
+        artifacts(self.population, t)
 
     # full run
     def run(self) -> pd.DataFrame:
-        self.metrics.collect(self.population, 0)      # snapshot before talking
+        artifacts(self.population, 0)     # snapshot before talking
         for t in range(1, self.cfg.ticks + 1):
             self.step(t)
-        return self.metrics.dataframe()
+        return 

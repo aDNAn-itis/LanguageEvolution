@@ -11,78 +11,20 @@
 """
 
 import random
-from dataclasses import dataclass, field
-from typing import Any, List, Mapping, Optional, Sequence
+from typing import List, Optional, Sequence, Dict
+from collections import defaultdict
 
 import networkx as nx
 
 import core.network as net
 import core.phonology.phonrules as phonrules
-from core.lexicon import Lexicon, gen_relative_frequencies
+from core.lexicon.lexicon import gen_relative_frequencies
 from core.morphology.morphology import Morphology
 from core.agent import Agent
 from core.adoption import make_policy as make_adopt
 from core.extension import make_policy as make_ext
-from contact import make_policy as make_contact  # NEW
-
-# ───────────────────────────── config structures ──────────────────────────── #
-
-@dataclass
-class GrammarConfig:
-    """Shared linguistic resources (one per *population*)."""
-
-    stems: Lexicon
-    affixes: Lexicon
-    rule_bundles: Sequence[Sequence[phonrules.Rule]]
-
-    num_stems: int = 1_000
-    num_affixes: int = 10
-    num_dialects: int = 1
-
-    dialect_different_stems: int = 0
-    dialect_different_affixes: int = 0
-    agent_is_dialect: bool = False
-
-    # optional fixed affix list
-    affix_list: Optional[Sequence[str]] = None
-    split_affix_list_among_agents: bool = False
-
-    # reproducibility
-    seed: Optional[int] = None
-
-
-@dataclass
-class AgentConfig:
-    """Per-agent behavioural knobs."""
-
-    adoption_policy: Mapping[str, Any] = field(
-        default_factory=lambda: {"kind": "bernoulli", "p": 0.01}
-    )
-    extension_policy: Mapping[str, Any] = field(
-        default_factory=lambda: {"kind": "analogy"}
-    )
-    contact_policy: Mapping[str, Any] = field(        # NEW
-        default_factory=lambda: {"kind": "random"}
-    )
-
-
-@dataclass
-class NetworkConfig:
-    """How to connect the agents."""
-
-    kind: str = "scale_free"  # or "log_normal"
-    seed: Optional[int] = None
-
-
-@dataclass
-class PopulationConfig:
-    """Everything needed to build a :class:`Population`."""
-
-    num_agents: int
-    grammar: GrammarConfig
-    agent: AgentConfig = field(default_factory=AgentConfig)
-    network: NetworkConfig = field(default_factory=NetworkConfig)
-
+from core.contact import make_policy as make_contact  
+from core.config import PopulationConfig, GrammarConfig
 
 # ──────────────────────────────── Population ──────────────────────────────── #
 
@@ -113,11 +55,11 @@ class Population:
         acfg = cfg.agent
 
         # global pools
-        stem_pool = gcfg.stems.random(gcfg.num_stems, rng=rng)
+        stem_pool = gcfg.stems.random(gcfg.num_stems)
         base_affixes = (
             list(gcfg.affix_list)
             if gcfg.affix_list is not None
-            else gcfg.affixes.random(gcfg.num_affixes, rng=rng)
+            else gcfg.affixes.random(gcfg.num_affixes)
         )
 
         per_agent_affixes = _maybe_split_affixes(
@@ -153,6 +95,7 @@ class Population:
                 adoption_policy=make_adopt(**acfg.adoption_policy),
                 extension_policy=make_ext(**acfg.extension_policy),
                 contact_policy=make_contact(**acfg.contact_policy),  # NEW
+                utterance_length=acfg.utterance_length,
             )
             agents.append(agent)
         return agents
@@ -161,7 +104,7 @@ class Population:
     @staticmethod
     def _build_graph(cfg: PopulationConfig, agents: List[Agent]) -> nx.Graph:
         ncfg = cfg.network
-        adjacency = net.build_neighbor_lists(cfg.num_agents, ncfg.kind, ncfg.seed)
+        adjacency = net.build_neighbor_lists(cfg.num_agents, ncfg.kind, seed=ncfg.seed)
 
         G = nx.Graph()
         G.add_nodes_from(range(cfg.num_agents))
@@ -178,8 +121,41 @@ class Population:
     def num_edges(self) -> int:
         return self.graph.number_of_edges()
 
-    def __repr__(self) -> str:  # pragma: no cover
+    def __repr__(self) -> str:  
         return f"<Population | {len(self)} agents, {self.num_edges()} edges>"
+
+    def compute_system_rewards(self) -> Dict[str, float]:
+        """Computes the system rewards.
+
+        From the morphologies:
+        - Number of paradigms.
+        - Number of stem alternate patterns.
+        - Phonetic distance between forms.
+        - Articulatory ease.
+
+        For the population
+        - To what extent agents agree on forms.
+
+        Returns:
+        A dictionary with the reward components.
+        """
+        reward = defaultdict(float)
+        for agent in self.agents:
+            agent_reward = agent.compute_system_rewards()
+        for k in agent_reward:
+            reward[k] += agent_reward[k]
+
+        disagr = 0
+        for i in range(len(self.agents) - 1):
+            i_forms = self.agents[i].morphology.all_forms()
+        for j in range(i + 1, len(self.agents)):
+            j_forms = self.agents[j].morphology.all_forms()
+            for f1, f2 in zip(i_forms, j_forms):
+                disagr += 0 if f1 == f2 else 1
+
+        reward["clashing_forms"] = -disagr
+        reward["total"] = sum(reward.values())
+        return reward
 
 
 # ────────────────────────── module-private helpers ────────────────────────── #

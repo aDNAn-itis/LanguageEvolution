@@ -3,4 +3,5 @@ matplotlib
 numpy
 pynini
 scipy
-sklearn
+scikit-learn
+networkx

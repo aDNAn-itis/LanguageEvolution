@@ -13,9 +13,9 @@ The interface now aligns with that usage.
 """
 
 import random
-from typing import Protocol, List, Sequence
+from typing import Optional, Protocol, List, Sequence
 
-from core.agent import Agent  # noqa: F401  (type checking only)
+# Agent import removed to avoid circular dependency
 
 # --------------------------------------------------------------------------- #
 # public Protocol
@@ -51,7 +51,7 @@ class RandomContact(ContactPolicy):
         Shuffle the returned partner list before returning.
     """
 
-    def __init__(self, *, p_one: float | None = None, seed: int | None = None,
+    def __init__(self, *, p_one: Optional[float] = None, seed: Optional[int] = None,
                  shuffle: bool = True):
         if p_one is not None and not (0.0 <= p_one <= 1.0):
             raise ValueError("p_one must be in [0, 1]")
@@ -78,7 +78,7 @@ class RandomContact(ContactPolicy):
 class KRandomContact(ContactPolicy):
     """Exactly *k* distinct random neighbours (or all if degree < k)."""
 
-    def __init__(self, k: int, *, seed: int | None = None, shuffle: bool = True):
+    def __init__(self, k: int, *, seed: Optional[int] = None, shuffle: bool = True):
         if k <= 0:
             raise ValueError("k must be positive")
         self.k = k
@@ -105,12 +105,13 @@ _POLICY_REGISTRY: dict[str, type[ContactPolicy]] = {
 }
 
 
-def make_policy(name: str = "random", **kwargs) -> ContactPolicy:
+def make_policy(name: str = "random", kind: str = None, **kwargs) -> ContactPolicy:
+    policy_name = kind if kind is not None else name
     try:
-        cls = _POLICY_REGISTRY[name]
+        cls = _POLICY_REGISTRY[policy_name]
     except KeyError as e:
         raise ValueError(
-            f"Unknown contact policy '{name}'. "
+            f"Unknown contact policy '{policy_name}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
     return cls(**kwargs)
