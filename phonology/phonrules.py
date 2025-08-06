@@ -15,8 +15,10 @@ import pynini as py
 
 from pynini.lib import byte
 from pynini.lib import rewrite
+from typing import Any
 
 BOUNDARIES = [ph.MORPH_BOUNDARY, ph.WORD_BOUNDARY]
+
 
 def _morph_boundary_conservation(inp: str, out: str) -> bool:
   """For simplicity in processing rules MUST preserve boundaries.
@@ -35,18 +37,20 @@ def _morph_boundary_conservation(inp: str, out: str) -> bool:
 
 RULES = {}
 
+
 class RuleSchema:
   """RuleSchema.
 
   Derived classes must implement _apply and _list_maker.
   """
   def __init__(self):
+    self.name = ""
     pass
 
-  def _apply(self, string: str) -> py.FstLike:
+  def _apply(self, string: str) -> Any:
     raise NotImplementedError
 
-  def _list_maker(self, output: py.FstLike) -> Sequence[str]:
+  def _list_maker(self, output: Any) -> Sequence[str]:
     raise NotImplementedError
 
   def tolist(self, inp: str) -> Sequence[str]:
@@ -94,11 +98,11 @@ class Rule(RuleSchema):
     return list(output.paths().ostrings())
 
 
-class Cascade(Rule):
+class Cascade(RuleSchema):
   """Cascade of rules."""
   def __init__(
       self,
-      *rules: Sequence[Rule],
+      *rules: Sequence[RuleSchema],
   ) -> None:
     self._rules = rules
     self.num_rules = len(self._rules)
@@ -107,8 +111,11 @@ class Cascade(Rule):
   def __repr__(self):
     return f"<Cascade: {', '.join(self.rule_names)}>"
 
-  def _apply(self, string: str) -> py.FstLike:
+  def _apply(self, string: str) -> Any:
     output = string
     for r in self._rules:
       output = r._apply(output)
     return output
+
+  def _list_maker(self, output: Any) -> Sequence[str]:
+    return self._rules[-1]._list_maker(output)
