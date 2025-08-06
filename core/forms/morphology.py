@@ -11,8 +11,8 @@ from typing import Sequence, Tuple, Union
 import logging
 
 from core.utils import stem_and_suffix, make_form, zipf, p_from_inclusion_exclusion, rem_accent
-from core.morphology.wordforms import WordForms
-import core.morphology.synonyms as synonyms
+from core.forms.wordforms import WordForms
+import core.forms.synonyms as synonyms
 
 from typing import Dict, Optional, Sequence, Tuple, Union
 import pynini as py

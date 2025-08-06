@@ -1,5 +1,5 @@
 import core.phonology.phonrules as phonrules
-import core.morphology.synonyms as synonyms
+import core.forms.synonyms as synonyms
 from core.utils import rem_accent, stem_and_suffix, make_form
 
 from typing import Sequence, Tuple

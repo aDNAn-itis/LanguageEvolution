@@ -19,7 +19,7 @@ import networkx as nx
 import core.network as net
 import core.phonology.phonrules as phonrules
 from core.lexicon.lexicon import gen_relative_frequencies
-from core.morphology.morphology import Morphology
+from core.forms.morphology import Morphology
 from core.agent import Agent
 from core.adoption import make_policy as make_adopt
 from core.extension import make_policy as make_ext
@@ -92,9 +92,9 @@ class Population:
             agent = Agent(
                 idx=idx,
                 morphology=morph,
-                adoption_policy=make_adopt(**acfg.adoption_policy),
-                extension_policy=make_ext(**acfg.extension_policy),
-                contact_policy=make_contact(**acfg.contact_policy),  # NEW
+                adoption_policy=make_adopt(acfg.adoption_policy),
+                extension_policy=make_ext(acfg.extension_policy),
+                contact_policy=make_contact(acfg.contact_policy),  # NEW
                 utterance_length=acfg.utterance_length,
             )
             agents.append(agent)

@@ -5,3 +5,4 @@ pynini
 scipy
 scikit-learn
 networkx
+black

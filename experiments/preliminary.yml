@@ -1,0 +1,54 @@
+# Configuration to exactly replicate preliminary simulation behavior
+# Based on preliminary/simulation.sh settings
+
+iterations: 20
+
+population:
+  num_agents: 10
+  utterance_length: 100
+  network:
+    type: scale_free
+
+lexicon:
+  stems:
+    count: 1000
+    template: S_CVCCVCj
+    other_templates:
+      - S_V
+      - S_VC
+      - S_CVC
+      - S_CVCCVC
+      - S_CVCVC
+      - S_CVCVCj
+      - S_CVCCVCj
+      - S_CVCCV
+  affixes:
+    count: 10
+    template: S_CVC
+    explicit_list: ["o", "as", "at", "'emus", "'etis", "unt"]
+    split_among_agents: true
+  dialect_different_stems: 50
+
+phonology:
+  dialects: 10
+  rules: ["Deaccent", "IambicReversal", "Fronting", "Fortition", "LatinVowelAssimilation", "VowelDeletion", "ReduceVowelAfterNonAccent"]
+
+adoption_policy:
+  method: bernoulli
+  p: 0.05
+
+extension:
+  method: switch_k
+  k: 10
+  prob: 0.00003
+
+communication:
+  method: broadcast          # Talk to ALL neighbors (like preliminary)
+
+scheduler:
+  type: phased              # Separate communication and extension phases
+  comm_order: sequential    # Order doesn't matter for communication
+  ext_order: sequential     # Order doesn't matter for extension
+
+data_dir: "preliminary"
+

@@ -1,12 +1,12 @@
 """Agent model."""
 
-import core.morphology.morphology as morph
+import core.forms.morphology as morph
 
 from copy import deepcopy
 from typing import Optional
 
 from core.adoption import AdoptionPolicy, BernoulliAdoption
-from core.extension import ExtensionPolicy, TreeOnlyPolicy
+from core.extension import ExtensionPolicy, DrasticSimplify
 from core.contact import ContactPolicy, RandomContact
 
 
@@ -18,7 +18,7 @@ class Agent:
         self.other_agents = []
         self.idx = idx
         self.adoption_policy = adoption_policy or BernoulliAdoption(p=0.01)
-        self.extension_policy = extension_policy or TreeOnlyPolicy()
+        self.extension_policy = extension_policy or DrasticSimplify()
         self.contact_policy = contact_policy or RandomContact()
         self.utterance_length = utterance_length
 

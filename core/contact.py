@@ -14,8 +14,8 @@ The interface now aligns with that usage.
 
 import random
 from typing import Optional, Protocol, List, Sequence
+from copy import deepcopy
 
-# Agent import removed to avoid circular dependency
 
 # --------------------------------------------------------------------------- #
 # public Protocol
@@ -105,13 +105,21 @@ _POLICY_REGISTRY: dict[str, type[ContactPolicy]] = {
 }
 
 
-def make_policy(name: str = "random", kind: str = None, **kwargs) -> ContactPolicy:
-    policy_name = kind if kind is not None else name
+def make_policy(cfg: dict) -> ContactPolicy:
+    """
+    cfg example:
+      {"method": "broadcast"}
+      {"method": "random", "p_one": 0.5}
+      {"method": "k_random", "k": 3}
+    """
+    cfg = deepcopy(cfg)          # don’t mutate caller’s dict
     try:
-        cls = _POLICY_REGISTRY[policy_name]
+        method = cfg.pop("method")   # mandatory
+        cls = _POLICY_REGISTRY[method]
     except KeyError as e:
         raise ValueError(
-            f"Unknown contact policy '{policy_name}'. "
+            f"Unknown contact policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
-    return cls(**kwargs)
+    return cls(**cfg)            # remaining keys become __init__ kwargs
+

@@ -2,22 +2,30 @@
 from __future__ import annotations
 
 from typing import Dict
-import core.morphology.synonyms as syn
+import core.forms.synonyms as syn
 from pathlib import Path
 
-def artifacts(population, tick: int, *, root: str = None) -> Dict[str, float]:
+def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float]:
     """
     Dump TXT / PNG artefacts for generation *tick*.  No simulation knobs here.
     """
+    base_dir = "data"
+    if data_dir is None:
+        data_dir = f"{base_dir}/default"
+    else: 
+        data_dir = f"{base_dir}/{data_dir}"
 
-    if root is None:
-        root = "data/default"
-    
-    outdir = Path(root) / f"images_{tick:02d}"
-    outdir.mkdir(parents=True, exist_ok=True)
+    img_outdir = Path(data_dir) / f"images_{tick:02d}"
+    img_outdir.mkdir(parents=True, exist_ok=True)
+
+    lexicon_outdir = Path(data_dir) / f"lexicons_{tick:02d}"
+    lexicon_outdir.mkdir(parents=True, exist_ok=True)
+
+    sigs_outdir = Path(data_dir) / f"signatures_{tick:02d}"
+    sigs_outdir.mkdir(parents=True, exist_ok=True)
 
     heights = []
-    with (Path(root) / f"output_{tick:02d}.txt").open("w") as stm:
+    with (Path(data_dir) / f"output_{tick:02d}.txt").open("w") as stm:
         stm.write(f"System reward: {population.compute_system_rewards()}\n")
 
         for ag in population.agents:
@@ -33,7 +41,7 @@ def artifacts(population, tick: int, *, root: str = None) -> Dict[str, float]:
                     stm.write(f"{inst}\n")
 
             ag.morphology.write_lexicon(
-                outdir / f"agent_{ag.idx}_{tick:02d}_lexicon.txt"
+                lexicon_outdir / f"agent_{ag.idx}_{tick:02d}_lexicon.txt"
             )
 
             ss = ag.morphology.create_synonym_system()
@@ -51,14 +59,25 @@ def artifacts(population, tick: int, *, root: str = None) -> Dict[str, float]:
                 )
 
             img = ss.summary_image(prob_sort=True)
-            img.save(outdir / f"agent_{ag.idx:02d}.png")
+            img.save(img_outdir / f"agent_{ag.idx:02d}.png")
             heights.append(img.height)
+            sigs = [
+                ag.morphology.stem_alternation_signature(ag.morphology.stem_list[i])
+                for i in range(len(ag.morphology.stem_list))
+            ]
+            trunc_sigs = [
+                ag.morphology.stem_alternation_signature(ag.morphology.stem_list[i])
+                for i in range(len(ag.morphology.stem_list))
+            ]
+            for sig, trunc_sig in zip(sigs, trunc_sigs):
+                tag = 1 if sig == trunc_sig else 0
+                with open(sigs_outdir / f"agent_{ag.idx}_{tick:02d}_sigs.tsv", "w") as s:
+                    s.write(f"{tag}\t{sig}\t{trunc_sig}\n")
 
     syn.summary_image_table(
         [ag.morphology.create_synonym_system().summary_image(prob_sort=True)
          for ag in population.agents],
         height=max(heights),
-    ).save(outdir / f"all_agents_{tick:02d}.png")
+    ).save(img_outdir / f"all_agents_{tick:02d}.png")
 
-    # optional scalars for the CSV
-    return {"system_reward": population.compute_system_rewards()}
+    return 

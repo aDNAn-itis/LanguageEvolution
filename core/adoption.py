@@ -1,5 +1,6 @@
 import random
 from typing import Protocol
+from copy import deepcopy
 
 class AdoptionPolicy(Protocol):
     """
@@ -48,13 +49,19 @@ _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
     "bernoulli"   : BernoulliAdoption,       # drastic only
 }
 
-def make_policy(name: str = "bernoulli", kind: str = None, **kwargs) -> AdoptionPolicy:
-    policy_name = kind if kind is not None else name
+
+def make_policy(cfg: dict) -> AdoptionPolicy:
+    """
+    cfg example:
+      {"method": "bernoulli", "p": 0.05}
+    """
+    cfg = deepcopy(cfg)          # don’t mutate caller’s dict
     try:
-        cls = _POLICY_REGISTRY[policy_name]
+        method = cfg.pop("method")   # mandatory
+        cls = _POLICY_REGISTRY[method]
     except KeyError as e:
         raise ValueError(
-            f"Unknown adoption policy '{policy_name}'. "
+            f"Unknown adoption policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
-    return cls(**kwargs)
+    return cls(**cfg)            # remaining keys become __init__ kwargs

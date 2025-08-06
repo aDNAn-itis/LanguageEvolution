@@ -5,12 +5,6 @@ Simulation driver (“model”).
 * builds an activation Scheduler
 * runs `.step()` on each agent for `ticks` iterations
 """
-from __future__ import annotations
-from typing import List
-import importlib
-
-import pandas as pd
-
 from core.population import Population
 from core.scheduler import make_scheduler, PhasedScheduler
 from core.metrics import artifacts
@@ -55,11 +49,11 @@ class Simulation:
                 self.population.agents[idx].step()
                 
         # Generate output files directly like preliminary system
-        artifacts(self.population, t)
+        artifacts(self.population, t, data_dir=self.cfg.data_dir)
 
     # full run
-    def run(self) -> pd.DataFrame:
-        artifacts(self.population, 0)     # snapshot before talking
+    def run(self):
+        artifacts(self.population, 0, data_dir=self.cfg.data_dir)     # snapshot before talking
         for t in range(1, self.cfg.ticks + 1):
             self.step(t)
         return 

@@ -1,75 +1,33 @@
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import Optional, Sequence, Tuple
+from typing import Sequence, Tuple
 
 import logging
 import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 
-import core.morphology.morphology as morph
+# Should change morphology dir name -> forms
+import core.forms.morphology as morph
+from copy import deepcopy
 
-
-# --------------------------------------------------------------------------- #
-# Generic base class (mirrors AdoptionPolicy)
-# --------------------------------------------------------------------------- #
 
 class ExtensionPolicy(ABC):
     """Anything that can be called on a Morphology to mutate it in place."""
 
     @abstractmethod
-    def __call__(self, m: morph.Morphology) -> bool: ...
-    # returns True iff the morphology changed
+    def __call__(
+        self, 
+        m: morph.Morphology,
+    ) -> bool:
+        pass
 
 
-# --------------------------------------------------------------------------- #
-# Default concrete policy
-# --------------------------------------------------------------------------- #
-
-class AnalogyExtensionPolicy(ExtensionPolicy):
-    """
-    **One‐stop** extender that optionally simplifies signatures and then fills
-    missing slots by analogy (decision-tree prediction).
-
-    Parameters
-    ----------
-    simplification_thresh : float | None
-        If provided, perform majority-vote simplification first.  E.g.
-        `0.9` means “if ≥ 90 % of signatures of the same *shape* are identical,
-        replace the minority variants with that majority”.
-        Pass `None` to skip the step.
-    analog_prob : float
-        Probability threshold used when marking a cell as “missing”.
-    criterion : str
-        Criterion for `sklearn.tree.DecisionTreeClassifier`.
-    """
-
-    def __init__(
-        self,
-        *,
-        simplification_thresh: Optional[float] = 0.9,
-        analog_prob: float = 1e-4,
-        criterion: str = "log_loss",
-    ) -> None:
-        self.simplification_thresh = simplification_thresh
-        self.analog_prob = analog_prob
-        self.criterion = criterion
-
-    # --------------------------------------------------------------------- #
-    # Public entry point
-    # --------------------------------------------------------------------- #
+class DrasticSimplify(ExtensionPolicy):
+    def __init__(self, *, thresh: float = 0.9):
+        self.thresh = thresh
 
     def __call__(self, m: morph.Morphology) -> bool:
-        changed = False
-        if self.simplification_thresh is not None:
-            changed |= self._simplify(m, self.simplification_thresh)
-        changed |= self._analogy(m, self.analog_prob, self.criterion)
-        return changed
-
-    # --------------------------------------------------------------------- #
-    # Internals
-    # --------------------------------------------------------------------- #
-
-    # 1) simplification ---------------------------------------------------- #
+        return self._simplify(m, self.thresh)
 
     @staticmethod
     def _simplify(m: morph.Morphology, thresh: float) -> bool:
@@ -98,8 +56,12 @@ class AnalogyExtensionPolicy(ExtensionPolicy):
             logging.info(f"Simplified {len(indices)} signatures (thresh={thresh})")
             return True
         return False
+    
 
-    # 2) analogy fill ------------------------------------------------------ #
+class TreeFill(ExtensionPolicy):
+    def __init__(self, *, prob: float = 1e-4, criterion: str = "log_loss"):
+        self.prob = prob
+        self.criterion = criterion
 
     class _Filler:
         """One decision tree per slot."""
@@ -144,12 +106,11 @@ class AnalogyExtensionPolicy(ExtensionPolicy):
                 sig[i] = int(self.trees[i].predict([feats])[0])
             return tuple(sig)
 
-    @staticmethod
-    def _analogy(m: morph.Morphology, prob: float, criterion: str) -> bool:
+    def _fill(self, m: morph.Morphology, prob: float, criterion: str) -> bool:
         truncated = [
             m.prob_threshold_signature(stem, prob) for stem in m.stem_list
         ]
-        filler = AnalogyExtensionPolicy._Filler(truncated, criterion)
+        filler = self._Filler(truncated, criterion)
         indices, new_sigs = [], []
         for i, sig in enumerate(truncated):
             filled = filler.fill(sig)
@@ -163,77 +124,49 @@ class AnalogyExtensionPolicy(ExtensionPolicy):
             return True
         return False
 
-
-
-# --------------------------------------------------------------------------- #
-#  ••• 1) drastic-only policy (majority-vote simplification, NO tree) •••
-# --------------------------------------------------------------------------- #
-
-class DrasticOnlyPolicy(ExtensionPolicy):
-    def __init__(self, *, thresh: float = 0.9):
-        self.thresh = thresh
-
     def __call__(self, m: morph.Morphology) -> bool:
-        return AnalogyExtensionPolicy._simplify(m, self.thresh)   # reuse helper
+        return self._fill(m, self.prob, self.criterion)
 
-
-# --------------------------------------------------------------------------- #
-#  ••• 2) tree-only policy (decision-tree fill, NO simplification) •••
-# --------------------------------------------------------------------------- #
-
-class TreeOnlyPolicy(ExtensionPolicy):
-    def __init__(self, *, prob: float = 1e-4, criterion: str = "log_loss"):
-        self.prob = prob
-        self.criterion = criterion
-
-    def __call__(self, m: morph.Morphology) -> bool:
-        return AnalogyExtensionPolicy._analogy(m, self.prob, self.criterion)
-
-
-# --------------------------------------------------------------------------- #
-#  ••• 3) switch-after-k policy (tree for k steps, then drastic) •••
-# --------------------------------------------------------------------------- #
 
 class SwitchAfterK(ExtensionPolicy):
     def __init__(
         self,
         *,
         k: int,
-        thresh: float = 0.9,
+        thresh: float = 0.6,
         prob: float = 1e-4,
         criterion: str = "log_loss",
     ):
         self.k = k
         self.step = 0
-        self.tree_phase   = TreeOnlyPolicy(prob=prob, criterion=criterion)
-        self.drastic_phase = DrasticOnlyPolicy(thresh=thresh)
+        self.fill_phase = TreeFill(prob=prob, criterion=criterion)
+        self.simplify_phase = DrasticSimplify(thresh=thresh)
 
     def __call__(self, m: morph.Morphology) -> bool:
-        policy = self.drastic_phase if self.step >= self.k else self.tree_phase
+        policy = self.simplify_phase if self.step >= self.k else self.fill_phase
         changed = policy(m)
         self.step += 1
         return changed
 
-
-# --------------------------------------------------------------------------- #
-#  UPDATE THE REGISTRY
-# --------------------------------------------------------------------------- #
-
 _POLICY_REGISTRY: dict[str, type[ExtensionPolicy]] = {
-    "analogy"   : AnalogyExtensionPolicy,  # (drastic + tree)
-    "drastic"   : DrasticOnlyPolicy,       # drastic only
-    "tree"      : TreeOnlyPolicy,          # tree only
-    "switch_k"  : SwitchAfterK,            # tree → drastic after k
+    "drastic"   : DrasticSimplify,
+    "tree"      : TreeFill,
+    "switch_k"  : SwitchAfterK,
 }
 
-def make_policy(name: str = "analogy", kind: str = None, **kwargs) -> ExtensionPolicy:
-    # Support both 'name' and 'kind' for backward compatibility
-    policy_name = kind if kind is not None else name
+def make_policy(cfg: dict) -> ExtensionPolicy:
+    """
+    cfg example
+        {"method": "drastic"}
+        {"method": "switch_k", "k": 10}
+    """
+    cfg = deepcopy(cfg)
     try:
-        cls = _POLICY_REGISTRY[policy_name]
+        method = cfg.pop("method")
+        cls = _POLICY_REGISTRY[method]
     except KeyError as e:
         raise ValueError(
-            f"Unknown extension policy '{policy_name}'. "
+            f"Unknown extension policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
-    return cls(**kwargs)
+    return cls(**cfg)

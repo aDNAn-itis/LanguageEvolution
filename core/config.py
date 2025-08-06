@@ -73,4 +73,4 @@ class SimulationConfig:
     population: PopulationConfig
     ticks: int = 10
     scheduler: SchedulerConfig = field(default_factory=SchedulerConfig)
-    metric_fns: List[str] = field(default_factory=list)   # dotted import paths
+    data_dir: str = "data/default"
