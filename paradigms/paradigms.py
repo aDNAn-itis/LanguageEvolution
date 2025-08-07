@@ -11,12 +11,18 @@ Measuring Morphological Complexity." Pp. 167-184. Oxford: Oxford University
 Press.
 
 """
+# NB The following should not be needed if we have __init__.py so I need to
+# figure out why having these does not work.
+import os
+import sys
+sys.path.append(os.path.abspath("."))
 
 import collections
 import math
 import numpy as np
 
 from copy import deepcopy
+from phonology.phonemes import MORPH_BOUNDARY, WORD_BOUNDARY
 from typing import Any, Dict, Sequence, Tuple
 
 
@@ -217,9 +223,9 @@ class InflectedWord(ParadigmInstance):
       stem = self.semantics_to_stem_form[feature]
       affix = self.semantics_to_inflection[feature]
       if self.affix_type == "suffix":
-        form = f"{stem}#{affix}"
-      elif self.affix_type == "suffix":
-        form = f"{affix}#{stem}"
+        form = f"{stem}{MORPH_BOUNDARY}{affix}"
+      elif self.affix_type == "prefix":
+        form = f"{affix}{MORPH_BOUNDARY}{stem}"
       else:
         raise Exception("Infixes and circumfixes not yet handled")
       features_and_forms.append((feature, form))

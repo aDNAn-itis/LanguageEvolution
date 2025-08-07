@@ -1,11 +1,19 @@
 """Test for Paradigm."""
 
+# NB The following should not be needed if we have __init__.py so I need to
+# figure out why having these does not work.
+import os
+import sys
+sys.path.append(os.path.abspath("."))
+
 import paradigms as p
 
 from absl import app
 from absl import flags
 from absl import logging
 from absl.testing import absltest
+
+from phonology.phonemes import MORPH_BOUNDARY
 
 VOLUME = flags.DEFINE_integer(
   "volume",
@@ -312,8 +320,8 @@ class ParadigmTest(absltest.TestCase):
       paradigm.set_affix_form(f, e)
     paradigm.set_stem_form("sundar")
     forms = paradigm.gen_forms()
-    self.assertEqual(forms[0][1], "sundar#as")
-    self.assertEqual(forms[1][1], "sundar#a")
+    self.assertEqual(forms[0][1], f"sundar{MORPH_BOUNDARY}as")
+    self.assertEqual(forms[1][1], f"sundar{MORPH_BOUNDARY}a")
     vms = forms[1][0]
     self.assertEqual(vms, "cas=voc,gen=mas,num=sg")
     signature = paradigm.stem_signature()
@@ -324,7 +332,7 @@ class ParadigmTest(absltest.TestCase):
     self.assertEqual(paradigm.compute_synonymy(), 1)
     self.assertEqual(signature[1], 1)
     forms = paradigm.gen_forms()
-    self.assertEqual(forms[1][1], "dufus#a")
+    self.assertEqual(forms[1][1], f"dufus{MORPH_BOUNDARY}a")
 
   def test_volume(self) -> None:
     paradigms = []
