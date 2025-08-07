@@ -4,9 +4,9 @@ from typing import Sequence, Tuple
 
 import logging
 import numpy as np
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+import matplotlib.pyplot as plt
 
-# Should change morphology dir name -> forms
 import core.forms.morphology as morph
 from copy import deepcopy
 
@@ -31,28 +31,30 @@ class DrasticSimplify(ExtensionPolicy):
 
     @staticmethod
     def _simplify(m: morph.Morphology, thresh: float) -> bool:
-        stats: dict[str, dict[Tuple[int], int]] = defaultdict(lambda: defaultdict(int))
+        stats = defaultdict(lambda: defaultdict(int))
+        sigs = []
         for stem in m.stem_list:
             sig = m.stem_alternation_signature(stem)
             stats[str(set(sig))][sig] += 1
+            sigs.append(sig)
 
-        replacements: dict[str, Tuple[int]] = {}
-        for shape, counts in stats.items():
-            total = sum(counts.values())
-            best_sig, best_n = max(counts.items(), key=lambda kv: kv[1])
-            if best_n / total >= thresh:
-                replacements[shape] = best_sig
-
-        indices, new_sigs = [], []
-        for i, stem in enumerate(m.stem_list):
-            sig = m.stem_alternation_signature(stem)
-            new = replacements.get(str(set(sig)))
-            if new and new != sig:
+        replacements = {}
+        for s in stats:
+            if max(stats[s].values()) / sum(stats[s].values()) >= thresh:
+                best = sorted(stats[s].items(), key=lambda it: it[1], reverse=True)[0][0]
+                replacements[s] = best
+        indices = []
+        signatures = []
+        for i, sig in enumerate(sigs):
+            try:
+                best = replacements[str(set(sig))]
+            except KeyError:
+                continue
+            if best != sig:
                 indices.append(i)
-                new_sigs.append(new)
-
+                signatures.append(best)
         if indices:
-            m.set_signatures(indices, new_sigs)
+            m.set_signatures(indices, signatures)
             logging.info(f"Simplified {len(indices)} signatures (thresh={thresh})")
             return True
         return False
@@ -66,61 +68,92 @@ class TreeFill(ExtensionPolicy):
     class _Filler:
         """One decision tree per slot."""
 
-        def __init__(self, sigs: Sequence[Tuple[int]], criterion: str):
-            lengths = {len(s) for s in sigs}
+        def __init__(
+            self, 
+            training_signatures: Sequence[Tuple[int]], 
+            use_num_slots: bool=False,
+            criterion: str="gini",
+            ):
+            lengths = list(set(len(s) for s in training_signatures))
             if len(lengths) != 1:
                 raise ValueError("Signatures differ in length")
-            self.L = lengths.pop()
-            self.trees = [
-                DecisionTreeClassifier(criterion=criterion) for _ in range(self.L)
-            ]
-            self._train(sigs)
-
-        def _train(self, sigs: Sequence[Tuple[int]]):
-            X_cols, y_cols = [[] for _ in range(self.L)], [[] for _ in range(self.L)]
-            for sig in sigs:
-                max_slot = max(sig)
-                numslot = [0] if max_slot == -1 else [max_slot]
-                for i in range(self.L):
+            self.length = lengths[0]
+            assert self.length > 0
+            self.training_signatures = training_signatures
+            self.X = []
+            self.Y = []
+            self.use_num_slots = use_num_slots
+            self.criterio = criterion
+            for i in range(self.length):
+                X = []
+                Y = []
+                for sig in self.training_signatures:
                     if sig[i] == -1:
                         continue
-                    feats = numslot + [
-                        x if x > -1 else np.nan for x in sig[:i] + sig[i + 1 :]
-                    ]
-                    X_cols[i].append(feats)
-                    y_cols[i].append(sig[i])
-            for T, X, y in zip(self.trees, X_cols, y_cols):
-                if len(y) > 0:  # Only need some training data
-                    T.fit(X, y)
+                    nslots = []
+                    if self.use_num_slots:
+                        max_sig = max(sig)
+                        nslots = [0] if max_sig == -1 else [max_sig]
+                    X.append(
+                        nslots + [x if x > -1 else np.nan for x in sig[:i] + sig[i+1:]]
+                    )
+                    Y.append(sig[i])
+                self.X.append(X)
+                self.Y.append(Y)
+            self.trees = [
+                DecisionTreeClassifier(criterion=criterion) for _ in range(self.length)
+            ]
+            self._train()
 
-        def fill(self, sig: Tuple[int]) -> Tuple[int]:
-            sig = list(sig)
-            max_slot = max(sig)
-            numslot = [0] if max_slot == -1 else [max_slot]
+        def _train(self):
+            for X, Y, T in zip(self.X, self.Y, self.trees):
+                T.fit(X, Y)
+
+        def fill(self, sig: Tuple[int], sequential: bool=False) -> Tuple[int]:
+            assert len(sig) == self.length
+            if -1 not in sig:
+                return sig
+            new_sig = list(sig)
+            nslots = []
+            if self.use_num_slots:
+                max_sig = max(sig)
+                nslots = [0] if max_sig == -1 else [max_sig]
             for i, v in enumerate(sig):
-                if v != -1:
-                    continue
-                feats = numslot + [
-                    x if x > -1 else np.nan for x in sig[:i] + sig[i + 1 :]
-                ]
-                sig[i] = int(self.trees[i].predict([feats])[0])
-            return tuple(sig)
+                if sequential:
+                    prefix = tuple(new_sig[:i])
+                else:
+                    prefix = sig[:i]
+                if v == -1:
+                    T = self.trees[i]
+                    X = [x if x > -1 else np.nan for x in prefix + sig[i + 1:]]
+                    [v] = T.predict([nslots + X])
+                new_sig[i] = v
+            return tuple(new_sig)
+        
+        def plot(self, idx: int) -> None:
+            assert 0 <= idx < self.length
+            plot_tree(self.trees[idx])
+            plt.show()
 
     def _fill(self, m: morph.Morphology, prob: float, criterion: str) -> bool:
-        truncated = [
-            m.prob_threshold_signature(stem, prob) for stem in m.stem_list
-        ]
-        filler = self._Filler(truncated, criterion)
-        indices, new_sigs = [], []
-        for i, sig in enumerate(truncated):
-            filled = filler.fill(sig)
-            if filled != sig:
+        signatures = m.compute_below_threshold_signatures(prob)
+        if not signatures:
+            return
+        filler = self._Filler(
+            signatures, 
+            use_num_slots=True,
+            criterion="log_loss"
+        )
+        indices, new_signatures = [], []
+        for i, signature in enumerate(signatures):
+            new_signature = filler.fill(signature, sequential=True)
+            if new_signature != signature:
                 indices.append(i)
-                new_sigs.append(filled)
+                new_signatures.append(new_signature)
 
         if indices:
-            m.set_signatures(indices, new_sigs)
-            logging.info(f"Analogy filled {len(indices)} signatures (prob≤{prob})")
+            m.set_signatures(indices, new_signatures)
+            logging.info(f"Slots filled {len(indices)} signatures (prob≤{prob})")
             return True
         return False
 

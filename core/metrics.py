@@ -1,5 +1,4 @@
 """Metric helpers for collecting time-series data from a simulation."""
-from __future__ import annotations
 
 from typing import Dict
 import core.forms.synonyms as syn
