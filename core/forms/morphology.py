@@ -405,7 +405,7 @@ class Morphology:
     return forms
 
   def all_signatures(self) -> Sequence[Tuple[int]]:
-    return [word_forms[s].stem_alternation_signature for s in self.stem_list]
+    return [self.word_forms[s].stem_alternation_signature for s in self.stem_list]
 
   def transferred(self, idx):
     return self.transfers[idx]

@@ -5,27 +5,33 @@ import core.forms.synonyms as syn
 from pathlib import Path
 
 def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float]:
-    """
-    Dump TXT / PNG artefacts for generation *tick*.  No simulation knobs here.
+    """Dump TXT/PNG artifacts for generation ``tick``.
+
+    Returns the population-level reward dict for convenience.
     """
     base_dir = "data"
-    if data_dir is None:
-        data_dir = f"{base_dir}/default"
-    else: 
-        data_dir = f"{base_dir}/{data_dir}"
+    # Accept either a relative subdir name or an absolute path; if the caller
+    # passed something like "preliminary", nest under data/; if it already
+    # starts with base_dir, keep as-is.
+    if not data_dir:
+        resolved = Path(base_dir) / "default"
+    else:
+        p = Path(data_dir)
+        resolved = p if p.is_absolute() or str(p).startswith(base_dir) else Path(base_dir) / p
 
-    img_outdir = Path(data_dir) / f"images_{tick:02d}"
+    img_outdir = resolved / f"images_{tick:02d}"
     img_outdir.mkdir(parents=True, exist_ok=True)
 
-    lexicon_outdir = Path(data_dir) / f"lexicons_{tick:02d}"
+    lexicon_outdir = resolved / f"lexicons_{tick:02d}"
     lexicon_outdir.mkdir(parents=True, exist_ok=True)
 
-    sigs_outdir = Path(data_dir) / f"signatures_{tick:02d}"
+    sigs_outdir = resolved / f"signatures_{tick:02d}"
     sigs_outdir.mkdir(parents=True, exist_ok=True)
 
     heights = []
-    with (Path(data_dir) / f"output_{tick:02d}.txt").open("w") as stm:
-        stm.write(f"System reward: {population.compute_system_rewards()}\n")
+    reward = population.compute_system_rewards()
+    with (resolved / f"output_{tick:02d}.txt").open("w") as stm:
+        stm.write(f"System reward: {reward}\n")
 
         for ag in population.agents:
             stm.write("*" * 80 + "\n")
@@ -60,17 +66,12 @@ def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float
             img = ss.summary_image(prob_sort=True)
             img.save(img_outdir / f"agent_{ag.idx:02d}.png")
             heights.append(img.height)
-            sigs = [
-                ag.morphology.stem_alternation_signature(ag.morphology.stem_list[i])
-                for i in range(len(ag.morphology.stem_list))
-            ]
-            trunc_sigs = [
-                ag.morphology.stem_alternation_signature(ag.morphology.stem_list[i])
-                for i in range(len(ag.morphology.stem_list))
-            ]
-            for sig, trunc_sig in zip(sigs, trunc_sigs):
-                tag = 1 if sig == trunc_sig else 0
-                with open(sigs_outdir / f"agent_{ag.idx}_{tick:02d}_sigs.tsv", "w") as s:
+            # Save per-stem signatures and their truncated variants
+            with open(sigs_outdir / f"agent_{ag.idx}_{tick:02d}_sigs.tsv", "w") as s:
+                for i in range(len(ag.morphology.stem_list)):
+                    sig = ag.morphology.stem_alternation_signature(i)
+                    trunc_sig = ag.morphology.prob_threshold_signature(i, prob=1e-6)
+                    tag = 1 if sig == trunc_sig else 0
                     s.write(f"{tag}\t{sig}\t{trunc_sig}\n")
 
     syn.summary_image_table(
@@ -79,4 +80,4 @@ def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float
         height=max(heights),
     ).save(img_outdir / f"all_agents_{tick:02d}.png")
 
-    return 
+    return reward

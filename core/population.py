@@ -140,18 +140,21 @@ class Population:
         A dictionary with the reward components.
         """
         reward = defaultdict(float)
+        # Aggregate per-agent rewards
         for agent in self.agents:
             agent_reward = agent.compute_system_rewards()
-        for k in agent_reward:
-            reward[k] += agent_reward[k]
+            for k, v in agent_reward.items():
+                reward[k] += v
 
+        # Pairwise disagreement across agents' forms
         disagr = 0
-        for i in range(len(self.agents) - 1):
+        num_agents = len(self.agents)
+        for i in range(num_agents - 1):
             i_forms = self.agents[i].morphology.all_forms()
-        for j in range(i + 1, len(self.agents)):
-            j_forms = self.agents[j].morphology.all_forms()
-            for f1, f2 in zip(i_forms, j_forms):
-                disagr += 0 if f1 == f2 else 1
+            for j in range(i + 1, num_agents):
+                j_forms = self.agents[j].morphology.all_forms()
+                for f1, f2 in zip(i_forms, j_forms):
+                    disagr += 0 if f1 == f2 else 1
 
         reward["clashing_forms"] = -disagr
         reward["total"] = sum(reward.values())

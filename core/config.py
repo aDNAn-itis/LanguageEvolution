@@ -31,14 +31,15 @@ class GrammarConfig:
 class AgentConfig:
     """Per-agent behavioural knobs."""
 
+    # Use "method" consistently across factories (adoption/contact/extension)
     adoption_policy: Mapping[str, Any] = field(
-        default_factory=lambda: {"kind": "bernoulli", "p": 0.01}
+        default_factory=lambda: {"method": "bernoulli", "p": 0.01}
     )
     extension_policy: Mapping[str, Any] = field(
-        default_factory=lambda: {"kind": "analogy"}
+        default_factory=lambda: {"method": "drastic"}
     )
     contact_policy: Mapping[str, Any] = field(        # NEW
-        default_factory=lambda: {"kind": "random"}
+        default_factory=lambda: {"method": "random"}
     )
     utterance_length: int = 1  # Number of forms to share per conversation
 

@@ -79,7 +79,8 @@ def yaml_to_simulation_config(cfg_dict):
         population=population,
         ticks=cfg_dict['iterations'],
         scheduler=scheduler,
-        data_dir=cfg_dict.get('data_dir', 'data/default')
+        # Accept plain subdir name (e.g., "preliminary"). Core metrics will nest under data/.
+        data_dir=cfg_dict.get('data_dir', 'default')
     )
 
 def main():
