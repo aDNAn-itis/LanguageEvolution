@@ -17,6 +17,7 @@ class Agent:
         self.morphology = deepcopy(morphology)
         self.other_agents = []
         self.idx = idx
+        self.component: int = 0
         self.adoption_policy = adoption_policy or BernoulliAdoption(p=0.01)
         self.extension_policy = extension_policy or DrasticSimplify()
         self.contact_policy = contact_policy or RandomContact()

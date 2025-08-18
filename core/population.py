@@ -44,6 +44,13 @@ class Population:
 
         agents = cls._build_agents(cfg, rng)
         graph = cls._build_graph(cfg, agents)
+        # Assign connected component ids to agents for downstream analysis
+        comp_map = {}
+        for comp_id, nodes in enumerate(nx.connected_components(graph)):
+            for node in nodes:
+                comp_map[node] = comp_id
+        for ag in agents:
+            ag.component = comp_map.get(ag.idx, 0)
         return cls(agents, graph)
 
     # ─────────────────────────── helper methods ───────────────────────────── #
@@ -157,6 +164,11 @@ class Population:
                     disagr += 0 if f1 == f2 else 1
 
         reward["clashing_forms"] = -disagr
+        # Components (useful when we allow splits); larger is more fragmented
+        try:
+            reward["num_components"] = nx.number_connected_components(self.graph)
+        except Exception:
+            reward["num_components"] = 1.0
         reward["total"] = sum(reward.values())
         return reward
 
