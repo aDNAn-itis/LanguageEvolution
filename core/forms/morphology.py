@@ -6,6 +6,7 @@ Tools for assigning morphological patterns to paradigms and stem alternants.
 import core.phonology.phonrules as phonrules
 
 import numpy as np
+import math
 from collections import defaultdict
 from typing import Sequence, Tuple, Union
 import logging
@@ -659,7 +660,7 @@ class Morphology:
         forms = " ".join(entry[3:])
         stream.write(f"{t}\t{s}\t{sig}\t{pname}\t{par}\t{stem}\t{forms}\n")
 
-  def compute_system_rewards(self) -> Dict[str, float]:
+  def compute_morphology_statistics(self) -> Dict[str, float]:
     """Computes the purely morphological component of the system rewards.
 
     - Number of paradigms.
@@ -668,11 +669,11 @@ class Morphology:
     - Articulatory ease.
 
     Returns:
-      A dictionary with the reward components.
+      A dictionary with the statistics.
     """
-    reward = {}
-    reward["paradigms"] = -len(self.paradigm_names)
-    reward["stem_alternate_patterns"] = -len(self.patterns)
+    statistics = {}
+    statistics["paradigms"] = len(self.paradigm_names)
+    statistics["stem_alternate_patterns"] = len(self.patterns)
 
     def deaccent(s):
       return s.replace("'", "").replace('"', "")
@@ -682,9 +683,30 @@ class Morphology:
     # in the beginnings of words so the more diversity.
 
     accep = py.union(*[deaccent(f) for f in self.all_forms()]).optimize()
-    reward["phonetic_non_confusability"] = accep.num_states()
+    statistics["phonetic_non_confusability"] = accep.num_states()
 
-    return reward
+    # Entropy of the stem-alternation signature distribution across lexemes
+    total_lexemes = sum(self.signature_counts.values())
+    if total_lexemes > 0:
+      probs = [c / total_lexemes for c in self.signature_counts.values()]
+      statistics["stem_alternation_entropy"] = -sum(
+        [p * math.log(p, 2) for p in probs if p > 0]
+      )
+    else:
+      statistics["stem_alternation_entropy"] = 0.0
+
+    # Complexity: average number of unique indices in each lexeme's signature
+    if self.signatures:
+      complexities = [len(set(sig)) for sig in self.signatures]
+      statistics["complexity"] = sum(complexities) / len(complexities)
+    else:
+      statistics["complexity"] = 0.0
+
+    # Total number of transfers recorded for this morphology
+    statistics["transfers"] = sum(self.transfers)
+
+
+    return statistics
 
 
 

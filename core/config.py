@@ -75,3 +75,4 @@ class SimulationConfig:
     ticks: int = 10
     scheduler: SchedulerConfig = field(default_factory=SchedulerConfig)
     data_dir: str = "data/default"
+    overwrite_output_dir: bool = False

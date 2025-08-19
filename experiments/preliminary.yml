@@ -1,7 +1,7 @@
 # Configuration to exactly replicate preliminary simulation behavior
 # Based on preliminary/simulation.sh settings
 
-iterations: 20
+iterations: 25
 
 population:
   num_agents: 10
@@ -51,4 +51,5 @@ scheduler:
   ext_order: sequential     # Order doesn't matter for extension
 
 data_dir: "preliminary"
+overwrite_output_dir: true
 

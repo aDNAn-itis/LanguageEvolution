@@ -117,6 +117,6 @@ class Agent:
         """Generate *n* random (stem_idx, affix_idx, form) triples."""
         return self.morphology.random_generation(n)
 
-    def compute_system_rewards(self):
+    def compute_morphology_statistics(self):
         """Return whatever metrics Morphology computes for this agent."""
-        return self.morphology.compute_system_rewards()
+        return self.morphology.compute_morphology_statistics()

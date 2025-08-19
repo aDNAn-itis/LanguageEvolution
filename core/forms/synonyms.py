@@ -659,7 +659,8 @@ def summary_image_table(
     height: int=-1,
 ) -> Image.Image:
   nrow = ceil(len(images) / ncol)
-  width = images[0].width
+  # Use the widest image to size the grid to avoid per-row clipping
+  width = max(image.width for image in images)
   if height == -1:
     height = max([image.height for image in images])
   new_image_width = (width + border) * ncol + border

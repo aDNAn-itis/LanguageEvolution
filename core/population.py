@@ -12,6 +12,7 @@
 
 import random
 from typing import List, Optional, Sequence, Dict
+import math
 from collections import defaultdict
 
 import networkx as nx
@@ -149,10 +150,10 @@ class Population:
         reward = defaultdict(float)
         # Aggregate per-agent rewards
         for agent in self.agents:
-            agent_reward = agent.compute_system_rewards()
+            agent_reward = agent.compute_morphology_statistics()
             for k, v in agent_reward.items():
                 reward[k] += v
-
+        
         # Pairwise disagreement across agents' forms
         disagr = 0
         num_agents = len(self.agents)
@@ -163,7 +164,37 @@ class Population:
                 for f1, f2 in zip(i_forms, j_forms):
                     disagr += 0 if f1 == f2 else 1
 
-        reward["clashing_forms"] = -disagr
+        reward["clashing_forms"] = disagr
+
+        # Global stem-alternation metrics across all agents
+        all_signatures = []
+        for agent in self.agents:
+            try:
+                all_signatures.extend(agent.morphology.all_signatures())
+            except Exception:
+                # Fall back in case morphology doesn't expose all_signatures
+                all_signatures.extend(agent.morphology.signatures)
+
+        if all_signatures:
+            # Entropy over signature distribution (unweighted counts across lexemes)
+            sig_counts: Dict[tuple, int] = defaultdict(int)
+            for sig in all_signatures:
+                sig_counts[tuple(sig)] += 1
+            total = sum(sig_counts.values())
+            if total > 0:
+                probs = [c / total for c in sig_counts.values()]
+                reward["stem_alternation_entropy_population"] = -sum(
+                    p * math.log(p, 2) for p in probs if p > 0
+                )
+            else:
+                reward["stem_alternation_entropy_population"] = 0.0
+
+            # Complexity: average number of unique indices per lexeme signature
+            complexities = [len(set(sig)) for sig in all_signatures]
+            reward["complexity_population"] = sum(complexities) / len(complexities)
+        else:
+            reward["stem_alternation_entropy_population"] = 0.0
+            reward["complexity_population"] = 0.0
         # Components (useful when we allow splits); larger is more fragmented
         try:
             reward["num_components"] = nx.number_connected_components(self.graph)

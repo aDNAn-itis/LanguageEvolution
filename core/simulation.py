@@ -7,8 +7,10 @@ Simulation driver (“model”).
 """
 from core.population import Population
 from core.scheduler import make_scheduler, PhasedScheduler
-from core.metrics import artifacts
+from core.metrics import artifacts, finalize
 from core.config import SimulationConfig
+from pathlib import Path
+import shutil
 
 
 # ─── core model ─────────────────────────────────────────────────────────── #
@@ -53,7 +55,16 @@ class Simulation:
 
     # full run
     def run(self):
+        # Optionally clear output directory before starting a new run
+        if self.cfg.overwrite_output_dir:
+            base = Path("data")
+            p = Path(self.cfg.data_dir)
+            resolved = p if p.is_absolute() or str(p).startswith(str(base)) else base / p
+            if resolved.exists() and resolved.is_dir():
+                shutil.rmtree(resolved)
         artifacts(self.population, 0, data_dir=self.cfg.data_dir)     # snapshot before talking
         for t in range(1, self.cfg.ticks + 1):
             self.step(t)
+        # Post-run summaries
+        finalize(data_dir=self.cfg.data_dir)
         return 
