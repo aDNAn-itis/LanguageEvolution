@@ -33,8 +33,11 @@ class ContactPolicy(Protocol):
 class BroadcastContact(ContactPolicy):
     """Talk to **every** neighbour – deterministic order (as stored)."""
 
+    def __init__(self, *, seed: Optional[int] = None):
+        self.rng = random.Random(seed)
+
     def __call__(self, neighbours):
-        return list(neighbours)
+        return self.rng.sample(neighbours, k=len(neighbours))
 
 
 class RandomContact(ContactPolicy):

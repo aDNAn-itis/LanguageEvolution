@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import Sequence, Tuple
+from typing import Sequence, Tuple, Optional
 
 import logging
 import numpy as np
@@ -23,7 +23,8 @@ class ExtensionPolicy(ABC):
 
 
 class DrasticSimplify(ExtensionPolicy):
-    def __init__(self, *, thresh: float = 0.9):
+    def __init__(self, *, thresh: float = 0.9, seed: Optional[int] = None):
+        # seed accepted for API compatibility; not used by this strategy
         self.thresh = thresh
 
     def __call__(self, m: morph.Morphology) -> bool:
@@ -61,9 +62,10 @@ class DrasticSimplify(ExtensionPolicy):
     
 
 class TreeFill(ExtensionPolicy):
-    def __init__(self, *, prob: float = 1e-4, criterion: str = "log_loss"):
+    def __init__(self, *, prob: float = 1e-4, criterion: str = "log_loss", seed: Optional[int] = None):
         self.prob = prob
         self.criterion = criterion
+        self.seed = seed
 
     class _Filler:
         """One decision tree per slot."""
@@ -73,6 +75,7 @@ class TreeFill(ExtensionPolicy):
             training_signatures: Sequence[Tuple[int]], 
             use_num_slots: bool=False,
             criterion: str="gini",
+            random_state: Optional[int] = None,
             ):
             lengths = list(set(len(s) for s in training_signatures))
             if len(lengths) != 1:
@@ -84,6 +87,7 @@ class TreeFill(ExtensionPolicy):
             self.Y = []
             self.use_num_slots = use_num_slots
             self.criterio = criterion
+            self.random_state = random_state
             for i in range(self.length):
                 X = []
                 Y = []
@@ -101,7 +105,8 @@ class TreeFill(ExtensionPolicy):
                 self.X.append(X)
                 self.Y.append(Y)
             self.trees = [
-                DecisionTreeClassifier(criterion=criterion) for _ in range(self.length)
+                DecisionTreeClassifier(criterion=criterion, random_state=self.random_state)
+                for _ in range(self.length)
             ]
             self._train()
 
@@ -142,7 +147,8 @@ class TreeFill(ExtensionPolicy):
         filler = self._Filler(
             signatures, 
             use_num_slots=True,
-            criterion="log_loss"
+            criterion="log_loss",
+            random_state=self.seed,
         )
         indices, new_signatures = [], []
         for i, signature in enumerate(signatures):
@@ -169,11 +175,12 @@ class SwitchAfterK(ExtensionPolicy):
         thresh: float = 0.6,
         prob: float = 1e-4,
         criterion: str = "log_loss",
+        seed: Optional[int] = None,
     ):
         self.k = k
         self.step = 0
-        self.fill_phase = TreeFill(prob=prob, criterion=criterion)
-        self.simplify_phase = DrasticSimplify(thresh=thresh)
+        self.fill_phase = TreeFill(prob=prob, criterion=criterion, seed=seed)
+        self.simplify_phase = DrasticSimplify(thresh=thresh, seed=seed)
 
     def __call__(self, m: morph.Morphology) -> bool:
         policy = self.simplify_phase if self.step >= self.k else self.fill_phase

@@ -709,6 +709,15 @@ class Morphology:
     return statistics
 
 
+  def compute_signature_statistics(self) -> Dict[str, float]:
+    """ For each distinct signature compute the propoertion of the lexicon it comprises.
+    """
+    signature_stats = defaultdict(int)
+    for signature in self.signatures:
+      signature_stats[signature] += 1
+    return signature_stats
+
+
 
 
 

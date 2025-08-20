@@ -58,6 +58,11 @@ from typing import Sequence, Set, Tuple
 
 COLORS = [
   ("white",  0xffffff),
+  ("light_red", 0xF8CECC),
+  ("light_blue", 0xDAE8FC),
+  ("light_green", 0xD5E8D4),
+  ("light_yellow", 0xFFF2CC),
+  ("light_orange", 0xFFE6CC),
   ("gray",   0x808080),
   ("red",    0xff0000),
   ("blue",   0x0000ff),

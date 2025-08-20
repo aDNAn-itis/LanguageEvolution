@@ -153,6 +153,9 @@ class Population:
             agent_reward = agent.compute_morphology_statistics()
             for k, v in agent_reward.items():
                 reward[k] += v
+            # average
+            for k in agent_reward.keys():
+                agent_reward[k] = agent_reward[k] / len(self.agents)
         
         # Pairwise disagreement across agents' forms
         disagr = 0

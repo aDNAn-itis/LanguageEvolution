@@ -118,6 +118,72 @@ def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float
         height=max(heights),
     ).save(morph_images_dir / f"all_agents_{tick:02d}.png")
 
+    # ───────────────────── signature S-curves (population-level) ──────────────────── #
+    # For each agent, compute the proportion of its lexicon covered by each distinct
+    # signature; then average these proportions across agents. Persist a wide TSV
+    # time series with dynamic columns (new signatures added over time; backfilled
+    # with zeros for previous ticks).
+    sig_props_sum = {}
+    agent_count = max(1, len(population.agents))
+    for ag in population.agents:
+        sig_counts = ag.morphology.compute_signature_statistics()
+        total_lexemes = len(ag.morphology.stem_list)
+        if total_lexemes <= 0:
+            continue
+        for sig_tuple, count in sig_counts.items():
+            sig_key = syn.signature_to_string(sig_tuple, add_one=False)
+            prop = float(count) / float(total_lexemes)
+            sig_props_sum[sig_key] = sig_props_sum.get(sig_key, 0.0) + prop
+    # Average across agents
+    sig_props_avg = {k: (v / agent_count) for k, v in sig_props_sum.items()}
+
+    sig_ts_path = pop_stats_dir / "signature_proportions.tsv"
+    if not sig_ts_path.exists():
+        cols = sorted(sig_props_avg.keys())
+        header = "\t".join(["tick"] + cols)
+        with sig_ts_path.open("w") as stm:
+            stm.write(header + "\n")
+            row = [str(tick)] + [f"{float(sig_props_avg.get(c, 0.0)):.6f}" for c in cols]
+            stm.write("\t".join(row) + "\n")
+    else:
+        lines = sig_ts_path.read_text().splitlines()
+        if not lines:
+            cols = sorted(sig_props_avg.keys())
+            header = "\t".join(["tick"] + cols)
+            with sig_ts_path.open("w") as stm:
+                stm.write(header + "\n")
+                row = [str(tick)] + [f"{float(sig_props_avg.get(c, 0.0)):.6f}" for c in cols]
+                stm.write("\t".join(row) + "\n")
+        else:
+            old_header = lines[0].split("\t")
+            old_cols = old_header[1:]
+            new_cols_set = set(old_cols) | set(sig_props_avg.keys())
+            new_cols = sorted(new_cols_set)
+            if new_cols == old_cols:
+                # Append row in existing order
+                row = [str(tick)] + [f"{float(sig_props_avg.get(c, 0.0)):.6f}" for c in old_cols]
+                with sig_ts_path.open("a") as stm:
+                    stm.write("\t".join(row) + "\n")
+            else:
+                # Rewrite entire file with expanded header; backfill zeros for prior rows
+                prior_rows = []
+                for ln in lines[1:]:
+                    if not ln.strip():
+                        continue
+                    parts = ln.split("\t")
+                    tick_val = parts[0]
+                    vals = parts[1:]
+                    row_map = {col: float(val) if val else 0.0 for col, val in zip(old_cols, vals)}
+                    prior_rows.append((tick_val, row_map))
+                with sig_ts_path.open("w") as stm:
+                    stm.write("\t".join(["tick"] + new_cols) + "\n")
+                    for t_str, row_map in prior_rows:
+                        vals = [f"{float(row_map.get(c, 0.0)):.6f}" for c in new_cols]
+                        stm.write("\t".join([t_str] + vals) + "\n")
+                    # Current row
+                    curr_vals = [f"{float(sig_props_avg.get(c, 0.0)):.6f}" for c in new_cols]
+                    stm.write("\t".join([str(tick)] + curr_vals) + "\n")
+
     # ───────────────────────── network visualizations ─────────────────────── #
     # Per-agent metrics: entropy and complexity
     ent_by_agent = {}
@@ -202,9 +268,9 @@ def artifacts(population, tick: int, *, data_dir: str = None) -> Dict[str, float
         c_min, c_max = min(cmp_vals), max(cmp_vals)
         def _pad(lo, hi):
             if hi == lo:
-                pad = max(1e-6, abs(hi) * 0.1)
+                pad = max(1e-6, 2.0 * abs(hi))
             else:
-                pad = 0.25 * (hi - lo)
+                pad = 2.0 * (hi - lo)
             return lo - pad, hi + pad
         entropy_vmin, entropy_vmax = _pad(e_min, e_max)
         complexity_vmin, complexity_vmax = _pad(c_min, c_max)
@@ -348,3 +414,32 @@ def finalize(data_dir: str = None) -> None:
         "Transfers over time",
         summary_stats_dir / "transfers.png",
     )
+
+    # Plot S-curves for signatures
+    sig_ts_path = pop_stats_dir / "signature_proportions.tsv"
+    if sig_ts_path.exists():
+        lines = sig_ts_path.read_text().splitlines()
+        if lines:
+            header = lines[0].split("\t")
+            rows = [ln.split("\t") for ln in lines[1:] if ln.strip()]
+            col_idx = {name: i for i, name in enumerate(header)}
+            if "tick" in col_idx and len(header) > 1:
+                try:
+                    ticks = [int(r[col_idx["tick"]]) for r in rows]
+                    fig, ax = plt.subplots(figsize=(9, 5))
+                    try:
+                        # Plot each signature column
+                        for col in header[1:]:
+                            vals = [float(r[col_idx[col]]) if r[col_idx[col]] != "" else 0.0 for r in rows]
+                            ax.plot(ticks, vals, linewidth=1.6, label=col)
+                        ax.set_xlabel("tick")
+                        ax.set_ylabel("proportion of lexicon (avg across agents)")
+                        ax.set_title("Signature S-curves over time")
+                        ax.grid(True, alpha=0.3)
+                        ax.legend(fontsize=7, ncol=2, loc="upper left", bbox_to_anchor=(1.02, 1.0))
+                        fig.tight_layout()
+                        fig.savefig(summary_stats_dir / "signature_s_curves.png", bbox_inches='tight')
+                    finally:
+                        plt.close(fig)
+                except Exception:
+                    pass

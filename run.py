@@ -1,4 +1,6 @@
 import yaml, argparse
+import random
+import numpy as np
 from core.simulation import Simulation
 from core.lexicon.lexicon import Lexicon
 from core.lexicon.templates import TEMPLATES
@@ -9,6 +11,9 @@ from core.config import SimulationConfig, PopulationConfig, GrammarConfig, Agent
 def yaml_to_simulation_config(cfg_dict):
     """Convert YAML config dict to SimulationConfig object."""
     
+    # Optional global seed for reproducibility
+    global_seed = cfg_dict.get('seed')
+
     stems = Lexicon(
         template=TEMPLATES[cfg_dict['lexicon']['stems']['template']],
         other_templates=[TEMPLATES[t] for t in cfg_dict['lexicon']['stems']['other_templates']]
@@ -48,17 +53,28 @@ def yaml_to_simulation_config(cfg_dict):
         split_affix_list_among_agents=cfg_dict['lexicon']['affixes']['split_among_agents'],
         agent_is_dialect=True,
         dialect_different_stems=cfg_dict['lexicon']['dialect_different_stems'],
+        seed=global_seed,
     )
     
+    # Seed policies if not explicitly provided
+    contact_cfg = dict(cfg_dict['communication'])
+    if global_seed is not None and 'seed' not in contact_cfg:
+        contact_cfg['seed'] = global_seed
+
+    extension_cfg = dict(cfg_dict['extension'])
+    if global_seed is not None and 'seed' not in extension_cfg:
+        extension_cfg['seed'] = global_seed
+
     agent = AgentConfig(
         adoption_policy=cfg_dict['adoption_policy'],
-        extension_policy=cfg_dict['extension'],
-        contact_policy=cfg_dict['communication'],
+        extension_policy=extension_cfg,
+        contact_policy=contact_cfg,
         utterance_length=cfg_dict['population']['utterance_length'],
     )
     
     network = NetworkConfig(
-        kind=cfg_dict['population']['network']['type']
+        kind=cfg_dict['population']['network']['type'],
+        seed=cfg_dict['population']['network'].get('seed', global_seed)
     )
     
     population = PopulationConfig(
@@ -70,7 +86,7 @@ def yaml_to_simulation_config(cfg_dict):
     
     scheduler = SchedulerConfig(
         kind=cfg_dict.get('scheduler', {}).get('type', 'sequential'),
-        seed=cfg_dict.get('scheduler', {}).get('seed'),
+        seed=cfg_dict.get('scheduler', {}).get('seed', global_seed),
         comm_order=cfg_dict.get('scheduler', {}).get('comm_order', 'sequential'),
         ext_order=cfg_dict.get('scheduler', {}).get('ext_order', 'sequential')
     )
@@ -90,6 +106,12 @@ def main():
     args = ap.parse_args()
 
     cfg_dict = yaml.safe_load(open(args.cfg))
+    
+    # Set global seeds before constructing any random-dependent objects
+    global_seed = cfg_dict.get('seed')
+    if global_seed is not None:
+        random.seed(global_seed)
+        np.random.seed(global_seed)
     sim_cfg = yaml_to_simulation_config(cfg_dict)    # convert YAML to objects
     sim = Simulation(sim_cfg)
     sim.run()
