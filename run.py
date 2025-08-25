@@ -6,7 +6,7 @@ from core.lexicon.lexicon import Lexicon
 from core.lexicon.templates import TEMPLATES
 from core.phonology.phonrules import RULES
 import core.phonology.rule_library as rl
-from core.config import SimulationConfig, PopulationConfig, GrammarConfig, AgentConfig, NetworkConfig, SchedulerConfig
+from core.config import SimulationConfig, PopulationConfig, GrammarConfig, AgentConfig, NetworkConfig, SchedulerConfig, OutputConfig
 
 def yaml_to_simulation_config(cfg_dict):
     """Convert YAML config dict to SimulationConfig object."""
@@ -91,6 +91,8 @@ def yaml_to_simulation_config(cfg_dict):
         ext_order=cfg_dict.get('scheduler', {}).get('ext_order', 'sequential')
     )
     
+    output = OutputConfig.from_dict(cfg_dict.get('output', {}) or {})
+
     return SimulationConfig(
         population=population,
         ticks=cfg_dict['iterations'],
@@ -98,6 +100,7 @@ def yaml_to_simulation_config(cfg_dict):
         # Accept plain subdir name (e.g., "preliminary"). Core metrics will nest under data/.
         data_dir=cfg_dict.get('data_dir', 'default'),
         overwrite_output_dir=cfg_dict.get('overwrite_output_dir', False),
+        output=output,
     )
 
 def main():

@@ -7,7 +7,7 @@ Simulation driver (“model”).
 """
 from core.population import Population
 from core.scheduler import make_scheduler, PhasedScheduler
-from core.metrics import artifacts, finalize
+from core.metrics import report_tick, finalize_reports, DataCollector
 from core.config import SimulationConfig
 from pathlib import Path
 import shutil
@@ -32,6 +32,9 @@ class Simulation:
             **scheduler_kwargs
         )
 
+        # Output manager
+        self.collector = DataCollector(cfg.output, cfg.data_dir)
+
         print("initializing simulation")
 
     # single tick
@@ -50,8 +53,8 @@ class Simulation:
             for idx in self.scheduler.order():
                 self.population.agents[idx].step()
                 
-        # Generate output files directly like preliminary system
-        artifacts(self.population, t, data_dir=self.cfg.data_dir)
+        # Generate outputs via collector
+        self.collector.report_tick(self.population, t)
 
     # full run
     def run(self):
@@ -62,9 +65,10 @@ class Simulation:
             resolved = p if p.is_absolute() or str(p).startswith(str(base)) else base / p
             if resolved.exists() and resolved.is_dir():
                 shutil.rmtree(resolved)
-        artifacts(self.population, 0, data_dir=self.cfg.data_dir)     # snapshot before talking
+        # snapshot before talking
+        self.collector.report_tick(self.population, 0)
         for t in range(1, self.cfg.ticks + 1):
             self.step(t)
         # Post-run summaries
-        finalize(data_dir=self.cfg.data_dir)
+        self.collector.finalize()
         return 
