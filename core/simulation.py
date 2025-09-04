@@ -64,6 +64,7 @@ class Simulation:
     - ``run()``: writes an initial tick-0 snapshot, iterates ``step`` for all
       ticks, finalizes summary plots/animations, and returns ``None``.
     """
+
     def __init__(
         self,
         iterations: int,

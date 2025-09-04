@@ -106,3 +106,35 @@ class WordForms:
     def predictable_forms(self) -> Sequence[bool]:
         ur_forms = self._initialize_forms(set_forms=False)
         return [u == v for u, v in zip(ur_forms, self.forms)]
+
+    @classmethod
+    def from_data(
+        cls,
+        stem: str,
+        affixes: Sequence[str],
+        forms: Sequence[str],
+        stem_prob: float,
+        affix_probs: Sequence[float],
+        cascade: phonrules.Cascade = None,
+    ) -> "WordForms":
+        """Construct a WordForms instance without recomputing forms.
+
+        This bypasses phonological cascade application by directly installing
+        the realized forms.
+        """
+        obj = cls.__new__(cls)
+        obj.nslots = len(affixes)
+        assert obj.nslots == len(affix_probs)
+        tot = sum(affix_probs)
+        if tot != 1:
+            affix_probs = [p / tot for p in affix_probs]
+        obj.urstem = stem
+        obj.uraffixes = list(affixes)
+        obj.stem_prob = float(stem_prob)
+        obj.affix_probs = list(affix_probs)
+        obj.forms = list(forms)
+        obj.cascade = cascade
+        obj.stem_alternation_signature = None
+        obj.paradigm_pattern = None
+        obj._reset_sa_signature_and_paradigm_pattern()
+        return obj

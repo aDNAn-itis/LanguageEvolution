@@ -1,23 +1,19 @@
 import random
-from typing import List, Optional, Sequence, Dict
+from typing import List, Optional, Dict
 import math
 from collections import defaultdict
 
 import networkx as nx
 
 import core.network as net
-import core.phonology.phonrules as phonrules
-from core.lexicon.lexicon import gen_relative_frequencies
-from core.forms.morphology import Morphology
-from core.forms.utils import make_form
 from core.agent import Agent
-from core.lexicon.lexicon import Lexicon
-from core.lexicon.templates import TEMPLATES
-from core.phonology.phonrules import RULES
-import core.phonology.rule_library as rl
 import random
 from core.ilm import make_learner
 from core.semantics import attach_semantics_to_population
+from core.population_utils import (
+    make_blank_morphology_like as util_make_blank_morphology_like,
+    build_morphologies_with_cache as util_build_morphologies_with_cache,
+)
 
 
 class Population:
@@ -108,6 +104,8 @@ class Population:
         self.utterance_length = utterance_length
         self.agent_params = agent_params
         self.network_params = network_params
+        # Optional cache control for agent initialization
+        self.cache_params = kwargs.get("cache_params", None)
         self.agents = self._build_agents(
             num_agents=num_agents,
             utterance_length=utterance_length,
@@ -143,50 +141,14 @@ class Population:
         language_params: dict,
         rng: random.Random,
     ) -> List[Agent]:
-
-        stems, affixes, rule_bundles, affix_list = _make_lexicon_params(
-            num_agents, language_params
+        morphs = util_build_morphologies_with_cache(
+            num_agents=num_agents,
+            language_params=language_params,
+            rng=rng,
+            cache_params=self.cache_params,
         )
-
-        # global pools
-        stem_pool = stems.random(language_params["stems"]["count"])
-        base_affixes = (
-            list(affix_list)
-            if affix_list is not None
-            else affixes.random(language_params["affixes"]["count"])
-        )
-
-        per_agent_affixes = _maybe_split_affixes(
-            base_affixes, num_agents, language_params
-        )
-
-        cascades = _make_cascades(rule_bundles, language_params["dialects"])
-
-        dial_stems, dial_affixes = _make_dialects(
-            stems,
-            affixes,
-            stem_pool,
-            base_affixes,
-            language_params.get("dialects", 1),
-            language_params.get("dialect_different_stems", 0),
-            language_params.get("dialect_different_affixes", 0),
-            rng,
-        )
-
         agents: List[Agent] = []
-        for idx in range(num_agents):
-            d_idx = (
-                idx
-                if language_params.get("agent_is_dialect", False)
-                else rng.randrange(language_params.get("dialects", 1))
-            )
-            affs = per_agent_affixes[idx] if per_agent_affixes else dial_affixes[d_idx]
-            morph = Morphology(
-                stem_list=dial_stems[d_idx],
-                affix_list=affs,
-                cascade=cascades[d_idx],
-                slot_frequencies=gen_relative_frequencies(affs),
-            )
+        for idx, morph in enumerate(morphs):
             agent = Agent(
                 idx=idx,
                 morphology=morph,
@@ -235,7 +197,7 @@ class Population:
         for i in range(n):
             # Anchor adult by index if sizes match; else wrap-around
             adult = self.agents[i % len(self.agents)]
-            m_blank = _make_blank_morphology_like(adult.morphology)
+            m_blank = util_make_blank_morphology_like(adult.morphology)
             learner = Agent(
                 idx=len(self.agents) + i,  # off-graph index space
                 morphology=m_blank,
@@ -488,127 +450,3 @@ class Population:
             reward["component_size_entropy"] = 0.0
         reward["total"] = sum(reward.values())
         return reward
-
-
-def _make_lexicon_params(num_agents: int, language_params: dict):
-    stems = Lexicon(
-        template=TEMPLATES[language_params["stems"]["template"]],
-        other_templates=[
-            TEMPLATES[t] for t in language_params["stems"]["other_templates"]
-        ],
-    )
-    affixes = Lexicon(
-        template=TEMPLATES[language_params["affixes"]["template"]],
-        length_balance=True,
-    )
-
-    base_alist = language_params["affixes"].get("explicit_list", None)
-    affix_list = base_alist * num_agents if base_alist else None
-
-    if language_params["phonology"]["rules"]:
-        rule_list = [
-            RULES[rule_name] for rule_name in language_params["phonology"]["rules"]
-        ]
-        rule_bundles = [rule_list]
-    else:
-        rule_bundles = [
-            rl.CONSERVATIVE_1,
-            rl.CONSERVATIVE_2,
-            rl.RADICAL_1,
-            rl.RADICAL_2,
-            rl.FRONTING_APOCOPE_FORTITION,
-        ]
-
-    return stems, affixes, rule_bundles, affix_list
-
-
-def _maybe_split_affixes(
-    base_affixes: List[str],
-    num_agents: int,
-    language_params: dict,
-) -> Optional[List[List[str]]]:
-    split_affix_list_among_agents = language_params["affixes"].get(
-        "split_among_agents", None
-    )
-    if not split_affix_list_among_agents:
-        return None
-    if len(base_affixes) % num_agents != 0:
-        raise ValueError("Affix list must divide evenly among agents.")
-    chunk = len(base_affixes) // num_agents
-    return [base_affixes[i * chunk : (i + 1) * chunk] for i in range(num_agents)]
-
-
-def _make_cascades(
-    bundles: Sequence[Sequence[phonrules.Rule]],
-    num_dialects: int,
-) -> List[phonrules.Cascade]:
-    if not bundles:
-        raise ValueError("`rule_bundles` cannot be empty.")
-    while len(bundles) < num_dialects:
-        bundles = list(bundles) + [bundles[-1]]
-    return [phonrules.Cascade(*b) for b in bundles[:num_dialects]]
-
-
-def _make_dialects(
-    stems_lex: Lexicon,
-    affixes_lex: Lexicon,
-    base_stems: List[str],
-    base_affixes: List[str],
-    num_dialects: int,
-    diff_stems: int,
-    diff_affixes: int,
-    rng: random.Random,
-) -> tuple[List[List[str]], List[List[str]]]:
-    dial_stems: List[List[str]] = []
-    dial_affixes: List[List[str]] = []
-
-    # Build stems per dialect: draw replacements from the broader lexicon and
-    # enforce uniqueness.
-    for _ in range(num_dialects):
-        if diff_stems <= 0:
-            dial_stems.append(list(base_stems))
-        else:
-            new_stems = list(base_stems)
-            stem_indices = list(range(len(base_stems)))
-            updated_stems = stems_lex.random(diff_stems)
-            for stem in updated_stems:
-                if stem in new_stems:
-                    # Skip adding duplicate stems
-                    continue
-                idx = rng.choice(stem_indices)
-                new_stems[idx] = stem
-            dial_stems.append(new_stems)
-
-    # Build affixes per dialect: draw replacements from the broader lexicon.
-    # Do not enforce uniqueness.
-    for _ in range(num_dialects):
-        if diff_affixes <= 0:
-            dial_affixes.append(list(base_affixes))
-        else:
-            new_affixes = list(base_affixes)
-            affix_indices = list(range(len(base_affixes)))
-            updated_affixes = affixes_lex.random(diff_affixes)
-            for affix in updated_affixes:
-                idx = rng.choice(affix_indices)
-                new_affixes[idx] = affix
-            dial_affixes.append(new_affixes)
-
-    return dial_stems, dial_affixes
-
-
-def _make_blank_morphology_like(src: Morphology) -> Morphology:
-    m = Morphology(
-        stem_list=list(src.stem_list),
-        affix_list=list(src.affix_list),
-        cascade=src.cascade,
-        slot_frequencies=list(src.slot_probabilities),
-    )
-    # Set all forms to empty variants preserving structure
-    for stem in m.stem_list:
-        wf = m.word_forms[stem]
-        new_forms = [make_form("", "") for _ in range(len(wf.forms))]
-        wf.set_forms(new_forms, reset_signature=True)
-    m._compute_signatures_and_paradigms()
-    m.transfers = [0] * len(m.stem_list)
-    m.stem_changes = [False] * len(m.stem_list)
-    return m

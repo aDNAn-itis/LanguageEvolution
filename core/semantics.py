@@ -23,7 +23,9 @@ class SemanticSpace:
         return int(self.v_lexeme.shape[1])
 
     @staticmethod
-    def random_init(num_lexemes: int, num_slots: int, dim: int = 8, seed: Optional[int] = None) -> "SemanticSpace":
+    def random_init(
+        num_lexemes: int, num_slots: int, dim: int = 8, seed: Optional[int] = None
+    ) -> "SemanticSpace":
         rng = np.random.default_rng(seed)
         v = rng.normal(0.0, 1.0, size=(int(num_lexemes), int(dim))).astype(np.float32)
         r = rng.normal(0.0, 1.0, size=(int(num_slots), int(dim))).astype(np.float32)
@@ -89,7 +91,9 @@ class SemanticSpace:
         return int(np.argmax(sims))
 
 
-def build_space_for_agents(agents, dim: int = 8, seed: Optional[int] = None) -> SemanticSpace:
+def build_space_for_agents(
+    agents, dim: int = 8, seed: Optional[int] = None
+) -> SemanticSpace:
     """
     Create a global SemanticSpace sized to the first agent's morphology.
 
@@ -101,10 +105,14 @@ def build_space_for_agents(agents, dim: int = 8, seed: Optional[int] = None) -> 
     first = agents[0]
     num_lexemes = len(first.morphology.stem_list)
     num_slots = len(first.morphology.affix_list)
-    return SemanticSpace.random_init(num_lexemes=num_lexemes, num_slots=num_slots, dim=int(dim), seed=seed)
+    return SemanticSpace.random_init(
+        num_lexemes=num_lexemes, num_slots=num_slots, dim=int(dim), seed=seed
+    )
 
 
-def attach_semantics_to_population(population, dim: int = 8, seed: Optional[int] = None) -> SemanticSpace:
+def attach_semantics_to_population(
+    population, dim: int = 8, seed: Optional[int] = None
+) -> SemanticSpace:
     """
     Build and attach a shared SemanticSpace to all agents in the population.
 

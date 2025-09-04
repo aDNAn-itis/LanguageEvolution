@@ -272,11 +272,9 @@ class Morphology:
             for idx in range(len(self.affix_list)):
                 this_stem, _ = stem_and_suffix(self.word_forms[stem].forms[idx])
                 if this_stem == ur_stem_form:
-                    self.word_forms[stem].set_form(idx, form,
-                                                   reset_signature=True)
+                    self.word_forms[stem].set_form(idx, form, reset_signature=True)
         else:
-            self.word_forms[stem].set_form(affix_index, form,
-                                           reset_signature=True)
+            self.word_forms[stem].set_form(affix_index, form, reset_signature=True)
         self._compute_signatures_and_paradigms()
         if record_transfer:
             self.transfers[stem_index] += 1
@@ -548,6 +546,69 @@ class Morphology:
             (si, ai, self.word_forms[self.stem_list[si]].forms[ai])
             for si, ai in zip(stem_indices, affix_indices)
         ]
+
+    def to_serializable(self) -> Dict:
+        """Return a JSON-serializable snapshot of this morphology.
+
+        Includes stems, affixes, slot probabilities, cascade rule names, and
+        realized forms for each stem/slot to avoid recomputation on load.
+        """
+        forms = [self.word_forms[s].forms for s in self.stem_list]
+        return {
+            "stems": list(self.stem_list),
+            "affixes": list(self.affix_list),
+            "slot_probabilities": list(self.slot_probabilities),
+            "cascade_rules": list(getattr(self.cascade, "rule_names", []) or []),
+            "forms": forms,
+        }
+
+    @classmethod
+    def from_serializable(cls, payload: Dict) -> "Morphology":
+        """Reconstruct a Morphology from a snapshot produced by to_serializable."""
+        stems = list(payload["stems"])
+        affixes = list(payload["affixes"])
+        slot_probs = list(payload["slot_probabilities"])
+        forms = list(payload["forms"])
+        rule_names = list(payload.get("cascade_rules", []) or [])
+
+        if rule_names:
+            rules = [phonrules.RULES[name] for name in rule_names]
+            cascade = phonrules.Cascade(*rules)
+        else:
+            cascade = phonrules.Cascade(*[])
+
+        obj = cls.__new__(cls)
+        obj.affix_list = list(affixes)
+        obj.stem_list = list(stems)
+        obj.cascade = cascade
+        tot_freq = sum(slot_probs)
+        obj.slot_probabilities = [f / tot_freq for f in slot_probs]
+        obj.stem_probabilities = zipf(len(stems))
+        obj.stem_to_probabilities = {
+            s: p for s, p in zip(obj.stem_list, obj.stem_probabilities)
+        }
+        obj.freeze_phonology = False
+        obj.transfers = [0] * len(obj.stem_list)
+        obj.stem_changes = [False] * len(obj.stem_list)
+
+        obj.word_forms = {}
+        for stem, stem_prob, stem_forms in zip(
+            obj.stem_list, obj.stem_probabilities, forms
+        ):
+            wf = WordForms.from_data(
+                stem=stem,
+                affixes=obj.affix_list,
+                forms=stem_forms,
+                stem_prob=float(stem_prob),
+                affix_probs=obj.slot_probabilities,
+                cascade=obj.cascade,
+            )
+            obj.word_forms[stem] = wf
+
+        obj._compute_signatures_and_paradigms()
+        obj.patterns = defaultdict(list)
+        obj.pattern_probability_mass = defaultdict(float)
+        return obj
 
     def compute_below_threshold_signatures(self, prob) -> Sequence[Tuple[int]]:
         signatures = []

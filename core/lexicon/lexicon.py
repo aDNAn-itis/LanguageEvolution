@@ -57,7 +57,7 @@ def gen_relative_frequencies(
     Returns:
       A list of normalized probabilities.
     """
-    lower = 10**(-1)
+    lower = 10 ** (-1)
     result = [random.uniform(lower, 1.0) for _ in range(len(affix_list))]
 
     tot = sum(result)

@@ -117,7 +117,9 @@ class SemanticRouter(AdoptionPolicy):
         else:
             policy = base
         if not isinstance(policy, AdoptionPolicy):
-            raise ValueError("SemanticRouter requires a 'base' adoption policy or spec dict")
+            raise ValueError(
+                "SemanticRouter requires a 'base' adoption policy or spec dict"
+            )
         self.base = policy
         self.route_slots = bool(route_slots)
         self.route_lexemes = bool(route_lexemes)
