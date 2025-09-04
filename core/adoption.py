@@ -25,8 +25,13 @@ class AdoptionPolicy(ABC):
 class BernoulliAdoption(AdoptionPolicy):
     """Listener adopts with a fixed probability (status quo behaviour)."""
 
-    def __init__(self, p: float = 0.01, seed: int = None) -> None:
+    def __init__(
+            self, p: float = 0.01,
+            seed: int = None,
+            stem_form_is_target: bool = False,
+    ) -> None:
         self.p = p
+        self.stem_form_is_target = stem_form_is_target
 
     def __call__(self, speaker, listener, stem_index, affix_index, form) -> bool:
         if form == listener.morphology.get_form(stem_index, affix_index):
@@ -45,6 +50,7 @@ class BernoulliAdoption(AdoptionPolicy):
             form,
             record_transfer=True,
             stem_change=stem_change,
+            stem_form_is_target=self.stem_form_is_target,
         )
         return True
 
@@ -52,8 +58,14 @@ class BernoulliAdoption(AdoptionPolicy):
 class DegreeAdoption(AdoptionPolicy):
     """Listener adopts with a probability that is proportional to the degree of the speaker."""
 
-    def __init__(self, p: float = 0.01, seed: int = None) -> None:
+    def __init__(
+            self, p:
+            float = 0.01,
+            seed: int = None,
+            stem_form_is_target: bool = False,
+    ) -> None:
         self.p = p
+        self.stem_form_is_target = stem_form_is_target
 
     def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
         if form == listener.morphology.get_form(stem_index, affix_index):
@@ -75,6 +87,7 @@ class DegreeAdoption(AdoptionPolicy):
             form,
             record_transfer=True,
             stem_change=stem_change,
+            stem_form_is_target=self.stem_form_is_target,
         )
         return True
 
@@ -87,7 +100,16 @@ class SemanticRouter(AdoptionPolicy):
     donor form can change via routing.
     """
 
-    def __init__(self, base: object, route_slots: bool = True, route_lexemes: bool = False, route_temperature: float = 0.0, route_probability: float = 1.0, seed: int = None) -> None:
+    def __init__(
+            self, base: object,
+            route_slots: bool = True,
+            route_lexemes: bool = False,
+            route_temperature: float = 0.0,
+            route_probability:
+            float = 1.0,
+            seed: int = None,
+            stem_form_is_target: bool = False,
+    ) -> None:
         # base may be a spec dict ({"method": ...}) or an AdoptionPolicy
         if isinstance(base, dict):
             # lazy import of factory to avoid circulars during class definition
@@ -102,6 +124,7 @@ class SemanticRouter(AdoptionPolicy):
         self.route_temperature = float(route_temperature)
         self.route_probability = max(0.0, min(1.0, float(route_probability)))
         self._rng = random.Random(seed)
+        self.stem_form_is_target = stem_form_is_target
 
     def _select_index(self, prototypes, vec) -> int:
         """Shared selection over a prototype matrix using argmax/softmax.
