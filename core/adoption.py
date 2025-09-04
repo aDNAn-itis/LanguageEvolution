@@ -26,9 +26,10 @@ class BernoulliAdoption(AdoptionPolicy):
     """Listener adopts with a fixed probability (status quo behaviour)."""
 
     def __init__(
-            self, p: float = 0.01,
-            seed: int = None,
-            stem_form_is_target: bool = False,
+        self,
+        p: float = 0.01,
+        seed: int = None,
+        stem_form_is_target: bool = False,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
@@ -59,10 +60,10 @@ class DegreeAdoption(AdoptionPolicy):
     """Listener adopts with a probability that is proportional to the degree of the speaker."""
 
     def __init__(
-            self, p:
-            float = 0.01,
-            seed: int = None,
-            stem_form_is_target: bool = False,
+        self,
+        p: float = 0.01,
+        seed: int = None,
+        stem_form_is_target: bool = False,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
@@ -101,14 +102,14 @@ class SemanticRouter(AdoptionPolicy):
     """
 
     def __init__(
-            self, base: object,
-            route_slots: bool = True,
-            route_lexemes: bool = False,
-            route_temperature: float = 0.0,
-            route_probability:
-            float = 1.0,
-            seed: int = None,
-            stem_form_is_target: bool = False,
+        self,
+        base: object,
+        route_slots: bool = True,
+        route_lexemes: bool = False,
+        route_temperature: float = 0.0,
+        route_probability: float = 1.0,
+        seed: int = None,
+        stem_form_is_target: bool = False,
     ) -> None:
         # base may be a spec dict ({"method": ...}) or an AdoptionPolicy
         if isinstance(base, dict):

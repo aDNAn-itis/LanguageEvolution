@@ -104,6 +104,7 @@ class Population:
         self.utterance_length = utterance_length
         self.agent_params = agent_params
         self.network_params = network_params
+        self.seed = seed
         # Optional cache control for agent initialization
         self.cache_params = kwargs.get("cache_params", None)
         self.agents = self._build_agents(
@@ -146,6 +147,7 @@ class Population:
             language_params=language_params,
             rng=rng,
             cache_params=self.cache_params,
+            seed=self.seed,
         )
         agents: List[Agent] = []
         for idx, morph in enumerate(morphs):

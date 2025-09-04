@@ -14,13 +14,6 @@ def _stable_json_hash(payload: Any) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
-def _maybe_hash_explicit_list(values) -> Optional[str]:
-    if not values:
-        return None
-    joined = "\u0001".join(values)
-    return hashlib.sha256(joined.encode("utf-8")).hexdigest()
-
-
 def _normalize_language(language_params: Mapping[str, Any]) -> Mapping[str, Any]:
     """Select the subset of language params that affect initial morphology.
 
@@ -38,9 +31,7 @@ def _normalize_language(language_params: Mapping[str, Any]) -> Mapping[str, Any]
         "affixes": {
             "template": affixes.get("template"),
             "count": int(affixes.get("count", 0)),
-            "explicit_list_hash": _maybe_hash_explicit_list(
-                affixes.get("explicit_list", []) or []
-            ),
+            "explicit_list": list(affixes.get("explicit_list", []) or []),
             "split_among_agents": bool(affixes.get("split_among_agents", False)),
         },
         "phonology": {"rules": list(phon.get("rules", []) or [])},
@@ -56,12 +47,10 @@ def _normalize_language(language_params: Mapping[str, Any]) -> Mapping[str, Any]
 
 
 def morph_cache_key(
-    *,
     num_agents: int,
     language_params: Mapping[str, Any],
     include_seed: bool = False,
     seed: Optional[int] = None,
-    version: int = 1,
 ) -> str:
     """Compute a short key for morphology initialization caches.
 
@@ -69,7 +58,6 @@ def morph_cache_key(
     - Optionally includes a seed for strict replay reproducibility.
     """
     payload = {
-        "v": int(version),
         "num_agents": int(num_agents),
         "language": _normalize_language(language_params),
     }

@@ -140,6 +140,7 @@ def build_morphologies_with_cache(
     language_params: dict,
     rng,
     cache_params: Optional[dict] = None,
+    seed: Optional[int] = None,
 ) -> List[Morphology]:
     """Build initial morphologies for all agents with transparent caching.
 
@@ -150,20 +151,12 @@ def build_morphologies_with_cache(
     if cache_enabled:
         include_seed = bool(cache_cfg.get("include_seed", True))
         cache_root = Path(cache_cfg.get("dir", "data/_cache_populations"))
-        # Derive a stable integer from RNG state when a concrete seed is not supplied.
-        seed_hint = None
-        if include_seed:
-            state_repr = repr(rng.getstate()).encode("utf-8")
-            seed_hint = (
-                int.from_bytes(hashlib.sha256(state_repr).digest()[:8], "big")
-                & 0x7FFFFFFF
-            )
+        # Use the explicit seed when provided; otherwise, omit from the key.
         key = morph_cache_key(
             num_agents=num_agents,
             language_params=language_params,
             include_seed=include_seed,
-            seed=seed_hint,
-            version=1,
+            seed=seed,
         )
         cache_file = morph_cache_path(key, base=cache_root)
         snapshot = load_json_gz(cache_file)
@@ -214,14 +207,10 @@ def build_morphologies_with_cache(
         morphs.append(morph)
 
     if cache_enabled:
-        try:
-            payloads = [m.to_serializable() for m in morphs]
-            snapshot = {
-                "version": 1,
-                "num_agents": num_agents,
-                "morphologies": payloads,
-            }
-            save_json_gz(cache_file, snapshot)
-        except Exception:
-            pass
+        payloads = [m.to_serializable() for m in morphs]
+        snapshot = {
+            "num_agents": num_agents,
+            "morphologies": payloads,
+        }
+        save_json_gz(cache_file, snapshot)
     return morphs
