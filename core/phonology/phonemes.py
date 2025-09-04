@@ -9,25 +9,25 @@ from pynini.lib import byte
 
 
 CONSONANT_LIST = [
-  "p",
-  "b",
-  "t",
-  "d",
-  "k",
-  "g",
-  "f",
-  "v",
-  "θ",
-  "ð",
-  "x",
-  "ɣ",
-  "m",
-  "n",
-  "ŋ",
-  "h",
-  "j",
-  "w",
-  "l",
+    "p",
+    "b",
+    "t",
+    "d",
+    "k",
+    "g",
+    "f",
+    "v",
+    "θ",
+    "ð",
+    "x",
+    "ɣ",
+    "m",
+    "n",
+    "ŋ",
+    "h",
+    "j",
+    "w",
+    "l",
 ]
 
 VOWEL_LIST = ["a", "e", "i", "o", "u", "ə", "ɨ", "ʉ", "y", "œ"]
@@ -57,11 +57,12 @@ MORPH_BOUNDARY = "+"
 
 # NB: This is not currently used.
 
-def similarity(form1: str, form2: str) -> float:
-  """Returns the distance between form1 and form2.
 
-  This just computes string edit distance. In the future we want to substitute
-  this with phonetic similarity using some sort of weighted Levenshtein
-  """
-  # ignore accent
-  return SequenceMatcher(lambda c: c in "'\"", form1, form2).ratio()
+def similarity(form1: str, form2: str) -> float:
+    """Returns the distance between form1 and form2.
+
+    This just computes string edit distance. In the future we want to substitute
+    this with phonetic similarity using some sort of weighted Levenshtein
+    """
+    # ignore accent
+    return SequenceMatcher(lambda c: c in "'\"", form1, form2).ratio()

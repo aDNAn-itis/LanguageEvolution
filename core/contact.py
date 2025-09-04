@@ -1,34 +1,17 @@
-"""Contact‐selection policies.
-
-A **ContactPolicy** decides *which* of an agent’s neighbours it will talk to
-on the current tick **and in what order**.  The Population object keeps the
-`agent.other_agents` list up-to-date; policies therefore receive *only* that
-list.  This matches the call-site you mentioned:
-
-```python
-partners = self.contact_policy(self.other_agents)
-```
-
-The interface now aligns with that usage.
-"""
-
 import random
-from typing import Optional, Protocol, List, Sequence
+from typing import Optional, List, Sequence
 from copy import deepcopy
 
+from abc import ABC, abstractmethod
 
-# --------------------------------------------------------------------------- #
-# public Protocol
-# --------------------------------------------------------------------------- #
 
-class ContactPolicy(Protocol):
+class ContactPolicy(ABC):
     """Callable deciding the partner list for *this* tick."""
 
-    def __call__(self, neighbours: Sequence["Agent"]) -> List["Agent"]: ...
+    @abstractmethod
+    def __call__(self, neighbours: Sequence["Agent"]) -> List["Agent"]:
+        pass
 
-# --------------------------------------------------------------------------- #
-# concrete implementations
-# --------------------------------------------------------------------------- #
 
 class BroadcastContact(ContactPolicy):
     """Talk to **every** neighbour – deterministic order (as stored)."""
@@ -54,8 +37,13 @@ class RandomContact(ContactPolicy):
         Shuffle the returned partner list before returning.
     """
 
-    def __init__(self, *, p_one: Optional[float] = None, seed: Optional[int] = None,
-                 shuffle: bool = True):
+    def __init__(
+        self,
+        *,
+        p_one: Optional[float] = None,
+        seed: Optional[int] = None,
+        shuffle: bool = True,
+    ):
         if p_one is not None and not (0.0 <= p_one <= 1.0):
             raise ValueError("p_one must be in [0, 1]")
         self.p_one = p_one
@@ -97,14 +85,11 @@ class KRandomContact(ContactPolicy):
             self.rng.shuffle(partners)
         return partners
 
-# --------------------------------------------------------------------------- #
-# registry + factory (mirrors adoption.py pattern)
-# --------------------------------------------------------------------------- #
 
 _POLICY_REGISTRY: dict[str, type[ContactPolicy]] = {
     "broadcast": BroadcastContact,
-    "random"   : RandomContact,
-    "k_random" : KRandomContact,
+    "random": RandomContact,
+    "k_random": KRandomContact,
 }
 
 
@@ -115,14 +100,13 @@ def make_policy(cfg: dict) -> ContactPolicy:
       {"method": "random", "p_one": 0.5}
       {"method": "k_random", "k": 3}
     """
-    cfg = deepcopy(cfg)          # don’t mutate caller’s dict
+    cfg = deepcopy(cfg)  # don’t mutate caller’s dict
     try:
-        method = cfg.pop("method")   # mandatory
+        method = cfg.pop("method")  # mandatory
         cls = _POLICY_REGISTRY[method]
     except KeyError as e:
         raise ValueError(
             f"Unknown contact policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
-    return cls(**cfg)            # remaining keys become __init__ kwargs
-
+    return cls(**cfg)  # remaining keys become __init__ kwargs

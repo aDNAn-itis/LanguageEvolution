@@ -1,4 +1,5 @@
 """Language utilities."""
+
 import collections
 import random
 
@@ -8,58 +9,59 @@ from typing import Sequence
 
 
 class Lexicon:
-  """Container for lexicon."""
-  def __init__(
-      self,
-      template: py.FstLike,
-      other_templates: Sequence[py.FstLike]=[],
-      length_balance: bool=False,
-  ) -> None:
-    self._template = template
-    self._other_templates = other_templates
-    self._forms = list(self._template.paths().ostrings())
-    for template in self._other_templates:
-      self._forms.extend(list(template.paths().ostrings()))
-    if length_balance:
-      stats = collections.defaultdict(int)
-      for f in self._forms:
-        stats[len(f)] += 1
-      max_cnt = max(stats.values())
-      new_forms = []
-      for f in self._forms:
-        for _ in range(max_cnt // stats[len(f)]):
-          new_forms.append(f)
-      self._forms = new_forms
-    random.shuffle(self._forms)
+    """Container for lexicon."""
 
-  @property
-  def forms(self) -> Sequence[str]:
-    return self._forms
+    def __init__(
+        self,
+        template: py.FstLike,
+        other_templates: Sequence[py.FstLike] = [],
+        length_balance: bool = False,
+    ) -> None:
+        self._template = template
+        self._other_templates = other_templates
+        self._forms = list(self._template.paths().ostrings())
+        for template in self._other_templates:
+            self._forms.extend(list(template.paths().ostrings()))
+        if length_balance:
+            stats = collections.defaultdict(int)
+            for f in self._forms:
+                stats[len(f)] += 1
+            max_cnt = max(stats.values())
+            new_forms = []
+            for f in self._forms:
+                for _ in range(max_cnt // stats[len(f)]):
+                    new_forms.append(f)
+            self._forms = new_forms
+        random.shuffle(self._forms)
 
-  def random(self, n: int=100, reshuffle: bool=True) -> Sequence[str]:
-    if reshuffle:
-      random.shuffle(self._forms)
-    return self._forms[:n]
+    @property
+    def forms(self) -> Sequence[str]:
+        return self._forms
+
+    def random(self, n: int = 100, reshuffle: bool = True) -> Sequence[str]:
+        if reshuffle:
+            random.shuffle(self._forms)
+        return self._forms[:n]
 
 
 SYNONYM_IMAGE_WIDTH_TO_HEIGHT_RATIO = 1
 
 
 def gen_relative_frequencies(
-    affix_list: Sequence[str],
-    sorted: bool=False
+    affix_list: Sequence[str], sorted: bool = False
 ) -> Sequence[float]:
-  """Generates relative frequencies for affixes.
+    """Generates relative frequencies for affixes.
 
-  Args:
-    affix_list: A list of affixes.
-  Returns:
-    A list of normalized probabilities.
-  """
-  result = []
-  for _ in range(len(affix_list)):
-    result.append(random.random())
-  tot = sum(result)
-  if sorted:
-    result.sort(reverse=True)
-  return [f/tot for f in result]
+    Args:
+      affix_list: A list of affixes.
+    Returns:
+      A list of normalized probabilities.
+    """
+    lower = 10**(-1)
+    result = [random.uniform(lower, 1.0) for _ in range(len(affix_list))]
+
+    tot = sum(result)
+    if sorted:
+        result.sort(reverse=True)
+
+    return [f / tot for f in result]

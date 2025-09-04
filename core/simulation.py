@@ -1,74 +1,143 @@
-"""
-Simulation driver (“model”).
-
-* builds Population from a config
-* builds an activation Scheduler
-* runs `.step()` on each agent for `ticks` iterations
-"""
 from core.population import Population
-from core.scheduler import make_scheduler, PhasedScheduler
-from core.metrics import report_tick, finalize_reports, DataCollector
-from core.config import SimulationConfig
-from pathlib import Path
-import shutil
+from core.subroutine import make_subroutine, PhasedSubroutine
+from core.metrics import DataCollector
 
-
-# ─── core model ─────────────────────────────────────────────────────────── #
 
 class Simulation:
-    def __init__(self, cfg: SimulationConfig):
-        self.cfg = cfg
-        self.population: Population = Population.from_config(cfg.population)
+    """Orchestrates a full simulation run over a population of agents.
 
-        scheduler_kwargs = {}
-        if cfg.scheduler.kind in ["phased", "phases"]:
-            scheduler_kwargs["comm_order"] = cfg.scheduler.comm_order
-            scheduler_kwargs["ext_order"] = cfg.scheduler.ext_order
-            
-        self.scheduler = make_scheduler(
-            cfg.scheduler.kind,
-            len(self.population),
-            seed=cfg.scheduler.seed,
-            **scheduler_kwargs
-        )
+    Simulation wires together a ``Population`` (agents + network), a scheduling
+    subroutine, an event system, and a ``DataCollector`` for outputs. It supports
+    phased or single-phase scheduling and optional intergenerational learning
+    (ILM) when configured via ``ilm_params``.
 
-        # Output manager
-        self.collector = DataCollector(cfg.output, cfg.data_dir)
+    Parameters
+    ----------
+    iterations : int
+        Number of ticks to run.
+    subroutine_params : dict
+        Configuration passed to ``core.subroutine.make_subroutine``. Determines
+        whether a phased scheduler (communication/adoption/extension) or a
+        standard single-phase order is used.
+    events : dict
+        Mapping from tick (int) to a list of event specifications
+        ``{"type": str, "params": dict}``. Supported types: ``split`` and
+        ``merge``; see ``Population.split``/``Population.merge`` for parameters.
+    collector_params : dict
+        Configuration forwarded to ``core.metrics.DataCollector``.
+    population_params : dict
+        Configuration forwarded to ``core.population.Population`` (agent/network/
+        language setup). ``ilm_params`` may be supplied here or via ``**kwargs``.
+    **kwargs
+        Additional parameters forwarded to ``Population``. Recognized key:
+        ``ilm_params`` to enable ILM with keys ``ticks_per_generation`` and
+        ``utterances``. Mentorship and learner details are handled by
+        ``Population`` once ILM is enabled.
+
+    Attributes
+    ----------
+    iterations : int
+        Total number of ticks to execute.
+    population : Population
+        The simulated population of agents and their network.
+    events : dict
+        Scheduled graph-structure events keyed by tick.
+    subroutine : Subroutine | PhasedSubroutine
+        Scheduler determining agent action order per tick.
+    collector : DataCollector
+        Output coordinator for per-tick and end-of-run artifacts.
+    _ilm_cfg : dict | None
+        ILM configuration if provided.
+    _ilm_ticks_per_generation : int
+        Number of ticks per generation rollover when ILM is active.
+    _ilm_utterances : int
+        Number of utterances mentors deliver to learners each tick under ILM.
+    _ilm_tick_in_generation : int
+        Tick counter within the current generation under ILM.
+
+    Behavior
+    --------
+    - ``step(t)``: applies scheduled events for tick ``t``; runs communication,
+      adoption finalization, and extension according to the chosen subroutine;
+      performs ILM delivery and generation turnover (if enabled); records outputs
+      via the ``DataCollector``.
+    - ``run()``: writes an initial tick-0 snapshot, iterates ``step`` for all
+      ticks, finalizes summary plots/animations, and returns ``None``.
+    """
+    def __init__(
+        self,
+        iterations: int,
+        subroutine_params: dict,
+        events: dict,
+        collector_params: dict,
+        population_params: dict,
+        **kwargs,
+    ):
+        self.iterations = iterations
+        self.population = Population(**population_params, **kwargs)
+        self.events = events
+        self.subroutine = make_subroutine(n=len(self.population), **subroutine_params)
+        self.collector = DataCollector(**collector_params)
 
         print("initializing simulation")
+
+        # ILM configuration (presence enables ILM)
+        self._ilm_cfg = kwargs.get("ilm_params", None)
+        if self._ilm_cfg:
+            self._ilm_ticks_per_generation = int(
+                self._ilm_cfg.get("ticks_per_generation", 1)
+            )
+            self._ilm_utterances = int(self._ilm_cfg.get("utterances", 100))
+            self.population.add_learners()
+            self._ilm_tick_in_generation = 0
+
+        # Optional semantics are now handled by Population
+        self._sem_cfg = kwargs.get("semantics_params", None)
 
     # single tick
     def step(self, t: int) -> None:
         print(f"step {t}")
-        if isinstance(self.scheduler, PhasedScheduler):
+        # Apply any scheduled events before agent actions
+        for ev in self.events.get(t, []):
+            self._apply_event(ev)
+        if isinstance(self.subroutine, PhasedSubroutine):
             # Communication phase: all agents communicate
-            for idx in self.scheduler.get_communication_order():
+            for idx in self.subroutine.get_communication_order():
                 self.population.agents[idx].communicate()
-            
+            # Adoption commit phase: let agents finalize buffered adoptions
+            for ag in self.population.agents:
+                ag.adopt_from_buffer()
+
             # Extension phase: all agents extend
-            for idx in self.scheduler.get_extension_order():
+            for idx in self.subroutine.get_extension_order():
                 self.population.agents[idx].extend()
         else:
             # Standard single-phase scheduling
-            for idx in self.scheduler.order():
+            for idx in self.subroutine.order():
                 self.population.agents[idx].step()
-                
+
+        # ILM per-tick delivery and generation rollover
+        if self._ilm_cfg:
+            self.population.deliver_to_learners(self._ilm_utterances)
+            self._ilm_tick_in_generation += 1
+            if self._ilm_tick_in_generation >= self._ilm_ticks_per_generation:
+                self.population.generation_turnover()
+                self._ilm_tick_in_generation = 0
+
         # Generate outputs via collector
         self.collector.report_tick(self.population, t)
 
-    # full run
+    def _apply_event(self, ev) -> None:
+        etype = str(ev.get("type", "")).lower()
+        params = dict(ev.get("params", {}))
+        if etype == "split":
+            self.population.split(**params)
+        elif etype == "merge":
+            self.population.merge(**params)
+
     def run(self):
-        # Optionally clear output directory before starting a new run
-        if self.cfg.overwrite_output_dir:
-            base = Path("data")
-            p = Path(self.cfg.data_dir)
-            resolved = p if p.is_absolute() or str(p).startswith(str(base)) else base / p
-            if resolved.exists() and resolved.is_dir():
-                shutil.rmtree(resolved)
-        # snapshot before talking
         self.collector.report_tick(self.population, 0)
-        for t in range(1, self.cfg.ticks + 1):
+        for t in range(1, self.iterations + 1):
             self.step(t)
-        # Post-run summaries
-        self.collector.finalize()
-        return 
+        self.collector.finalise_reports()
+        return

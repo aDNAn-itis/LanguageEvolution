@@ -1,102 +1,113 @@
-# coding=utf-8
-# Copyright 2024 Sakana AI - All Rights Reserved
-# Unauthorized copying of this file, via any medium is strictly prohibited
-# Proprietary and confidential
-"""Various useful utilities."""
-import itertools
-import numpy as np
-
-from collections.abc import Iterable
-from scipy.stats import lognorm
-from typing import Any, List, Tuple
-
-import core.phonology.rule_library as rules
-
-def rem_accent(form):
-  return form.replace('"', "").replace("'", "")
+import random
 
 
-def stem_and_suffix(form, deaccent=False):
-  stem, suffixes = form.split(rules.MORPH_BOUNDARY, 1)
-  if deaccent:
-    stem, suffixes = rem_accent(stem), rem_accent(suffixes)
-  return stem, suffixes
+def _apply_aliases(d: dict, mapping: dict) -> None:
+    """In-place map of human-friendly keys to internal canonical keys.
+
+    If the destination key already exists, the source is left untouched
+    (so explicit canonical config wins over alias).
+    """
+    if not isinstance(d, dict):
+        return
+    for src, dst in mapping.items():
+        if src in d and dst not in d:
+            d[dst] = d.pop(src)
 
 
-def make_form(stem: str, suffixes: str):
-  return f"{stem}{rules.MORPH_BOUNDARY}{suffixes}"
+def normalise_yaml(cfg):
+    cfg = dict(cfg)
 
+    seed = cfg.get("seed")
+    if seed is None:
+        raise ValueError(
+            "Top-level 'seed' must be specified in the configuration for reproducibility."
+        )
 
-# From https://docs.python.org/3/library/itertools.html
-def powerset(iterable: Iterable[Any]) -> List[Tuple[Any]]:
-  """Powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3).
+    rng = random.Random(seed)
 
-  Args:
-    iterable: An iterable
-  Returns:
-    A list of tuples representing subsets.
-  """
-  s = list(iterable)
-  return itertools.chain.from_iterable(
-    [itertools.combinations(s, r) for r in range(len(s)+1)],
-  )
+    lang_params = cfg.get("language")
+    agent_params = cfg.get("agent")
+    pop_params = cfg.get("population")
+    sim_params = cfg.get("simulation")
+    out_params = cfg.get("output")
 
+    config = sim_params
+    config["seed"] = seed
+    config["collector_params"] = out_params
+    config["population_params"] = pop_params
+    config["population_params"]["agent_params"] = agent_params
+    config["population_params"]["language_params"] = lang_params
 
-def p_from_inclusion_exclusion(probs: List[float], n: int) -> float:
-  """Computes the probability of at least one of each of k items in n trials.
+    _apply_aliases(
+        config,
+        {
+            "subroutine": "subroutine_params",
+        },
+    )
 
-  The k items are represented by their probabilities, n is the number
-  of trials, and we use the inclusion-exclusion principle to compute
-  the probability of at least one element occurring.
+    _apply_aliases(
+        config["population_params"],
+        {
+            "network": "network_params",
+        },
+    )
 
-  Args:
-    probs: A list of probabilities
-    n: number of trials
-  Returns:
-    probability of at least one of each of the k.
-  """
-  indices = list(range(len(probs)))
-  power = sorted([c for c in powerset(indices) if c], key=lambda x: len(x))
-  mul = 1
-  length = 1
-  prob = 0
-  for c in power:
-    if len(c) != length:
-      mul = -mul
-      length = len(c)
-    prob += mul * (1 - sum([probs[i] for i in c])) ** n
-  return 1 - prob
+    agent_aliases = {
+        "adoption_policy": "adoption_params",
+        "lexicon_update": "lexicon_update_params",
+        "contact_policy": "contact_policy_params",
+    }
+    _apply_aliases(config["population_params"]["agent_params"], agent_aliases)
 
+    sub_params = config.setdefault("subroutine_params", {})
+    if "seed" not in sub_params:
+        sub_params["seed"] = rng.getrandbits(32)
 
-def zipf(n, alpha=1.1, beta=2.3) -> np.array:
-  """Straightforward implemention of Zipf-Mandelbrot law.
+    net_params = config["population_params"].setdefault("network_params", {})
+    if "seed" not in net_params:
+        net_params["seed"] = rng.getrandbits(32)
 
-  Args:
-    n: desired number of terms
-    alpha: Alpha in Z-M.
-    beta: Beta in Z-M.
-  Returns:
-    n-length array normalized to probablities.
-  """
-  result = np.zeros(n)
-  for r in range(n):
-    result[r] = 1 / (r + beta) ** alpha
-  return result / sum(result)
+    ag_params = config["population_params"].setdefault("agent_params", {})
+    contact = ag_params.setdefault("contact_policy_params", {})
+    if "seed" not in contact:
+        contact["seed"] = rng.getrandbits(32)
 
+    adoption = ag_params.setdefault("adoption_params", {})
+    if "seed" not in adoption:
+        adoption["seed"] = rng.getrandbits(32)
 
-def log_normal(n, shape=0.95):
-  """Log-normal distribution as alternative to scale-free network.
+    lexupd = ag_params.setdefault("lexicon_update_params", {})
+    steps = list(lexupd.get("steps", []) or [])
+    for entry in steps:
+        if not isinstance(entry, dict):
+            continue
+        if "induction" in entry and isinstance(entry["induction"], dict):
+            spec = entry["induction"]
+            params = spec.setdefault("params", {})
+            if "seed" not in params:
+                params["seed"] = rng.getrandbits(32)
+    if steps:
+        lexupd["steps"] = steps
 
-  See in particular:
+    events = config.pop("events", {})
+    config["events"] = {}
+    for ev in events or []:
+        t = int(ev.get("tick"))
+        params = dict(ev.get("params", {}) or {})
+        etype = str(ev.get("type", "")).lower()
+        if etype in {"split", "merge"} and "seed" not in params:
+            params["seed"] = rng.getrandbits(32)
+        ev["params"] = params
+        if t not in config["events"]:
+            config["events"][t] = []
+        config["events"][t].append(ev)
 
-  Broidel, A. and Clauset, A. 2019. "Scale-free networks are rare". Nature
-  Communications.  https://doi.org/10.1038/s41467-019-08746-5.
+    ilm_block = cfg.get("ilm")
+    if ilm_block is not None:
+        config["ilm_params"] = ilm_block
 
-  Args:
-    n: desired number of terms
-    s: sigma
-  Returns:
-    n-length array normalized to probablities.
-  """
-  array = sorted(lognorm.rvs(shape, size=n), reverse=True)
-  return array / sum(array)
+    semantics_block = cfg.get("semantics")
+    if semantics_block is not None:
+        config["semantics_params"] = semantics_block
+
+    return config

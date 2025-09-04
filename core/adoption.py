@@ -1,37 +1,40 @@
 import random
-from typing import Protocol
+from abc import ABC, abstractmethod
 from copy import deepcopy
+from typing import Tuple
+import numpy as np
 
-class AdoptionPolicy(Protocol):
+
+class AdoptionPolicy(ABC):
     """
     A callable object deciding whether the *listener* adopts *form*.
     """
 
+    @abstractmethod
     def __call__(
         self,
         *,
-        speaker: "Agent",
-        listener: "Agent",
+        speaker,
+        listener,
         stem_index: int,
         affix_index: int,
         form: str,
     ) -> bool: ...
 
+
 class BernoulliAdoption(AdoptionPolicy):
     """Listener adopts with a fixed probability (status quo behaviour)."""
 
-    def __init__(self, p: float = 0.01) -> None:
+    def __init__(self, p: float = 0.01, seed: int = None) -> None:
         self.p = p
 
-    def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
-        # short-circuit if nothing would change
+    def __call__(self, speaker, listener, stem_index, affix_index, form) -> bool:
         if form == listener.morphology.get_form(stem_index, affix_index):
             return False
 
         if random.random() >= self.p:
             return False
 
-        # adopt
         stem_change = (
             listener.morphology.stem_list[stem_index]
             != speaker.morphology.stem_list[stem_index]
@@ -44,22 +47,24 @@ class BernoulliAdoption(AdoptionPolicy):
             stem_change=stem_change,
         )
         return True
+
 
 class DegreeAdoption(AdoptionPolicy):
     """Listener adopts with a probability that is proportional to the degree of the speaker."""
 
-    def __init__(self, p: float = 0.01) -> None:
+    def __init__(self, p: float = 0.01, seed: int = None) -> None:
         self.p = p
 
     def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
-        # short-circuit if nothing would change
         if form == listener.morphology.get_form(stem_index, affix_index):
             return False
 
-        if random.random() >= self.p:
+        speaker_degree = len(speaker.other_agents)
+
+        p_eff = min(1.0, self.p * max(0, speaker_degree))
+        if p_eff <= 0 or random.random() >= p_eff:
             return False
 
-        # adopt
         stem_change = (
             listener.morphology.stem_list[stem_index]
             != speaker.morphology.stem_list[stem_index]
@@ -73,9 +78,123 @@ class DegreeAdoption(AdoptionPolicy):
         )
         return True
 
+
+class SemanticRouter(AdoptionPolicy):
+    """Composable wrapper that reroutes (stem, slot) using semantics, then delegates.
+
+    - If no semantics are available, delegates without changes.
+    - Works with any existing adoption policy (bernoulli, degree, cumulative, ...).
+    - Does not change adoption probability itself; only the target indices and
+    donor form can change via routing.
+    """
+
+    def __init__(self, base: object, route_slots: bool = True, route_lexemes: bool = False, route_temperature: float = 0.0, route_probability: float = 1.0, seed: int = None) -> None:
+        # base may be a spec dict ({"method": ...}) or an AdoptionPolicy
+        if isinstance(base, dict):
+            # lazy import of factory to avoid circulars during class definition
+            policy = make_policy(dict(base))
+        else:
+            policy = base
+        if not isinstance(policy, AdoptionPolicy):
+            raise ValueError("SemanticRouter requires a 'base' adoption policy or spec dict")
+        self.base = policy
+        self.route_slots = bool(route_slots)
+        self.route_lexemes = bool(route_lexemes)
+        self.route_temperature = float(route_temperature)
+        self.route_probability = max(0.0, min(1.0, float(route_probability)))
+        self._rng = random.Random(seed)
+
+    def _select_index(self, prototypes, vec) -> int:
+        """Shared selection over a prototype matrix using argmax/softmax.
+
+        - prototypes: 2D array with shape (n_items, dim)
+        - vec: query vector; will be normalized if finite/non-zero
+        - original_index: fallback index when inputs are not usable
+        """
+        assert self.route_temperature >= 0.0
+
+        # Ensure normalized query
+        vec = np.asarray(vec, dtype=np.float32)
+        n = float(np.linalg.norm(vec))
+        vec = vec / n
+        assert np.isfinite(vec).all()
+
+        # Ensure finite prototypes
+        p = np.asarray(prototypes, dtype=np.float32)
+        assert p.ndim == 2 and p.shape[1] == vec.shape[0] and np.isfinite(p).all()
+
+        # Cosine similarities reduce to dot products with normalized vectors
+        sims = (p * vec).sum(axis=1)
+        assert np.isfinite(sims).all()
+
+        # Softmax sampling with temperature
+        t = max(1e-6, float(self.route_temperature))
+        sims = sims - np.max(sims)
+        probs = np.exp(sims / t)
+        s = probs.sum()
+        probs = probs / s
+
+        r = self._rng.random()
+        acc = 0.0
+        choice = len(probs) - 1
+        for i, p in enumerate(probs):
+            acc += float(p)
+            if r <= acc:
+                choice = i
+                break
+        return int(choice)
+
+    def _route(self, agent, stem_index: int, affix_index: int) -> Tuple[int, int]:
+        space = getattr(agent, "semantics_space", None)
+        assert space is not None
+        if self._rng.random() > self.route_probability:
+            return int(stem_index), int(affix_index)
+        m = space.meaning(lexeme_index=int(stem_index), slot_index=int(affix_index))
+        s = int(affix_index)
+        l = int(stem_index)
+        if self.route_slots:
+            s = self._choose_slot(space, m, s)
+        if self.route_lexemes:
+            l = self._choose_lexeme(space, m, l)
+        return l, s
+
+    def _choose_slot(self, space, vec, original_index: int) -> int:
+        if self.route_temperature <= 0.0:
+            return space.nearest_slot(vec)
+        v = space.r_slot
+        return self._select_index(v, vec, original_index)
+
+    def _choose_lexeme(self, space, vec, original_index: int) -> int:
+        if self.route_temperature <= 0.0:
+            return space.nearest_lexeme(vec)
+        v = space.v_lexeme
+        return self._select_index(v, vec, original_index)
+
+    def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
+        l_idx, s_idx = self._route(listener, stem_index, affix_index)
+        donor_form = form
+        if l_idx != stem_index or s_idx != affix_index:
+            # fetch donor form at routed indices
+            donor_form = speaker.morphology.get_form(l_idx, s_idx)
+        return self.base(
+            speaker=speaker,
+            listener=listener,
+            stem_index=l_idx,
+            affix_index=s_idx,
+            form=donor_form,
+        )
+
+    def finalize(self, *, listener) -> bool:
+        fin = getattr(self.base, "finalize", None)
+        if callable(fin):
+            return bool(fin(listener=listener))
+        return False
+
+
 _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
-    "bernoulli"   : BernoulliAdoption,       
-    "degree"      : DegreeAdoption,
+    "bernoulli": BernoulliAdoption,
+    "degree": DegreeAdoption,
+    "semantic_router": SemanticRouter,
 }
 
 
@@ -84,13 +203,14 @@ def make_policy(cfg: dict) -> AdoptionPolicy:
     cfg example:
       {"method": "bernoulli", "p": 0.05}
     """
-    cfg = deepcopy(cfg)          # don’t mutate caller’s dict
+    cfg = deepcopy(cfg)  # don’t mutate caller’s dict
+
     try:
-        method = cfg.pop("method")   
+        method = cfg.pop("method")
         cls = _POLICY_REGISTRY[method]
     except KeyError as e:
         raise ValueError(
             f"Unknown adoption policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
-    return cls(**cfg)            # remaining keys become __init__ kwargs
+    return cls(**cfg)  # remaining keys become __init__ kwargs

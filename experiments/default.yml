@@ -1,16 +1,7 @@
-# Configuration to exactly replicate preliminary simulation behavior
-# Based on preliminary/simulation.sh settings
+seed: 42
 
-iterations: 100
-seed: 12345
 
-population:
-  num_agents: 10
-  utterance_length: 100
-  network:
-    type: scale_free
-
-lexicon:
+language:
   stems:
     count: 1000
     template: S_CVCCVCj
@@ -29,33 +20,75 @@ lexicon:
     explicit_list: ["o", "as", "at", "'emus", "'etis", "unt"]
     split_among_agents: true
   dialect_different_stems: 50
-
-phonology:
   dialects: 10
-  rules: ["Deaccent", "IambicReversal", "Fronting", "Fortition", "LatinVowelAssimilation", "VowelDeletion", "ReduceVowelAfterNonAccent"]
+  phonology:
+    rules: [
+      "Deaccent", 
+      "IambicReversal", 
+      "Fronting", 
+      "Fortition", 
+      "LatinVowelAssimilation", 
+      "VowelDeletion", 
+      "ReduceVowelAfterNonAccent"
+    ]
 
-adoption_policy:
-  method: degree
-  p: 0.05
 
-extension:
-  method: switch_k
-  k: 10
-  prob: 0.00003
+agent:
+  adoption_policy:
+    method: bernoulli
+    p: 1.0
 
-communication:
-  method: broadcast          # Talk to ALL neighbors (like preliminary)
+  lexicon_update:
+    steps:
+      - induction:
+          method: tree
+          params:
+            prob: 0.00003
+            criterion: log_loss
+      - compression:
+          method: drastic
+          params:
+            thresh: 0.6
+    schedule:
+      k: 10
+      repeat: false  # switch once after k
+      stages:
+        - run: ["induction"]
+        - run: ["compression"]
 
-scheduler:
-  type: phased              # Separate communication and extension phases
-  comm_order: sequential    # Order doesn't matter for communication
-  ext_order: sequential     # Order doesn't matter for extension
+  contact_policy:
+    method: broadcast         
 
-data_dir: "default"
-overwrite_output_dir: true
 
+population:
+  num_agents: 20
+  utterance_length: 100
+  network:
+    type: scale_free
+
+
+simulation:
+  iterations: 20
+  subroutine:
+    kind: phased             
+    comm_order: sequential   
+    ext_order: sequential  
+  events:
+    - tick: 5
+      type: split
+      params:
+        num_components: 4
+    - tick: 10
+      type: merge
+      params:
+        components: [0, 1]
+
+        
 output:
-  interval: 10
+  log_frequency: 1
+
+  data_dir: "default"
+  overwrite_output_dir: true
 
   agent_stats:
     detailed_stats: false
@@ -66,10 +99,18 @@ output:
   pop_stats:
     write_timeseries: true
     morph_frames: true
+    signature_prevalence: true
     network_frames: true
+    fixed_scales:
+      "entropy":
+        vmin: 0.0
+        vmax: 2.0
+      "complexity":
+        vmin: 0.0
+        vmax: 5.0
 
   summary_stats:
-    finalize_plots: true
+    finalise_plots: true
     gifs:
       build_during_run: false
       build_at_end: true
