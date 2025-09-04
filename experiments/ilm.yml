@@ -23,12 +23,12 @@ language:
   dialects: 10
   phonology:
     rules: [
-      "Deaccent", 
-      "IambicReversal", 
-      "Fronting", 
-      "Fortition", 
-      "LatinVowelAssimilation", 
-      "VowelDeletion", 
+      "Deaccent",
+      "IambicReversal",
+      "Fronting",
+      "Fortition",
+      "LatinVowelAssimilation",
+      "VowelDeletion",
       "ReduceVowelAfterNonAccent"
     ]
 
@@ -57,7 +57,7 @@ agent:
         - run: ["compression"]
 
   contact_policy:
-    method: broadcast         
+    method: broadcast
 
 
 population:
@@ -70,9 +70,9 @@ population:
 simulation:
   iterations: 20
   subroutine:
-    kind: phased             
-    comm_order: sequential   
-    ext_order: sequential  
+    kind: phased
+    comm_order: sequential
+    ext_order: sequential
   events:
     - tick: 5
       type: split
@@ -85,7 +85,7 @@ simulation:
 output:
   log_frequency: 1
 
-  data_dir: "default"
+  data_dir: "ilm"
   overwrite_output_dir: true
 
   agent_stats:
@@ -150,4 +150,3 @@ ilm:
         stages:
           - run: ["induction"]
           - run: ["compression"]
-
