@@ -55,82 +55,6 @@ def strings_to_signature(strings: Sequence[str]) -> Tuple[int]:
 SYNONYM_IMAGE_WIDTH_TO_HEIGHT_RATIO = 1
 
 
-class WordForms:
-    """Class for holding inflected forms of one stem."""
-
-    def __init__(
-        self,
-        stem: str,
-        affixes: Sequence[str],
-        stem_prob: float,
-        affix_probs: Sequence[float],
-        cascade: phonrules.Cascade = None,
-    ):
-        self.nslots = len(affixes)
-        assert self.nslots == len(affix_probs)
-        tot = sum(affix_probs)
-        if tot != 1:
-            affix_probs = [p / tot for p in affix_probs]
-        self.urstem = stem
-        self.uraffixes = affixes
-        self.stem_prob = stem_prob
-        self.affix_probs = affix_probs
-        self.forms = [""] * self.nslots
-        self.cascade = cascade
-        self.stem_alternation_signature = None
-        self.paradigm_pattern = None
-        _ = self._initialize_forms()
-        self._reset_sa_signature_and_paradigm_pattern()
-
-    def _initialize_forms(self, set_forms=True) -> Sequence[str]:
-        forms = []
-        for idx, affix in enumerate(self.uraffixes):
-            form = make_form(self.urstem, affix)
-            if self.cascade and self.cascade.num_rules:
-                form = self.cascade.tostring(form)
-            if set_forms:
-                self.set_form(idx, form, False)
-            forms.append(form)
-        return forms
-
-    def _reset_sa_signature_and_paradigm_pattern(self):
-        stems_and_suffixes = [stem_and_suffix(s) for s in self.forms]
-        self.paradigm_pattern = tuple([s[1] for s in stems_and_suffixes])
-        self.stem_alternation_signature = tuple(
-            strings_to_signature(
-                [rem_accent(stem_and_suffix(s)[0]) for s in self.forms],
-            )
-        )
-
-    @property
-    def stem_alternation_signature_string(self):
-        return synonyms.signature_to_string(
-            self.stem_alternation_signature,
-            add_one=False,
-        )
-
-    @property
-    def paradigm_pattern_string(self):
-        return ", ".join(self.paradigm_pattern)
-
-    def set_form(self, idx, form, reset_signature=True):
-        assert 0 <= idx < self.nslots
-        self.forms[idx] = form
-        if reset_signature:
-            self._reset_sa_signature_and_paradigm_pattern()
-
-    def set_forms(self, forms, reset_signature=True):
-        assert len(forms) == self.nslots
-        for idx, form in enumerate(forms):
-            self.forms[idx] = form
-        if reset_signature:
-            self._reset_sa_signature_and_paradigm_pattern()
-
-    def predictable_forms(self) -> Sequence[bool]:
-        ur_forms = self._initialize_forms(set_forms=False)
-        return [u == v for u, v in zip(ur_forms, self.forms)]
-
-
 class Morphology:
     """Container for morphology.
 
@@ -164,13 +88,6 @@ class Morphology:
         self._compute_signatures_and_paradigms()
         self.patterns = defaultdict(list)
         self.pattern_probability_mass = defaultdict(float)
-
-    def set_form(self, slot: int, stem: str, form: str) -> None:
-        if stem not in self.word_forms:
-            msg = f"'{stem}' not found in word_forms"
-            logging.error(msg)
-            return
-        self.word_forms[stem].set_form(slot, form)
 
     def _gen_forms(self):
         self.word_forms = {
@@ -329,6 +246,7 @@ class Morphology:
         freeze_phonology: bool = True,
         record_transfer: bool = False,
         stem_change: bool = False,
+        stem_form_is_target: bool = False,
     ) -> None:
         """Sets the form at stem_index / affix_index.
 
@@ -339,13 +257,26 @@ class Morphology:
           freeze_phonology: set the freeze_phonology bit
           record_transfer: record the transfer in self.transfers
           stem_change: this transfer involves a stem change
+          stem_form_is_target: the morphology borrows the stem form, rather than
+            the form for this particular slot
         """
         if freeze_phonology:
             self.freeze_phonology = True
         assert stem_index < len(self.stem_list)
         assert affix_index < len(self.affix_list)
         stem = self.stem_list[stem_index]
-        self.word_forms[stem].set_form(affix_index, form, reset_signature=True)
+        if stem_form_is_target:
+            ur_stem_form, _ = stem_and_suffix(
+                self.word_forms[stem].forms[affix_index],
+            )
+            for idx in range(len(self.affix_list)):
+                this_stem, _ = stem_and_suffix(self.word_forms[stem].forms[idx])
+                if this_stem == ur_stem_form:
+                    self.word_forms[stem].set_form(idx, form,
+                                                   reset_signature=True)
+        else:
+            self.word_forms[stem].set_form(affix_index, form,
+                                           reset_signature=True)
         self._compute_signatures_and_paradigms()
         if record_transfer:
             self.transfers[stem_index] += 1
