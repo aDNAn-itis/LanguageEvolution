@@ -82,7 +82,6 @@ class DegreeAdoption(AdoptionPolicy):
 class SemanticRouter(AdoptionPolicy):
     """Composable wrapper that reroutes (stem, slot) using semantics, then delegates.
 
-    - If no semantics are available, delegates without changes.
     - Works with any existing adoption policy (bernoulli, degree, cumulative, ...).
     - Does not change adoption probability itself; only the target indices and
     donor form can change via routing.
@@ -153,35 +152,32 @@ class SemanticRouter(AdoptionPolicy):
         s = int(affix_index)
         l = int(stem_index)
         if self.route_slots:
-            s = self._choose_slot(space, m, s)
+            s = self._choose_slot(space, m)
         if self.route_lexemes:
-            l = self._choose_lexeme(space, m, l)
+            l = self._choose_lexeme(space, m)
         return l, s
 
-    def _choose_slot(self, space, vec, original_index: int) -> int:
+    def _choose_slot(self, space, vec) -> int:
         if self.route_temperature <= 0.0:
             return space.nearest_slot(vec)
         v = space.r_slot
-        return self._select_index(v, vec, original_index)
+        return self._select_index(v, vec)
 
-    def _choose_lexeme(self, space, vec, original_index: int) -> int:
+    def _choose_lexeme(self, space, vec) -> int:
         if self.route_temperature <= 0.0:
             return space.nearest_lexeme(vec)
         v = space.v_lexeme
-        return self._select_index(v, vec, original_index)
+        return self._select_index(v, vec)
 
     def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
         l_idx, s_idx = self._route(listener, stem_index, affix_index)
-        donor_form = form
-        if l_idx != stem_index or s_idx != affix_index:
-            # fetch donor form at routed indices
-            donor_form = speaker.morphology.get_form(l_idx, s_idx)
+
         return self.base(
             speaker=speaker,
             listener=listener,
             stem_index=l_idx,
             affix_index=s_idx,
-            form=donor_form,
+            form=form,
         )
 
     def finalize(self, *, listener) -> bool:

@@ -30,7 +30,7 @@ class RecordingPolicy(AdoptionPolicy):
         self.calls = []
         self._returns = bool(returns)
 
-    def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
+    def __call__(self, speaker, listener, stem_index, affix_index, form) -> bool:
         self.calls.append(
             {
                 "speaker": speaker,
@@ -192,8 +192,8 @@ def test_router_redirects_to_different_indices_when_enabled_and_space_nontrivial
 
     # Expect slot redirected to 0; lexeme remains 1 with these prototypes
     assert listener.morphology.last_set_indices == (1, 0)
-    expected_form = speaker.morphology.get_form(1, 0)
-    assert listener.morphology.last_set_form == expected_form
+    # Route-only behavior: keep the originally heard surface token
+    assert listener.morphology.last_set_form == original_form
 
 
 def test_router_redirects_both_lexeme_and_slot_with_handcrafted_space():
@@ -227,16 +227,20 @@ def test_router_redirects_both_lexeme_and_slot_with_handcrafted_space():
     )
 
     original_l, original_s = 1, 1
+    original_form = speaker.morphology.get_form(original_l, original_s)
     router(
         speaker=speaker,
         listener=listener,
         stem_index=original_l,
         affix_index=original_s,
-        form=speaker.morphology.get_form(original_l, original_s),
+        form=original_form,
     )
 
     # Both lexeme and slot should redirect to 0
     assert listener.morphology.last_set_indices == (0, 0)
-    assert listener.morphology.last_set_form == speaker.morphology.get_form(0, 0)
+    # Route-only behavior: keep the originally heard surface token
+    assert listener.morphology.last_set_form == original_form
+    # And the listener's (0,0) cell now contains the speaker's (1,1) form
+    assert listener.morphology.get_form(0, 0) == original_form
 
 
