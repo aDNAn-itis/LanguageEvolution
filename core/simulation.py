@@ -1,5 +1,5 @@
 from core.population import Population
-from core.subroutine import make_subroutine, PhasedSubroutine
+from core.scheduler import make_scheduler, Scheduler
 from core.metrics import DataCollector
 
 
@@ -7,7 +7,7 @@ class Simulation:
     """Orchestrates a full simulation run over a population of agents.
 
     Simulation wires together a ``Population`` (agents + network), a scheduling
-    subroutine, an event system, and a ``DataCollector`` for outputs. It supports
+    scheduler, an event system, and a ``DataCollector`` for outputs. It supports
     phased or single-phase scheduling and optional intergenerational learning
     (ILM) when configured via ``ilm_params``.
 
@@ -15,10 +15,9 @@ class Simulation:
     ----------
     iterations : int
         Number of ticks to run.
-    subroutine_params : dict
-        Configuration passed to ``core.subroutine.make_subroutine``. Determines
-        whether a phased scheduler (communication/adoption/extension) or a
-        standard single-phase order is used.
+    scheduler_params : dict
+        Configuration passed to ``core.scheduler.make_scheduler``. Determines
+        agent grouping (emit groups) and update mode (barrier vs inline).
     events : dict
         Mapping from tick (int) to a list of event specifications
         ``{"type": str, "params": dict}``. Supported types: ``split`` and
@@ -42,7 +41,7 @@ class Simulation:
         The simulated population of agents and their network.
     events : dict
         Scheduled graph-structure events keyed by tick.
-    subroutine : Subroutine | PhasedSubroutine
+    scheduler : Scheduler
         Scheduler determining agent action order per tick.
     collector : DataCollector
         Output coordinator for per-tick and end-of-run artifacts.
@@ -58,7 +57,7 @@ class Simulation:
     Behavior
     --------
     - ``step(t)``: applies scheduled events for tick ``t``; runs communication,
-      adoption finalization, and extension according to the chosen subroutine;
+      adoption finalization, and extension according to the chosen scheduler;
       performs ILM delivery and generation turnover (if enabled); records outputs
       via the ``DataCollector``.
     - ``run()``: writes an initial tick-0 snapshot, iterates ``step`` for all
@@ -68,7 +67,7 @@ class Simulation:
     def __init__(
         self,
         iterations: int,
-        subroutine_params: dict,
+        scheduler_params: dict,
         events: dict,
         collector_params: dict,
         population_params: dict,
@@ -77,7 +76,15 @@ class Simulation:
         self.iterations = iterations
         self.population = Population(**population_params, **kwargs)
         self.events = events
-        self.subroutine = make_subroutine(n=len(self.population), **subroutine_params)
+        # Build new scheduler (required)
+        sched_cfg = (
+            dict(scheduler_params or {}) if isinstance(scheduler_params, dict) else {}
+        )
+        kind = str(sched_cfg.pop("kind", "jacobi"))
+        seed = sched_cfg.pop("seed", None)
+        self.scheduler: Scheduler = make_scheduler(
+            kind=kind, n=len(self.population), seed=seed, **sched_cfg
+        )
         self.collector = DataCollector(**collector_params)
 
         print("initializing simulation")
@@ -101,21 +108,35 @@ class Simulation:
         # Apply any scheduled events before agent actions
         for ev in self.events.get(t, []):
             self._apply_event(ev)
-        if isinstance(self.subroutine, PhasedSubroutine):
-            # Communication phase: all agents communicate
-            for idx in self.subroutine.get_communication_order():
-                self.population.agents[idx].communicate()
-            # Adoption commit phase: let agents finalize buffered adoptions
+        # Scheduler path: emit groups with optional inline adoption, then barrier (if any), then refinement
+        plan = self.scheduler.plan_step(t)
+        for group in plan["emit_groups"]:
+            # Emit using speak + hear for clarity and future parallelization
+            emitted: list[tuple[int, int, int, int, str]] = []
+            for idx in group:
+                speaker = self.population.agents[idx]
+                partners = speaker.contact_policy(speaker.other_agents)
+                emitted.extend(speaker.produce_messages(partners))
+            # Deliver
+            for s_id, r_id, stem_idx, aff_idx, form in emitted:
+                listener = self.population.agents[r_id]
+                speaker = self.population.agents[s_id]
+                listener.hear(
+                    speaker=speaker,
+                    stem_index=stem_idx,
+                    affix_index=aff_idx,
+                    form=form,
+                )
+            if str(plan.get("update_mode", "barrier")).lower() == "inline":
+                # Inline: adopt only for listeners touched in this substep
+                touched = {r for _, r, _, _, _ in emitted}
+                for r_id in touched:
+                    self.population.agents[r_id].adopt_heard()
+        if str(plan.get("update_mode", "barrier")).lower() == "barrier":
             for ag in self.population.agents:
-                ag.adopt_from_buffer()
-
-            # Extension phase: all agents extend
-            for idx in self.subroutine.get_extension_order():
-                self.population.agents[idx].extend()
-        else:
-            # Standard single-phase scheduling
-            for idx in self.subroutine.order():
-                self.population.agents[idx].step()
+                ag.adopt_heard()
+        for idx in plan["refine_order"]:
+            self.population.agents[idx].extend()
 
         # ILM per-tick delivery and generation rollover
         if self._ilm_cfg:

@@ -2,6 +2,7 @@ import core.forms.morphology as morph
 
 from copy import deepcopy
 from typing import Optional, List
+from collections import Counter
 
 from core.adoption import make_policy as make_adoption
 from core.contact import make_policy as make_contact
@@ -125,9 +126,8 @@ class Agent:
     - ``connect(other)``: bidirectionally links two agents (no self/duplicates).
     - ``communicate()``: selects partners, generates forms, partners hear and may
       adopt into their morphologies.
-    - ``hear(...)``: listener wrapper delegating to ``adoption_policy``; returns
-      True if adoption occurred.
-    - ``adopt_from_buffer()``: calls ``adoption_policy.finalize`` if available.
+    - ``hear(...)``: enqueue-only listener; records received utterances.
+    - ``adopt_heard()``: apply adoption logic to queued utterances.
     - ``extend()`` / ``extend_morphology()``: applies lexicon update pipeline;
       returns True if morphology changed.
     - ``step()``: combined communication + adoption finalize + extension.
@@ -156,6 +156,8 @@ class Agent:
         self.adoption_policy = make_adoption(adoption_params)
         self.lexicon_update = LexiconUpdatePipeline(**lexicon_update_params)
         self.contact_policy = make_contact(contact_policy_params)
+        # Inbox for synchronous adoption policies: key = (sender_id, stem, slot, form) -> weight
+        self.inbox: Counter[tuple[int, int, int, str]] = Counter()
 
     def __repr__(self) -> str:
         others = [a.idx for a in self.other_agents]
@@ -182,25 +184,43 @@ class Agent:
         form: str,
     ) -> bool:
         """
-        Listener-side wrapper.  Returns True iff adoption happened.
-        """
-        return self.adoption_policy(
-            speaker=speaker,
-            listener=self,
-            stem_index=stem_index,
-            affix_index=affix_index,
-            form=form,
-        )
+        Queue-only listener: record received token for later adoption.
 
-    def adopt_from_buffer(self) -> bool:
-        """If the adoption policy supports buffered finalize, apply it.
+        Returns True to indicate the message was queued.
+        """
+        key = (
+            int(getattr(speaker, "idx", -1)),
+            int(stem_index),
+            int(affix_index),
+            str(form),
+        )
+        self.inbox[key] += 1
+        return True
+
+    def produce_messages(
+        self, partners: list["Agent"]
+    ) -> list[tuple[int, int, int, int, str]]:
+        """Produce messages for given partners without side effects.
+
+        Returns a list of (sender_id, receiver_id, stem_idx, affix_idx, form).
+        """
+        messages: list[tuple[int, int, int, int, str]] = []
+        if not partners:
+            return messages
+        forms = self.morphology.random_generation(self.utterance_length)
+        for partner in partners:
+            for stem_idx, aff_idx, form in forms:
+                messages.append(
+                    (self.idx, partner.idx, int(stem_idx), int(aff_idx), str(form))
+                )
+        return messages
+
+    def adopt_heard(self) -> bool:
+        """Apply adoption using any queued tokens according to the policy.
 
         Returns True if any changes occurred.
         """
-        finalize = getattr(self.adoption_policy, "finalize", None)
-        if callable(finalize):
-            return bool(finalize(listener=self))
-        return False
+        return bool(self.adoption_policy(listener=self))
 
     def extend_morphology(self) -> bool:
         """
@@ -219,7 +239,7 @@ class Agent:
         Combined communication + extension for backward compatibility.
         """
         self.communicate()
-        self.adopt_from_buffer()
+        self.adopt_heard()
         self.extend()
 
     def communicate(self) -> None:
@@ -235,16 +255,16 @@ class Agent:
         if not partners:
             return
 
-        forms = self.morphology.random_generation(self.utterance_length)
-
-        for partner in partners:
-            for stem_idx, aff_idx, form in forms:
-                partner.hear(
-                    speaker=self,
-                    stem_index=stem_idx,
-                    affix_index=aff_idx,
-                    form=form,
-                )
+        for s_id, r_id, stem_idx, aff_idx, form in self.produce_messages(partners):
+            partner = next((a for a in self.other_agents if a.idx == r_id), None)
+            if partner is None:
+                continue
+            partner.hear(
+                speaker=self,
+                stem_index=stem_idx,
+                affix_index=aff_idx,
+                form=form,
+            )
 
     def extend(self) -> bool:
         """
@@ -260,3 +280,6 @@ class Agent:
     def compute_morphology_statistics(self):
         """Return whatever metrics Morphology computes for this agent."""
         return self.morphology.compute_morphology_statistics()
+
+    def clear_inbox(self) -> None:
+        self.inbox.clear()

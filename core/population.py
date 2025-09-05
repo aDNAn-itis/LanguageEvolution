@@ -305,7 +305,7 @@ class Population:
                         affix_index=int(aff_idx),
                         form=str(form),
                     )
-            learner.adopt_from_buffer()
+            learner.adopt_heard()
             learner.extend_morphology()
 
     def turnover(

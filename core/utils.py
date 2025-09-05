@@ -41,7 +41,7 @@ def normalise_yaml(cfg):
     _apply_aliases(
         config,
         {
-            "subroutine": "subroutine_params",
+            "scheduler": "scheduler_params",
         },
     )
 
@@ -59,9 +59,9 @@ def normalise_yaml(cfg):
     }
     _apply_aliases(config["population_params"]["agent_params"], agent_aliases)
 
-    sub_params = config.setdefault("subroutine_params", {})
-    if "seed" not in sub_params:
-        sub_params["seed"] = rng.getrandbits(32)
+    sched_params = config.setdefault("scheduler_params", {})
+    if "seed" not in sched_params:
+        sched_params["seed"] = rng.getrandbits(32)
 
     net_params = config["population_params"].setdefault("network_params", {})
     if "seed" not in net_params:
