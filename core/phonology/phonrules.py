@@ -1,32 +1,85 @@
-"""Phonological rules."""
+"""Phonological rules.
+
+TODO(rws): We should merge this with what we are doing for ConLang.
+"""
 
 from typing import Optional, Sequence
 
+import core.phonology.phonemes as ph
 import pynini as py
 
 from pynini.lib import byte
+from pynini.lib import rewrite
+from typing import Any
 
-# TODO(rws): We should merge this with what we are doing for ConLang.
+BOUNDARIES = [ph.MORPH_BOUNDARY, ph.WORD_BOUNDARY]
+
+
+def _morph_boundary_conservation(inp: str, out: str) -> bool:
+    """For simplicity in processing rules MUST preserve boundaries.
+
+    Furthermore the ordering must be preserved.
+    """
+    inbound = "".join([c for c in inp if c in BOUNDARIES])
+    outbound = "".join([c for c in out if c in BOUNDARIES])
+    if inbound != outbound:
+        msg = (
+            f"Input boundary sequence `{inbound}` does not "
+            f"match output boundary sequence `{outbound}`"
+        )
+        raise Exception(msg)
 
 
 RULES = {}
 
 
-class Rule:
-    """Container for phonological rule."""
+class RuleSchema:
+    """RuleSchema.
+
+    Derived classes must implement _apply and _list_maker.
+    """
+    def __init__(self):
+        self.name = ""
+        pass
+
+    def _apply(self, string: str) -> Any:
+        raise NotImplementedError
+
+    def _list_maker(self, output: Any) -> Sequence[str]:
+        raise NotImplementedError
+
+    def tolist(self, inp: str) -> Sequence[str]:
+        output = self._list_maker(self._apply(inp))
+        for out in output:
+            _morph_boundary_conservation(inp, out)
+        return output
+
+    # Returns the first string.
+    def tostring(self, string) -> str:
+        return self.tolist(string)[0]
+
+
+class Rule(RuleSchema):
+    """Container for phonological rules."""
 
     def __init__(
-        self,
-        tau: py.FstLike,
-        lamda: py.FstLike,
-        rho: py.FstLike,
-        sigma_star: Optional[py.FstLike] = None,
-        name: str = "",
-        direction: str = "ltr",
+            self,
+            tau: py.FstLike,
+            lamda: py.FstLike,
+            rho: py.FstLike,
+            sigma_star: Optional[py.FstLike]=None,
+            name: str = "",
+            direction: str = "ltr",
     ) -> None:
         if not sigma_star:
             sigma_star = py.closure(byte.BYTE)
-        self._rule = py.cdrewrite(tau, lamda, rho, sigma_star, direction=direction)
+        self._rule = py.cdrewrite(
+          tau,
+          lamda,
+          rho,
+          sigma_star,
+          direction=direction,
+        )
         self.name = name
         if self.name != "":
             RULES[self.name] = self
@@ -38,22 +91,18 @@ class Rule:
     def rule(self) -> py.FstLike:
         return self._rule
 
-    def apply(self, string: str) -> py.FstLike:
+    def _apply(self, string: str) -> py.FstLike:
         return string @ self._rule
 
-    def tolist(self, string) -> Sequence[str]:
-        return list(self.apply(string).paths().ostrings())
-
-    def tostring(self, string) -> str:
-        return self.tolist(string)[0]
+    def _list_maker(self, output: py.FstLike) -> Sequence[str]:
+        return list(output.paths().ostrings())
 
 
-class Cascade(Rule):
+class Cascade(RuleSchema):
     """Cascade of rules."""
-
     def __init__(
-        self,
-        *rules: Sequence[Rule],
+            self,
+            *rules: Sequence[RuleSchema],
     ) -> None:
         self._rules = rules
         self.num_rules = len(self._rules)
@@ -62,8 +111,11 @@ class Cascade(Rule):
     def __repr__(self):
         return f"<Cascade: {', '.join(self.rule_names)}>"
 
-    def apply(self, string: str) -> py.FstLike:
+    def _apply(self, string: str) -> Any:
         output = string
         for r in self._rules:
-            output = r.apply(output)
+            output = r._apply(output)
         return output
+
+    def _list_maker(self, output: Any) -> Sequence[str]:
+        return self._rules[-1]._list_maker(output)

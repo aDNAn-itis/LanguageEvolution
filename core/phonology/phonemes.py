@@ -55,6 +55,8 @@ ACCENTS = py.union(ACCENT, SECONDARY_ACCENT)
 
 MORPH_BOUNDARY = "+"
 
+WORD_BOUNDARY = "#"
+
 # NB: This is not currently used.
 
 
