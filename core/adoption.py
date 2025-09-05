@@ -30,9 +30,11 @@ class BernoulliAdoption(AdoptionPolicy):
         p: float = 0.01,
         seed: int = None,
         stem_form_is_target: bool = False,
+        affix_form_is_target: bool = False,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
+        self.affix_form_is_target = affix_form_is_target
 
     def __call__(self, speaker, listener, stem_index, affix_index, form) -> bool:
         if form == listener.morphology.get_form(stem_index, affix_index):
@@ -52,6 +54,7 @@ class BernoulliAdoption(AdoptionPolicy):
             record_transfer=True,
             stem_change=stem_change,
             stem_form_is_target=self.stem_form_is_target,
+            affix_form_is_target=self.affix_form_is_target,
         )
         return True
 
@@ -64,9 +67,11 @@ class DegreeAdoption(AdoptionPolicy):
         p: float = 0.01,
         seed: int = None,
         stem_form_is_target: bool = False,
+        affix_form_is_target: bool = False,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
+        self.affix_form_is_target = affix_form_is_target
 
     def __call__(self, *, speaker, listener, stem_index, affix_index, form) -> bool:
         if form == listener.morphology.get_form(stem_index, affix_index):
@@ -89,6 +94,7 @@ class DegreeAdoption(AdoptionPolicy):
             record_transfer=True,
             stem_change=stem_change,
             stem_form_is_target=self.stem_form_is_target,
+            affix_form_is_target=self.affix_form_is_target,
         )
         return True
 
@@ -110,6 +116,7 @@ class SemanticRouter(AdoptionPolicy):
         route_probability: float = 1.0,
         seed: int = None,
         stem_form_is_target: bool = False,
+        affix_form_is_target: bool = False,
     ) -> None:
         # base may be a spec dict ({"method": ...}) or an AdoptionPolicy
         if isinstance(base, dict):
@@ -128,6 +135,7 @@ class SemanticRouter(AdoptionPolicy):
         self.route_probability = max(0.0, min(1.0, float(route_probability)))
         self._rng = random.Random(seed)
         self.stem_form_is_target = stem_form_is_target
+        self.affix_form_is_target = affix_form_is_target
 
     def _select_index(self, prototypes, vec) -> int:
         """Shared selection over a prototype matrix using argmax/softmax.

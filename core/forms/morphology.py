@@ -247,6 +247,7 @@ class Morphology:
         record_transfer: bool = False,
         stem_change: bool = False,
         stem_form_is_target: bool = False,
+        affix_form_is_target: bool = False,
     ) -> None:
         """Sets the form at stem_index / affix_index.
 
@@ -259,22 +260,54 @@ class Morphology:
           stem_change: this transfer involves a stem change
           stem_form_is_target: the morphology borrows the stem form, rather than
             the form for this particular slot
+          affix_form_is_target: the morphology borrows the affix form rather
+            than the form for the affix for this particular stem alone
         """
         if freeze_phonology:
             self.freeze_phonology = True
         assert stem_index < len(self.stem_list)
         assert affix_index < len(self.affix_list)
         stem = self.stem_list[stem_index]
-        if stem_form_is_target:
-            ur_stem_form, _ = stem_and_suffix(
+
+        if not (stem_form_is_target or affix_form_is_target):
+            self.word_forms[stem].set_form(
+                affix_index,
+                form,
+                reset_signature=True,
+            )
+        else:
+            ur_stem, ur_suffix = stem_and_suffix(
                 self.word_forms[stem].forms[affix_index],
             )
-            for idx in range(len(self.affix_list)):
-                this_stem, _ = stem_and_suffix(self.word_forms[stem].forms[idx])
-                if this_stem == ur_stem_form:
-                    self.word_forms[stem].set_form(idx, form, reset_signature=True)
-        else:
-            self.word_forms[stem].set_form(affix_index, form, reset_signature=True)
+            new_stem, new_suffix = stem_and_suffix(form)
+            if stem_form_is_target:
+                for ai in range(len(self.affix_list)):
+                    this_stem, this_suffix = stem_and_suffix(
+                        self.word_forms[stem].forms[ai],
+                    )
+                    if this_stem == ur_stem:
+                        new_form = make_form(new_stem, this_suffix)
+                        self.word_forms[stem].set_form(ai, new_form, reset_signature=True)
+            # If the new affix form A' is to replace the affix form A, do we
+            # replace *all* instances of A, or just those occupying the same
+            # slot? The former presumes that the speaker considered syncretic
+            # forms to be the same affix. Let's go with that assumption for now,
+            # but we may want to revisit this and parameterize the choice.
+            if affix_form_is_target:
+                for si in range(len(self.stem_list)):
+                    other_lexeme = self.stem_list[si]
+                    for ai in range(len(self.affix_list)):
+                        this_stem, this_suffix = stem_and_suffix(
+                            self.word_forms[other_lexeme].forms[ai],
+                        )
+                        if this_suffix == ur_suffix:
+                            new_form = make_form(this_stem, new_suffix)
+                            self.word_forms[other_lexeme].set_form(
+                                ai,
+                                new_form,
+                                reset_signature=True,
+                            )
+
         self._compute_signatures_and_paradigms()
         if record_transfer:
             self.transfers[stem_index] += 1

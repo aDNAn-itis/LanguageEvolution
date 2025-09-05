@@ -92,10 +92,10 @@ output:
   overwrite_output_dir: true
 
   agent_stats:
-    detailed_stats: false
-    lexicons: false
-    signatures: false
-    images: false
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
 
   pop_stats:
     write_timeseries: true
