@@ -11,7 +11,6 @@ from absl.testing import absltest
 
 
 ALL_FORMS = """
-ab'a+ka, ab'a+t'i, ab'a+no, k'ebo+ka, k'ebo+t'i, k'ebo+no, kib'i+ka, kib'i+t'i, kib'i+no, 'ilba+ka, 'ilba+t'i, 'ilba+no, k'en+ka, k'en+t'i, k'en+no
 ab'a+ka, "aba+t'i, ab'a+no, k'ebo+ka, k"ebo+t'i, k'ebo+no, kib'i+ka, k"ibi+t'i, kib'i+no, 'ilba+ka, "ilba+t'i, 'ilba+no, k'en+ka, k"en+t'i, k'en+no
 əb'a+kə, "abə+t'i, əb'a+nə, k'ebə+kə, k"ebə+t'i, k'ebə+nə, kɨb'i+kə, k"ibɨ+t'i, kɨb'i+nə, 'ilbə+kə, "ilbə+t'i, 'ilbə+nə, k'en+kə, k"en+t'i, k'en+nə
 b'a+k, "ab+t'i, b'a+n, k'eb+k, k"eb+t'i, k'eb+n, kb'i+k, k"ib+t'i, kb'i+n, 'ilb+k, "ilb+t'i, 'ilb+n, k'en+k, k"en+t'i, k'en+n
@@ -20,7 +19,6 @@ b'a+k, "ap+t'i, b'a+n, k'ep+k, k"ep+t'i, k'eb+n, kb'i+k, k"ip+t'i, kb'i+n, 'ilp+
 """.strip()
 
 ALL_FORMS_2 = """
-ab'a+ka, ab'a+t'i, ab'a+no, k'ebo+ka, k'ebo+t'i, k'ebo+no, kib'i+ka, kib'i+t'i, kib'i+no, 'ilba+ka, 'ilba+t'i, 'ilba+no, k'en+ka, k'en+t'i, k'en+no
 ab'a+ka, "aba+t'i, ab'a+no, k'ebo+ka, k"ebo+t'i, k'ebo+no, kib'i+ka, k"ibi+t'i, kib'i+no, 'ilba+ka, "ilba+t'i, 'ilba+no, k'en+ka, k"en+t'i, k'en+no
 əb'a+kə, "abə+t'i, əb'a+nə, k'ebə+kə, k"ebə+t'i, k'ebə+nə, kɨb'i+kə, k"ibɨ+t'i, kɨb'i+nə, 'ilbə+kə, "ilbə+t'i, 'ilbə+nə, k'en+kə, k"en+t'i, k'en+nə
 əb'a+gə, "abə+d'i, əb'a+nə, k'ebə+gə, k"ebə+d'i, k'ebə+nə, kɨb'i+gə, k"ibɨ+d'i, kɨb'i+nə, 'ilbə+gə, "ilbə+d'i, 'ilbə+nə, k'en+kə, k"en+t'i, k'en+nə
@@ -35,12 +33,11 @@ class MorphologyTester(absltest.TestCase):
         all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         rules = [
-            rule_lib.DEACCENT,
-            rule_lib.IAMBIC_REVERSAL,
-            rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT,
-            rule_lib.DEL_SCHWA,
-            rule_lib.VOICING_ASSIMILATION,
-            rule_lib.NASAL_ASSIMILATION,
+          [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
+          [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
+          [rule_lib.DEL_SCHWA],
+          [rule_lib.VOICING_ASSIMILATION],
+          [rule_lib.NASAL_ASSIMILATION],
         ]
         cascade = []
         morphology = morph.Morphology(
@@ -49,16 +46,12 @@ class MorphologyTester(absltest.TestCase):
           slot_frequencies=slot_frequencies,
           cascade=cascade,
         )
-        self.assertEqual(
-            ", ".join(morphology.all_forms()),
-            all_forms[0],
-        )
-        for i in range(2, len(rules) + 1):
-            cascade = phonrules.Cascade(*rules[:i])
-            morphology.set_cascade(cascade)
+        for i in range(len(rules)):
+            cascade = phonrules.Cascade(*rules[i])
+            morphology.set_cascade(cascade, cumulative=True)
             self.assertEqual(
                 ", ".join(morphology.all_forms()),
-                all_forms[i - 1],
+                all_forms[i],
             )
 
     def test_basic_2(self) -> None:
@@ -67,10 +60,9 @@ class MorphologyTester(absltest.TestCase):
         all_forms = [s.strip() for s in ALL_FORMS_2.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         rules = [
-            rule_lib.DEACCENT,
-            rule_lib.IAMBIC_REVERSAL,
-            rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT,
-            rule_lib.INTERVOCALIC_VOICING,
+          [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
+          [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
+          [rule_lib.INTERVOCALIC_VOICING],
         ]
         cascade = []
         morphology = morph.Morphology(
@@ -79,16 +71,12 @@ class MorphologyTester(absltest.TestCase):
           slot_frequencies=slot_frequencies,
           cascade=cascade,
         )
-        self.assertEqual(
-            ", ".join(morphology.all_forms()),
-            all_forms[0],
-        )
-        for i in range(2, len(rules) + 1):
-            cascade = phonrules.Cascade(*rules[:i])
-            morphology.set_cascade(cascade)
+        for i in range(len(rules)):
+            cascade = phonrules.Cascade(*rules[i])
+            morphology.set_cascade(cascade, cumulative=True)
             self.assertEqual(
                 ", ".join(morphology.all_forms()),
-                all_forms[i - 1],
+                all_forms[i],
             )
 
 

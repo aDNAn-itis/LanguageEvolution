@@ -40,8 +40,10 @@ class WordForms:
         stem: str,
         affixes: Sequence[str],
         stem_prob: float,
+        forms: Sequence[str],
         affix_probs: Sequence[float],
         cascade: phonrules.Cascade = None,
+        cumulative: bool = False,
     ):
         self.nslots = len(affixes)
         assert self.nslots == len(affix_probs)
@@ -52,17 +54,24 @@ class WordForms:
         self.uraffixes = affixes
         self.stem_prob = stem_prob
         self.affix_probs = affix_probs
-        self.forms = [""] * self.nslots
+        self.forms = [""] * self.nslots if not forms else forms
         self.cascade = cascade
         self.stem_alternation_signature = None
         self.paradigm_pattern = None
-        _ = self._initialize_forms()
+        _ = self._initialize_forms(cumulative=cumulative)
         self._reset_sa_signature_and_paradigm_pattern()
 
-    def _initialize_forms(self, set_forms=True) -> Sequence[str]:
+    def _initialize_forms(
+            self,
+            set_forms=True,
+            cumulative=False,
+    ) -> Sequence[str]:
         forms = []
         for idx, affix in enumerate(self.uraffixes):
-            form = make_form(self.urstem, affix)
+            if cumulative:
+                form = self.forms[idx]
+            else:
+                form = make_form(self.urstem, affix)
             if self.cascade and self.cascade.num_rules:
                 form = self.cascade.tostring(form)
             if set_forms:
@@ -103,6 +112,8 @@ class WordForms:
         if reset_signature:
             self._reset_sa_signature_and_paradigm_pattern()
 
+    # TODO(rws): This is not currently used, I believe, but should recheck if it
+    # is to be used in the future.
     def predictable_forms(self) -> Sequence[bool]:
         ur_forms = self._initialize_forms(set_forms=False)
         return [u == v for u, v in zip(ur_forms, self.forms)]

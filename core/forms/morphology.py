@@ -72,6 +72,7 @@ class Morphology:
         slot_frequencies: Sequence[float],
         cascade: phonrules.Cascade,
     ) -> None:
+        self.word_forms = {}
         self.affix_list = affix_list
         self.stem_list = stem_list
         self.cascade = cascade
@@ -89,17 +90,20 @@ class Morphology:
         self.patterns = defaultdict(list)
         self.pattern_probability_mass = defaultdict(float)
 
-    def _gen_forms(self):
-        self.word_forms = {
-            stem: WordForms(
+    def _gen_forms(self, cumulative: bool = False):
+        for stem, stem_prob in zip(self.stem_list, self.stem_probabilities):
+            forms = None
+            if cumulative:  # Preserve the form:
+                forms = self.word_forms[stem].forms
+            self.word_forms[stem] = WordForms(
                 stem=stem,
                 stem_prob=stem_prob,
                 affixes=self.affix_list,
                 affix_probs=self.slot_probabilities,
+                forms=forms,
                 cascade=self.cascade,
+                cumulative=cumulative,
             )
-            for stem, stem_prob in zip(self.stem_list, self.stem_probabilities)
-        }
 
     def _compute_signatures_and_paradigms(self):
         self.signature_probs = defaultdict(float)
@@ -153,14 +157,14 @@ class Morphology:
         if gen_forms:
             self._gen_forms()
 
-    def set_cascade(self, cascade: phonrules.Cascade):
+    def set_cascade(self, cascade: phonrules.Cascade, cumulative: bool = False):
         """Sets a new rule cascade.
 
         Args:
            cascade: a phonrules.Cascade of phonological rewrite rules.
         """
         self.cascade = cascade
-        self._gen_forms()
+        self._gen_forms(cumulative=cumulative)
         self._compute_signatures_and_paradigms()
 
     def stem_alternation_signature(self, stem: Union[int, str]) -> Tuple[int]:
@@ -290,17 +294,16 @@ class Morphology:
                         self.word_forms[stem].set_form(ai, new_form, reset_signature=True)
             # If the new affix form A' is to replace the affix form A, do we
             # replace *all* instances of A, or just those occupying the same
-            # slot? The former presumes that the speaker considered syncretic
+            # slot? The former presumes that the hearer considers syncretic
             # forms to be the same affix. Let's go with that assumption for now,
             # but we may want to revisit this and parameterize the choice.
             if affix_form_is_target:
-                for si in range(len(self.stem_list)):
-                    other_lexeme = self.stem_list[si]
+                for other_lexeme in self.stem_list:
                     for ai in range(len(self.affix_list)):
                         this_stem, this_suffix = stem_and_suffix(
                             self.word_forms[other_lexeme].forms[ai],
                         )
-                        if this_suffix == ur_suffix:
+                        if this_suffix == ur_suffix and new_suffix != ur_suffix:
                             new_form = make_form(this_stem, new_suffix)
                             self.word_forms[other_lexeme].set_form(
                                 ai,
