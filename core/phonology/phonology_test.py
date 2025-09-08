@@ -9,7 +9,7 @@ from absl import logging
 from absl.testing import absltest
 
 
-class LanguageTester(absltest.TestCase):
+class PhonologyTester(absltest.TestCase):
 
     def test_similarity(self) -> None:
         """Tester for phonetic distance."""
