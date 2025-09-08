@@ -77,11 +77,14 @@ _DEVOICING = py.string_map(
         ("b", "p"),
         ("d", "t"),
         ("g", "k"),
+        ("z", "s"),
         ("v", "f"),
         ("ð", "θ"),
         ("ɣ", "x"),
     ]
 )
+
+_VOICING = py.invert(_DEVOICING)
 
 _NASAL = py.union("m", "n", "ŋ")
 
@@ -176,6 +179,15 @@ VOICING_ASSIMILATION = Rule(
     (_MORPH | _ACCENT_MARK).closure() + _UNVOICED,
     _SIGMA_STAR,
     "VoicingAssimilation",
+    direction="rtl",
+)
+
+INTERVOCALIC_VOICING = Rule(
+    _VOICING,
+    _VOWELS + (_MORPH | _ACCENT_MARK).closure(),
+    (_MORPH | _ACCENT_MARK).closure() + _VOWELS,
+    _SIGMA_STAR,
+    "IntervocalicVoicing",
     direction="rtl",
 )
 

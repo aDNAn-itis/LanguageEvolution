@@ -144,6 +144,11 @@ class PhonologyTester(absltest.TestCase):
         self.assertEqual(cascade.tostring("sali+o"), "sal+io")
         self.assertEqual(cascade.tostring("sali+as"), "sal+is")
         self.assertEqual(cascade.tostring("sali+unt"), "sal+iunt")
+        cascade = phonrules.Cascade(lib.INTERVOCALIC_VOICING)
+        self.assertEqual(cascade.tostring("soθo"), "soðo")
+        self.assertEqual(cascade.tostring("soθ+o"), "soð+o")
+        self.assertEqual(cascade.tostring("so+θo"), "so+ðo")
+        self.assertEqual(cascade.tostring("so+θ'o"), "so+ð'o")
 
     def test_rule_bundles(self) -> None:
         """Tester for predefined rule bundles."""
