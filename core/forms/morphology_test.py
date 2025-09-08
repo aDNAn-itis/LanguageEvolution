@@ -79,6 +79,29 @@ class MorphologyTester(absltest.TestCase):
                 all_forms[i],
             )
 
+    def test_basic_3(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka", "t'i", "no"]
+        # all_forms = [s.strip() for s in ALL_FORMS_2.split("\n")]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        rules = [
+          [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
+          [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
+          [rule_lib.INTERVOCALIC_VOICING],
+        ]
+        cascade = phonrules.Cascade(*(rules[0] + rules[1]))
+        morphology = morph.Morphology(
+          stem_list=stem_list,
+          affix_list=affix_list,
+          slot_frequencies=slot_frequencies,
+          cascade=cascade,
+        )
+        morphology.set_form(stem_index=2, affix_index=1, form="hoko+t'i")
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=1), "hoko+t'i")
+        cascade = phonrules.Cascade(*rules[2])
+        morphology.set_cascade(cascade, cumulative=True)
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=1), "hogo+d'i")
+
 
 if __name__ == "__main__":
     absltest.main()
