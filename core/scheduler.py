@@ -19,19 +19,14 @@ class Scheduler(abc.ABC):
     def plan_step(self, t: int) -> Dict[str, Any]: ...
 
 
-class JacobiScheduler(Scheduler):
+class SyncScheduler(Scheduler):
     """All agents emit; adoption barrier; then refine for all."""
 
-    def __init__(self, n: int, seed: Optional[int] = None, order: str = "sequential"):
+    def __init__(self, n: int, seed: Optional[int] = None):
         super().__init__(n, seed)
-        self._order = str(order).lower()
 
     def plan_step(self, t: int) -> Dict[str, Any]:
-        if self._order == "random":
-            order = self._indices.copy()
-            self._rng.shuffle(order)
-        else:
-            order = self._indices.copy()
+        order = self._indices.copy()
         return {
             "emit_groups": [order],
             "update_mode": "barrier",
@@ -39,7 +34,7 @@ class JacobiScheduler(Scheduler):
         }
 
 
-class GaussSeidelScheduler(Scheduler):
+class AsyncScheduler(Scheduler):
     """Single-agent groups with inline adoption after each group."""
 
     def __init__(self, n: int, seed: Optional[int] = None, randomize: bool = False):
@@ -58,14 +53,12 @@ class GaussSeidelScheduler(Scheduler):
         }
 
 
-def make_scheduler(
-    kind: str, n: int, seed: Optional[int] = None, **kwargs
-) -> Scheduler:
+def make_scheduler(kind: str, n: int, seed: Optional[int] = None) -> Scheduler:
     kind = str(kind).lower()
-    if kind in {"jacobi", "sync", "barrier"}:
-        return JacobiScheduler(n, seed, order=kwargs.get("order", "sequential"))
-    if kind in {"gs", "gauss_seidel"}:
-        return GaussSeidelScheduler(n, seed, randomize=False)
-    if kind in {"rand_gs", "randomized_gs"}:
-        return GaussSeidelScheduler(n, seed, randomize=True)
+    if kind == "sync":
+        return SyncScheduler(n, seed)
+    if kind == "async":
+        return AsyncScheduler(n, seed, randomize=False)
+    if kind == "randomized_async":
+        return AsyncScheduler(n, seed, randomize=True)
     raise ValueError(f"Unknown scheduler kind: {kind}")

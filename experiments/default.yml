@@ -36,7 +36,7 @@ language:
 agent:
   adoption_policy:
     method: bernoulli
-    p: 1.0
+    p: 0.05
 
   lexicon_update:
     steps:
@@ -65,23 +65,16 @@ population:
   utterance_length: 100
   network:
     type: scale_free
+  cache_params:
+    enabled: true
+    include_seed: true
+    dir: "data/_cache_populations"
 
 
 simulation:
   iterations: 20
-  subroutine:
-    kind: phased             
-    comm_order: sequential   
-    ext_order: sequential  
-  events:
-    - tick: 5
-      type: split
-      params:
-        num_components: 4
-    - tick: 10
-      type: merge
-      params:
-        components: [0, 1]
+  scheduler:
+    kind: sync
 
         
 output:
@@ -91,10 +84,10 @@ output:
   overwrite_output_dir: true
 
   agent_stats:
-    detailed_stats: false
-    lexicons: false
-    signatures: false
-    images: false
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
 
   pop_stats:
     write_timeseries: true
@@ -107,7 +100,7 @@ output:
         vmax: 2.0
       "complexity":
         vmin: 0.0
-        vmax: 5.0
+        vmax: 2.0
 
   summary_stats:
     finalise_plots: true
