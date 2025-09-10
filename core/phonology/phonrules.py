@@ -38,6 +38,7 @@ class RuleSchema:
 
     Derived classes must implement _apply and _list_maker.
     """
+
     def __init__(self):
         self.name = ""
         pass
@@ -63,22 +64,22 @@ class Rule(RuleSchema):
     """Container for phonological rules."""
 
     def __init__(
-            self,
-            tau: py.FstLike,
-            lamda: py.FstLike,
-            rho: py.FstLike,
-            sigma_star: Optional[py.FstLike]=None,
-            name: str = "",
-            direction: str = "ltr",
+        self,
+        tau: py.FstLike,
+        lamda: py.FstLike,
+        rho: py.FstLike,
+        sigma_star: Optional[py.FstLike] = None,
+        name: str = "",
+        direction: str = "ltr",
     ) -> None:
         if not sigma_star:
             sigma_star = py.closure(byte.BYTE)
         self._rule = py.cdrewrite(
-          tau,
-          lamda,
-          rho,
-          sigma_star,
-          direction=direction,
+            tau,
+            lamda,
+            rho,
+            sigma_star,
+            direction=direction,
         )
         self.name = name
         if self.name != "":
@@ -100,9 +101,10 @@ class Rule(RuleSchema):
 
 class Cascade(RuleSchema):
     """Cascade of rules."""
+
     def __init__(
-            self,
-            *rules: Sequence[RuleSchema],
+        self,
+        *rules: Sequence[RuleSchema],
     ) -> None:
         self._rules = rules
         self.num_rules = len(self._rules)

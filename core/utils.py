@@ -1,4 +1,7 @@
 import random
+from pathlib import Path
+from typing import Optional, Union
+import yaml
 
 
 def _apply_aliases(d: dict, mapping: dict) -> None:
@@ -111,3 +114,45 @@ def normalise_yaml(cfg):
         config["semantics_params"] = semantics_block
 
     return config
+
+
+def _deep_merge_dicts(base: dict, override: dict) -> dict:
+    """Recursively merge two dicts, with override taking precedence.
+
+    - Only dicts are merged recursively; lists/scalars are replaced entirely.
+    - None in override does not delete base; base value is kept in that case.
+    """
+    if not isinstance(base, dict) or not isinstance(override, dict):
+        return override if override is not None else base
+    merged = dict(base)
+    for key, override_value in (override or {}).items():
+        base_value = merged.get(key)
+        if isinstance(base_value, dict) and isinstance(override_value, dict):
+            merged[key] = _deep_merge_dicts(base_value, override_value)
+        else:
+            if override_value is not None:
+                merged[key] = override_value
+    return merged
+
+
+def _load_yaml(path: Union[str, Path]) -> dict:
+    with open(path, "r") as f:
+        data = yaml.safe_load(f)
+    return data or {}
+
+
+def build_merged_config(override_cfg_path: Optional[Union[str, Path]] = None) -> dict:
+    """Load default experiment YAML and optional override, deep-merge, and normalise.
+
+    Returns a dict suitable to construct Simulation(**cfg_dict).
+    """
+    project_root = Path(__file__).resolve().parents[1]
+    default_cfg_path = project_root / "experiments" / "default.yml"
+
+    default_cfg = _load_yaml(default_cfg_path)
+    if override_cfg_path:
+        override_cfg = _load_yaml(override_cfg_path)
+        merged = _deep_merge_dicts(default_cfg, override_cfg)
+    else:
+        merged = default_cfg
+    return normalise_yaml(merged)

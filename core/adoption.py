@@ -130,7 +130,7 @@ class SemanticRouter(AdoptionPolicy):
 
     def __init__(
         self,
-        base: object,
+        base: dict = None,
         route_slots: bool = True,
         route_lexemes: bool = False,
         route_temperature: float = 0.0,
@@ -138,14 +138,13 @@ class SemanticRouter(AdoptionPolicy):
         seed: int = None,
         stem_form_is_target: bool = False,
         affix_form_is_target: bool = False,
+        **kwargs,
     ) -> None:
         # base may be a spec dict ({"method": ...}) or an AdoptionPolicy
         if isinstance(base, dict):
             # lazy import of factory to avoid circulars during class definition
             policy = make_policy(dict(base))
         else:
-            policy = base
-        if not isinstance(policy, AdoptionPolicy):
             raise ValueError(
                 "SemanticRouter requires a 'base' adoption policy or spec dict"
             )

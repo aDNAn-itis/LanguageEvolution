@@ -291,7 +291,9 @@ class Morphology:
                     )
                     if this_stem == ur_stem:
                         new_form = make_form(new_stem, this_suffix)
-                        self.word_forms[stem].set_form(ai, new_form, reset_signature=True)
+                        self.word_forms[stem].set_form(
+                            ai, new_form, reset_signature=True
+                        )
             # If the new affix form A' is to replace the affix form A, do we
             # replace *all* instances of A, or just those occupying the same
             # slot? The former presumes that the hearer considers syncretic

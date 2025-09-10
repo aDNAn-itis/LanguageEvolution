@@ -28,7 +28,6 @@ class PhonologyTester(absltest.TestCase):
         rule = phonrules.Rule(tau, vowels, vowels)
         self.assertEqual(rule.tostring("ata"), "ada")
 
-
     def test_rule_library(self) -> None:
         """Tester for phonological rule library."""
         logging.info("test_rule_library()")
@@ -53,12 +52,24 @@ class PhonologyTester(absltest.TestCase):
             lib.VOICING_ASSIMILATION,
         )
         forms = [
-            "'abat+os", "'abat+om", "'abat+'i", "'abat+'ek",
-            "'abat+i", "'abat+'os", "'abat+'om", "'abat+'ekem",
+            "'abat+os",
+            "'abat+om",
+            "'abat+'i",
+            "'abat+'ek",
+            "'abat+i",
+            "'abat+'os",
+            "'abat+'om",
+            "'abat+'ekem",
         ]
         golden = [
-            "'abat+os", "'abat+om", "apt+'i", "apt+'ek",
-            "'abat+i", "apt+'os", "apt+'om", "apt+'ekem",
+            "'abat+os",
+            "'abat+om",
+            "apt+'i",
+            "apt+'ek",
+            "'abat+i",
+            "apt+'os",
+            "apt+'om",
+            "apt+'ekem",
         ]
         surface_forms = [cascade.tostring(f) for f in forms]
         self.assertEqual(surface_forms, golden)
@@ -73,18 +84,18 @@ class PhonologyTester(absltest.TestCase):
             "əb\"at+'o",
         )
         cascade = phonrules.Cascade(
-          lib.DEACCENT,
-          lib.REDUCE_VOWEL_AFTER_NON_ACCENT,
+            lib.DEACCENT,
+            lib.REDUCE_VOWEL_AFTER_NON_ACCENT,
         )
         self.assertEqual(cascade.tostring("ab'at+'o"), "əb\"at+'o")
         self.assertEqual(cascade.tostring("'abat+'o"), "\"abət+'o")
         self.assertEqual(
-          lib.NASAL_ASSIMILATION.tostring("top'in+bom"),
-          "top'im+bom",
+            lib.NASAL_ASSIMILATION.tostring("top'in+bom"),
+            "top'im+bom",
         )
         self.assertEqual(
-          lib.IAMBIC_REVERSAL.tostring("top\"in+b'om"),
-          "t\"opin+b'om",
+            lib.IAMBIC_REVERSAL.tostring("top\"in+b'om"),
+            "t\"opin+b'om",
         )
 
         self.assertEqual(lib.FRONTING.tostring("k'ad+i"), "k'ed+i")

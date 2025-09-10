@@ -80,7 +80,7 @@ class Simulation:
         sched_cfg = (
             dict(scheduler_params or {}) if isinstance(scheduler_params, dict) else {}
         )
-        kind = str(sched_cfg.pop("kind", "jacobi"))
+        kind = str(sched_cfg.pop("kind", None))
         seed = sched_cfg.pop("seed", None)
         self.scheduler: Scheduler = make_scheduler(
             kind=kind, n=len(self.population), seed=seed, **sched_cfg

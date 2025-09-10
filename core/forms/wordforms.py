@@ -62,9 +62,9 @@ class WordForms:
         self._reset_sa_signature_and_paradigm_pattern()
 
     def _initialize_forms(
-            self,
-            set_forms=True,
-            cumulative=False,
+        self,
+        set_forms=True,
+        cumulative=False,
     ) -> Sequence[str]:
         forms = []
         for idx, affix in enumerate(self.uraffixes):
