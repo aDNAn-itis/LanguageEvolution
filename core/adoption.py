@@ -31,26 +31,6 @@ class BernoulliAdoption(AdoptionPolicy):
         inbox: Counter = getattr(listener, "inbox", Counter())
         if not inbox:
             return False
-<<<<<<< HEAD
-
-        if random.random() >= self.p:
-            return False
-
-        stem_change = (
-            listener.morphology.stem_list[stem_index]
-            != speaker.morphology.stem_list[stem_index]
-        )
-        listener.morphology.set_form(
-            stem_index,
-            affix_index,
-            form,
-            record_transfer=True,
-            stem_change=stem_change,
-            stem_form_is_target=self.stem_form_is_target,
-            affix_form_is_target=self.affix_form_is_target,
-        )
-        return True
-=======
         changed_any = False
         items = list(inbox.items())
         for (sender_id, stem_id, slot_id, form), count in items:
@@ -79,11 +59,11 @@ class BernoulliAdoption(AdoptionPolicy):
                         record_transfer=True,
                         stem_change=stem_change,
                         stem_form_is_target=self.stem_form_is_target,
+                        affix_form_is_target=self.affix_form_is_target,
                     )
                     changed_any = True
         listener.inbox.clear()
         return changed_any
->>>>>>> 9ae29c5 (refactor subroutine -> scheduler)
 
 
 class DegreeAdoption(AdoptionPolicy):
@@ -104,29 +84,6 @@ class DegreeAdoption(AdoptionPolicy):
         inbox: Counter = getattr(listener, "inbox", Counter())
         if not inbox:
             return False
-<<<<<<< HEAD
-
-        speaker_degree = len(speaker.other_agents)
-
-        p_eff = min(1.0, self.p * max(0, speaker_degree))
-        if p_eff <= 0 or random.random() >= p_eff:
-            return False
-
-        stem_change = (
-            listener.morphology.stem_list[stem_index]
-            != speaker.morphology.stem_list[stem_index]
-        )
-        listener.morphology.set_form(
-            stem_index,
-            affix_index,
-            form,
-            record_transfer=True,
-            stem_change=stem_change,
-            stem_form_is_target=self.stem_form_is_target,
-            affix_form_is_target=self.affix_form_is_target,
-        )
-        return True
-=======
         changed_any = False
         items = list(inbox.items())
         for (sender_id, stem_id, slot_id, form), count in items:
@@ -156,11 +113,11 @@ class DegreeAdoption(AdoptionPolicy):
                             record_transfer=True,
                             stem_change=stem_change,
                             stem_form_is_target=self.stem_form_is_target,
+                            affix_form_is_target=self.affix_form_is_target,
                         )
                         changed_any = True
         listener.inbox.clear()
         return changed_any
->>>>>>> 9ae29c5 (refactor subroutine -> scheduler)
 
 
 class SemanticRouter(AdoptionPolicy):
