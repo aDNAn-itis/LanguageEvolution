@@ -4,6 +4,7 @@ from copy import deepcopy
 from typing import Tuple
 import numpy as np
 from collections import Counter
+import math
 
 
 class AdoptionPolicy(ABC):
@@ -289,12 +290,12 @@ class CumulativeAdoption(AdoptionPolicy):
 
     def __init__(
         self,
-        *,
         combine: str = "argmax",
         weight: str = "uniform",
         degree_exponent: float = 1.0,
         clear_inbox_after_adopt: bool = True,
         seed: int = None,
+        **kwargs,
     ) -> None:
         self.combine = str(combine).lower()
         if self.combine not in {"argmax", "sample"}:
@@ -382,11 +383,233 @@ class CumulativeAdoption(AdoptionPolicy):
         return changed_any
 
 
+class ObjectiveAdoption(AdoptionPolicy):
+    """
+    Batch adoption guided by ΔJ = λ_fit ΔL_fit + λ_H ΔH + λ_k ΔE[k-1] + λ_sig ΔC_sig.
+
+    - Aggregates listener.inbox exactly like CumulativeAdoption (uniform or degree weights).
+    - For each (stem, slot), proposes a winner form (argmax or sample over aggregated mass).
+    - Computes ΔJ using Morphology.signature_probs and stem_probabilities.
+    - Accepts greedily or via Metropolis.
+    - Calls Morphology.set_form(...) on accept (so your system keeps recording transfers, etc.).
+    """
+
+    def __init__(
+        self,
+        weight: str = "uniform",          # "uniform" | "degree"
+        degree_exponent: float = 1.0,
+        combine: str = "argmax",          # "argmax" | "sample"
+        accept: str = "greedy",           # "greedy" | "metropolis"
+        temperature: float = 0.0,         # used if accept == "metropolis"
+        lambda_fit: float = 1.0,
+        lambda_H: float = 0.05,
+        lambda_k: float = 0.1,
+        lambda_sig: float = 0.02,
+        eps: float = 1e-6,
+        stem_form_is_target: bool = False,
+        affix_form_is_target: bool = False,
+        clear_inbox_after_adopt: bool = True,
+        seed: int = None,
+        **kwargs,
+    ) -> None:
+        self.weight = weight.lower()
+        assert self.weight in {"uniform", "degree"}
+        self.degree_exponent = float(degree_exponent)
+
+        self.combine = combine.lower()
+        assert self.combine in {"argmax", "sample"}
+
+        self.accept = accept.lower()
+        assert self.accept in {"greedy", "metropolis"}
+        self.temperature = float(max(0.0, temperature))
+
+        self.lambda_fit = float(lambda_fit)
+        self.lambda_H = float(lambda_H)
+        self.lambda_k = float(lambda_k)
+        self.lambda_sig = float(lambda_sig)
+        self.eps = float(eps)
+
+        self.stem_form_is_target = bool(stem_form_is_target)
+        self.affix_form_is_target = bool(affix_form_is_target)
+        self.clear_inbox_after_adopt = bool(clear_inbox_after_adopt)
+        self._rng = random.Random(seed)
+
+    def _token_weight(self, speaker) -> float:
+        if self.weight == "uniform":
+            return 1.0
+        degree = len(getattr(speaker, "other_agents", []) or [])
+        return (1.0 + max(0, degree)) ** self.degree_exponent
+
+    def _k_of_signature(self, sigma) -> int:
+        return len(set(sigma))
+
+    def _row_signature_after(self, morph, stem_id: int, slot_id: int, new_form: str):
+        """Compute σ_ell' by cloning the row's forms and overriding one slot (no mutation)."""
+        stem = morph.stem_list[int(stem_id)]
+        forms = list(morph.word_forms[stem].forms) 
+        forms[int(slot_id)] = str(new_form)
+        return morph.signature_from_slots(forms)
+
+    def _delta_entropy(self, morph, old_sig, new_sig, w_ell: float, W: float) -> float:
+        if old_sig == new_sig:
+            return 0.0
+        mass = morph.signature_probs  # maps σ -> mass (∑ w_ell)
+        a = float(mass.get(old_sig, 0.0))
+        b = float(mass.get(new_sig, 0.0))
+        pa, pb = a / W, b / W
+        pa_p, pb_p = (a - w_ell) / W, (b + w_ell) / W
+        def h(p): return 0.0 if p <= 0.0 else p * math.log(p)
+        return -((h(pa_p) - h(pa)) + (h(pb_p) - h(pb)))
+
+    def _delta_k_expectation(self, old_sig, new_sig, w_ell: float, W: float) -> float:
+        if old_sig == new_sig:
+            return 0.0
+        k_old = self._k_of_signature(old_sig)
+        print(old_sig)
+        print(k_old)
+        k_new = self._k_of_signature(new_sig)
+        print(new_sig)
+        print(k_new)
+        return (w_ell / W) * (k_new - k_old)
+
+    def _delta_csig(self, morph, old_sig, new_sig, w_ell: float, W: float) -> float:
+        if old_sig == new_sig:
+            return 0.0
+        mass = morph.signature_probs
+        a = float(mass.get(old_sig, 0.0))
+        b = float(mass.get(new_sig, 0.0))
+        pa, pb = a / W, b / W
+        pa_p, pb_p = (a - w_ell) / W, (b + w_ell) / W
+        eps = self.eps
+        def L(p): return -math.log(max(p + eps, eps))
+        return (L(pa_p) - L(pa)) + (L(pb_p) - L(pb))
+
+    def __call__(self, *, listener) -> bool:
+        inbox: Counter = getattr(listener, "inbox", Counter())
+        if not inbox:
+            return False
+
+        morph = listener.morphology
+        id_to_agent = {getattr(a, "idx", None): a for a in getattr(listener, "other_agents", [])}
+
+        # Aggregate (stem, slot) -> {form: total_mass}, identical structure to CumulativeAdoption
+        per_slot: dict[tuple[int, int], dict[str, float]] = {}
+        top_speaker: dict[tuple[int, int, str], tuple[object, float]] = {}
+        total_vote_mass = 0.0
+
+        for (sender_id, stem_id, slot_id, form), count in inbox.items():
+            key = (int(stem_id), int(slot_id))
+            per_form = per_slot.setdefault(key, {})
+            spk = id_to_agent.get(sender_id)
+            wt = self._token_weight(spk)
+            mass = float(count) * float(wt)
+            fstr = str(form)
+            per_form[fstr] = per_form.get(fstr, 0.0) + mass
+            total_vote_mass += mass
+            cur_spk, cur_w = top_speaker.get((key[0], key[1], fstr), (None, 0.0))
+            if mass > cur_w:
+                top_speaker[(key[0], key[1], fstr)] = (spk, mass)
+
+        if total_vote_mass <= 0.0:
+            if self.clear_inbox_after_adopt:
+                listener.inbox.clear()
+            return False
+
+        changed_any = False
+        W = float(sum(morph.stem_probabilities))  # usually 1.0 if zipf() normalized
+
+        for (stem_id, slot_id), per_form in per_slot.items():
+            if not per_form:
+                continue
+
+            # Choose a candidate winner at this cell
+            if self.combine == "argmax":
+                candidate, cand_mass = max(per_form.items(), key=lambda it: float(it[1]))
+            else:  # sample
+                forms = list(per_form.keys())
+                weights = [max(0.0, float(per_form[f])) for f in forms]
+                tot = sum(weights)
+                if tot <= 0.0:
+                    continue
+                r = self._rng.random() * tot
+                acc = 0.0
+                candidate = forms[-1]
+                cand_mass = None
+                for f, w in zip(forms, weights):
+                    acc += w
+                    if r <= acc:
+                        candidate = f
+                        cand_mass = w
+                        break
+
+            current = morph.get_form(int(stem_id), int(slot_id))
+            if candidate == current:
+                continue
+
+            # Fit delta: favor explaining more of the local inbox mass
+            cur_mass = float(per_form.get(current, 0.0))
+            dL_fit = -(cand_mass - cur_mass) / max(total_vote_mass, 1.0)
+
+            # Read current row’s signature and weight
+            ell = int(stem_id)
+            w_ell = float(morph.stem_probabilities[ell])
+            old_sigma = morph.signatures[ell]  # computed by _compute_signatures_and_paradigms()
+
+            # Hypothetical new signature from overriding one slot with candidate
+            new_sigma = self._row_signature_after(morph, ell, int(slot_id), candidate)
+
+            # Objective deltas
+            dH   = self._delta_entropy(morph, old_sigma, new_sigma, w_ell, W)
+            dK   = self._delta_k_expectation(old_sigma, new_sigma, w_ell, W)
+            dCs  = self._delta_csig(morph, old_sigma, new_sigma, w_ell, W)
+
+            dJ = (
+                self.lambda_fit * dL_fit
+                + self.lambda_H   * dH
+                + self.lambda_k   * dK
+                + self.lambda_sig * dCs
+            )
+            
+            # Accept rule
+            accept = False
+            if self.accept == "greedy" or self.temperature <= 0.0:
+                accept = (dJ < 0.0)
+            else:
+                prob = math.exp(-dJ / max(self.temperature, 1e-9))
+                accept = (self._rng.random() < min(1.0, prob))
+
+            if not accept:
+                continue
+
+            # Commit: mutate morphology and let it recompute signatures/paradigms
+            spk, _ = top_speaker.get((int(stem_id), int(slot_id), str(candidate)), (None, 0.0))
+            stem_change = (
+                spk is not None
+                and morph.stem_list[int(stem_id)] != spk.morphology.stem_list[int(stem_id)]
+            )
+            morph.set_form(
+                int(stem_id),
+                int(slot_id),
+                str(candidate),
+                record_transfer=True,
+                stem_change=bool(stem_change),
+                stem_form_is_target=self.stem_form_is_target,
+                affix_form_is_target=self.affix_form_is_target,
+            )
+            changed_any = True
+
+        if self.clear_inbox_after_adopt:
+            listener.inbox.clear()
+        return changed_any
+
+
+
 _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
     "bernoulli": BernoulliAdoption,
     "degree": DegreeAdoption,
     "semantic_router": SemanticRouter,
     "cumulative": CumulativeAdoption,
+    "objective": ObjectiveAdoption,
 }
 
 
