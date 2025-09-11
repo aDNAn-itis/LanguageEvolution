@@ -1,0 +1,9 @@
+agent:
+  adoption_policy:
+    method: cumulative
+
+output:
+  log_frequency: 1
+
+  data_dir: "cumulative_adoption"
+  overwrite_output_dir: true

@@ -1,0 +1,9 @@
+agent:
+  adoption_policy:
+    method: objective
+
+output:
+  log_frequency: 1
+
+  data_dir: "objective_adoption"
+  overwrite_output_dir: true
