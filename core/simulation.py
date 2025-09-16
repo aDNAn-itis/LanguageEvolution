@@ -156,6 +156,8 @@ class Simulation:
             self.population.split(**params)
         elif etype == "merge":
             self.population.merge(**params)
+        elif etype == "cascade":
+            self.population.introduce_cascade(**params)
 
     def run(self):
         self.collector.report_tick(self.population, 0)

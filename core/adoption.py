@@ -396,11 +396,11 @@ class ObjectiveAdoption(AdoptionPolicy):
 
     def __init__(
         self,
-        weight: str = "uniform",          # "uniform" | "degree"
+        weight: str = "uniform",  # "uniform" | "degree"
         degree_exponent: float = 1.0,
-        combine: str = "argmax",          # "argmax" | "sample"
-        accept: str = "greedy",           # "greedy" | "metropolis"
-        temperature: float = 0.0,         # used if accept == "metropolis"
+        combine: str = "argmax",  # "argmax" | "sample"
+        accept: str = "greedy",  # "greedy" | "metropolis"
+        temperature: float = 0.0,  # used if accept == "metropolis"
         lambda_fit: float = 1.0,
         lambda_H: float = 0.05,
         lambda_k: float = 0.1,
@@ -446,7 +446,7 @@ class ObjectiveAdoption(AdoptionPolicy):
     def _row_signature_after(self, morph, stem_id: int, slot_id: int, new_form: str):
         """Compute σ_ell' by cloning the row's forms and overriding one slot (no mutation)."""
         stem = morph.stem_list[int(stem_id)]
-        forms = list(morph.word_forms[stem].forms) 
+        forms = list(morph.word_forms[stem].forms)
         forms[int(slot_id)] = str(new_form)
         return morph.signature_from_slots(forms)
 
@@ -458,7 +458,10 @@ class ObjectiveAdoption(AdoptionPolicy):
         b = float(mass.get(new_sig, 0.0))
         pa, pb = a / W, b / W
         pa_p, pb_p = (a - w_ell) / W, (b + w_ell) / W
-        def h(p): return 0.0 if p <= 0.0 else p * math.log(p)
+
+        def h(p):
+            return 0.0 if p <= 0.0 else p * math.log(p)
+
         return -((h(pa_p) - h(pa)) + (h(pb_p) - h(pb)))
 
     def _delta_k_expectation(self, old_sig, new_sig, w_ell: float, W: float) -> float:
@@ -481,7 +484,10 @@ class ObjectiveAdoption(AdoptionPolicy):
         pa, pb = a / W, b / W
         pa_p, pb_p = (a - w_ell) / W, (b + w_ell) / W
         eps = self.eps
-        def L(p): return -math.log(max(p + eps, eps))
+
+        def L(p):
+            return -math.log(max(p + eps, eps))
+
         return (L(pa_p) - L(pa)) + (L(pb_p) - L(pb))
 
     def __call__(self, *, listener) -> bool:
@@ -490,7 +496,9 @@ class ObjectiveAdoption(AdoptionPolicy):
             return False
 
         morph = listener.morphology
-        id_to_agent = {getattr(a, "idx", None): a for a in getattr(listener, "other_agents", [])}
+        id_to_agent = {
+            getattr(a, "idx", None): a for a in getattr(listener, "other_agents", [])
+        }
 
         # Aggregate (stem, slot) -> {form: total_mass}, identical structure to CumulativeAdoption
         per_slot: dict[tuple[int, int], dict[str, float]] = {}
@@ -524,7 +532,9 @@ class ObjectiveAdoption(AdoptionPolicy):
 
             # Choose a candidate winner at this cell
             if self.combine == "argmax":
-                candidate, cand_mass = max(per_form.items(), key=lambda it: float(it[1]))
+                candidate, cand_mass = max(
+                    per_form.items(), key=lambda it: float(it[1])
+                )
             else:  # sample
                 forms = list(per_form.keys())
                 weights = [max(0.0, float(per_form[f])) for f in forms]
@@ -553,39 +563,44 @@ class ObjectiveAdoption(AdoptionPolicy):
             # Read current row’s signature and weight
             ell = int(stem_id)
             w_ell = float(morph.stem_probabilities[ell])
-            old_sigma = morph.signatures[ell]  # computed by _compute_signatures_and_paradigms()
+            old_sigma = morph.signatures[
+                ell
+            ]  # computed by _compute_signatures_and_paradigms()
 
             # Hypothetical new signature from overriding one slot with candidate
             new_sigma = self._row_signature_after(morph, ell, int(slot_id), candidate)
 
             # Objective deltas
-            dH   = self._delta_entropy(morph, old_sigma, new_sigma, w_ell, W)
-            dK   = self._delta_k_expectation(old_sigma, new_sigma, w_ell, W)
-            dCs  = self._delta_csig(morph, old_sigma, new_sigma, w_ell, W)
+            dH = self._delta_entropy(morph, old_sigma, new_sigma, w_ell, W)
+            dK = self._delta_k_expectation(old_sigma, new_sigma, w_ell, W)
+            dCs = self._delta_csig(morph, old_sigma, new_sigma, w_ell, W)
 
             dJ = (
                 self.lambda_fit * dL_fit
-                + self.lambda_H   * dH
-                + self.lambda_k   * dK
+                + self.lambda_H * dH
+                + self.lambda_k * dK
                 + self.lambda_sig * dCs
             )
-            
+
             # Accept rule
             accept = False
             if self.accept == "greedy" or self.temperature <= 0.0:
-                accept = (dJ < 0.0)
+                accept = dJ < 0.0
             else:
                 prob = math.exp(-dJ / max(self.temperature, 1e-9))
-                accept = (self._rng.random() < min(1.0, prob))
+                accept = self._rng.random() < min(1.0, prob)
 
             if not accept:
                 continue
 
             # Commit: mutate morphology and let it recompute signatures/paradigms
-            spk, _ = top_speaker.get((int(stem_id), int(slot_id), str(candidate)), (None, 0.0))
+            spk, _ = top_speaker.get(
+                (int(stem_id), int(slot_id), str(candidate)), (None, 0.0)
+            )
             stem_change = (
                 spk is not None
-                and morph.stem_list[int(stem_id)] != spk.morphology.stem_list[int(stem_id)]
+                and morph.stem_list[int(stem_id)]
+                != spk.morphology.stem_list[int(stem_id)]
             )
             morph.set_form(
                 int(stem_id),
@@ -601,7 +616,6 @@ class ObjectiveAdoption(AdoptionPolicy):
         if self.clear_inbox_after_adopt:
             listener.inbox.clear()
         return changed_any
-
 
 
 _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {

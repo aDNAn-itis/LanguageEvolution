@@ -350,6 +350,126 @@ class Population:
         self._sync_agents_with_graph(self.agents, self.graph)
         self.recompute_components()
 
+    def introduce_cascade(self, **kwargs) -> None:
+        """Introduce a new phonological cascade to selected agents.
+
+        Parameters
+        ----------
+        cascade_rules : list[str]
+            List of rule names from rule_library to include in the new cascade
+        agent_selection : str, default "random"
+            How to select agents: "random", "component", "all", "degree_high", "degree_low"
+        selection_params : dict, optional
+            Parameters for agent selection (e.g., fraction, component_id, etc.)
+        cumulative : bool, default True
+            Whether to add rules to existing cascade (True) or replace it (False)
+        seed : int, optional
+            Random seed for reproducible agent selection
+        """
+        import core.phonology.rule_library as lib
+        from core.phonology.phonrules import Cascade
+        import core.phonology.phonrules as phonrules
+
+        cascade_rules = kwargs.get("cascade_rules", [])
+        agent_selection = kwargs.get("agent_selection", "all")
+        selection_params = kwargs.get("selection_params", {})
+        cumulative = kwargs.get("cumulative", True)
+        seed = kwargs.get("seed", None)
+
+        # Build the new cascade
+        rules = []
+        for rule_name in cascade_rules:
+            if rule_name not in phonrules.RULES:
+                print(
+                    f"\tWarning: Rule '{rule_name}' not found in rule library, skipping"
+                )
+                return
+            rules.append(phonrules.RULES[rule_name])
+
+        if not rules:
+            print("\tNo valid rules found, skipping cascade introduction")
+            return
+
+        new_cascade = Cascade(*rules)
+        print(f"\tIntroducing cascade with rules: {[r.name for r in rules]}")
+
+        # Select agents based on strategy
+        selected_agents = self._select_agents_for_cascade(
+            agent_selection, selection_params, seed
+        )
+
+        # Apply cascade to selected agents
+        for agent_idx in selected_agents:
+            agent = self.agents[agent_idx]
+            if cumulative:
+                # Add new rules to existing cascade
+                if hasattr(agent.morphology, "cascade") and agent.morphology.cascade:
+                    # Combine existing and new rules
+                    existing_rules = list(agent.morphology.cascade._rules)
+                    combined_rules = existing_rules + rules
+                    combined_cascade = Cascade(*combined_rules)
+                    agent.morphology.set_cascade(combined_cascade, cumulative=True)
+                else:
+                    agent.morphology.set_cascade(new_cascade, cumulative=False)
+            else:
+                # Replace existing cascade
+                agent.morphology.set_cascade(new_cascade, cumulative=False)
+
+        print(f"\tApplied cascade to {len(selected_agents)} agents")
+
+    def _select_agents_for_cascade(
+        self, strategy: str, params: dict, seed: int = None
+    ) -> List[int]:
+        """Select agents for cascade introduction based on strategy."""
+        import random
+
+        rng = random.Random(seed)
+        num_agents = len(self.agents)
+
+        if type(strategy) == list:
+            return strategy
+
+        if strategy == "all":
+            return list(range(num_agents))
+
+        elif strategy == "random":
+            fraction = params.get("fraction", 0.5)
+            num_select = max(1, int(fraction * num_agents))
+            return rng.sample(range(num_agents), num_select)
+
+        elif strategy == "component":
+            component_id = params.get("component_id", 0)
+            comp_map = self._component_map()
+            if component_id in comp_map:
+                return comp_map[component_id]
+            else:
+                print(
+                    f"\tWarning: Component {component_id} not found, selecting random agents"
+                )
+                return self._select_agents_for_cascade("random", params, seed)
+
+        elif strategy == "degree_high":
+            # Select agents with highest degree
+            degrees = [(i, self.graph.degree(i)) for i in range(num_agents)]
+            degrees.sort(key=lambda x: x[1], reverse=True)
+            fraction = params.get("fraction", 0.2)
+            num_select = max(1, int(fraction * num_agents))
+            return [i for i, _ in degrees[:num_select]]
+
+        elif strategy == "degree_low":
+            # Select agents with lowest degree
+            degrees = [(i, self.graph.degree(i)) for i in range(num_agents)]
+            degrees.sort(key=lambda x: x[1])
+            fraction = params.get("fraction", 0.2)
+            num_select = max(1, int(fraction * num_agents))
+            return [i for i, _ in degrees[:num_select]]
+
+        else:
+            print(
+                f"\tWarning: Unknown agent selection strategy '{strategy}', using random"
+            )
+            return self._select_agents_for_cascade("random", params, seed)
+
     def recompute_components(self) -> None:
         """Update `Agent.component` labels from graph node attribute if present,
         otherwise from connected components."""
