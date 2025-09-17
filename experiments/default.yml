@@ -72,7 +72,7 @@ population:
 
 
 simulation:
-  iterations: 20
+  iterations: 50
   scheduler:
     kind: sync
 

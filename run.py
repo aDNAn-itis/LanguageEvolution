@@ -1,17 +1,16 @@
-import yaml, argparse
+import argparse
 import random
 import numpy as np
 from core.simulation import Simulation
-from core.utils import normalise_yaml
+from core.utils import build_merged_config
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cfg", help="YAML/JSON file with SimulationConfig")
+    ap.add_argument("cfg", nargs="?", help="YAML/JSON file with SimulationConfig overrides")
     args = ap.parse_args()
 
-    cfg_dict = yaml.safe_load(open(args.cfg))
-    cfg_dict = normalise_yaml(cfg_dict)
+    cfg_dict = build_merged_config(args.cfg)
 
     # Set global seeds before constructing any random-dependent objects
     global_seed = cfg_dict.get("seed")

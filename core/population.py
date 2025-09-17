@@ -404,11 +404,7 @@ class Population:
             if cumulative:
                 # Add new rules to existing cascade
                 if hasattr(agent.morphology, "cascade") and agent.morphology.cascade:
-                    # Combine existing and new rules
-                    existing_rules = list(agent.morphology.cascade._rules)
-                    combined_rules = existing_rules + rules
-                    combined_cascade = Cascade(*combined_rules)
-                    agent.morphology.set_cascade(combined_cascade, cumulative=True)
+                    agent.morphology.set_cascade(new_cascade, cumulative=True)
                 else:
                     agent.morphology.set_cascade(new_cascade, cumulative=False)
             else:
