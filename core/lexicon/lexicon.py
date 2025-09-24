@@ -15,10 +15,14 @@ class Lexicon:
         self,
         template: py.FstLike,
         other_templates: Sequence[py.FstLike] = [],
+        forms: str = "",  # Path to lexicon of forms: overrides templates.
         length_balance: bool = False,
     ) -> None:
         self._template = template
         self._other_templates = other_templates
+        if forms:
+            self.load_forms(forms)
+            return
         self._forms = list(self._template.paths().ostrings())
         for template in self._other_templates:
             self._forms.extend(list(template.paths().ostrings()))
@@ -42,6 +46,15 @@ class Lexicon:
         if reshuffle:
             random.shuffle(self._forms)
         return self._forms[:n]
+
+    def load_forms(self, path: str):
+        with open(path) as stream:
+            self._forms = [w.strip() for w in stream.readlines()]
+
+    def dump_forms(self, path: str):
+        with open(path, "w") as stream:
+            for form in self._forms:
+                stream.write(f"{form}\n")
 
 
 SYNONYM_IMAGE_WIDTH_TO_HEIGHT_RATIO = 1
