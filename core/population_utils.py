@@ -23,6 +23,7 @@ def make_lexicon_params(num_agents: int, language_params: dict):
         other_templates=[
             TEMPLATES[t] for t in language_params["stems"].get("other_templates", [])
         ],
+        explicit_list=language_params["stems"].get("explicit_list", None),
     )
     affixes = Lexicon(
         template=TEMPLATES[language_params["affixes"]["template"]],
