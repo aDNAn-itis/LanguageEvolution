@@ -7,7 +7,7 @@ from core.phonology import phonemes as ph
 TEMPLATES = {}
 
 
-def template(spec: py.FstLike, name: str):
+def _template(spec: py.FstLike, name: str):
     """Create a named template and store in TEMPLATES."""
     TEMPLATES[name] = spec
     return spec
@@ -15,17 +15,17 @@ def template(spec: py.FstLike, name: str):
 
 # Some template definitions
 
-VC = template(
+VC = _template(
     ph.FULL_VOWELS + ph.CONSONANTS.ques,
     "VC",
 )
 
-CVC = template(
+CVC = _template(
     ph.CONSONANTS.ques + ph.FULL_VOWELS + ph.CONSONANTS.ques,
     "CVC",
 )
 
-CVCCVC = template(
+CVCCVC = _template(
     (
         ph.CONSONANTS
         + ph.FULL_VOWELS
@@ -38,7 +38,7 @@ CVCCVC = template(
     "CVCCVC",
 )
 
-CVCVC = template(
+CVCVC = _template(
     (
         ph.CONSONANTS
         + ph.FULL_VOWELS
@@ -53,22 +53,22 @@ CVCVC = template(
 
 # Some stressed template definitions
 
-S_V = template(
+S_V = _template(
     py.accep("'").ques + ph.FULL_VOWELS,
     "S_V",
 )
 
-S_VC = template(
+S_VC = _template(
     py.accep("'").ques + ph.FULL_VOWELS + ph.CONSONANTS.ques,
     "S_VC",
 )
 
-S_CVC = template(
+S_CVC = _template(
     ph.CONSONANTS.ques + py.accep("'").ques + ph.FULL_VOWELS + ph.CONSONANTS.ques,
     "S_CVC",
 )
 
-S_CVCCVC = template(
+S_CVCCVC = _template(
     (
         ph.CONSONANTS
         + "'"
@@ -82,7 +82,7 @@ S_CVCCVC = template(
     "S_CVCCVC",
 )
 
-S_CVCVC = template(
+S_CVCVC = _template(
     (
         ph.CONSONANTS
         + ph.FULL_VOWELS
@@ -95,7 +95,7 @@ S_CVCVC = template(
     "S_CVCVC",
 )
 
-S_CVCVCj = template(
+S_CVCVCj = _template(
     (
         ph.CONSONANTS
         + ph.FULL_VOWELS
@@ -115,7 +115,7 @@ S_CVCVCj = template(
     "S_CVCVCj",
 )
 
-S_CVCCVCj = template(
+S_CVCCVCj = _template(
     (
         ph.CONSONANTS
         + "'"
@@ -136,7 +136,7 @@ S_CVCCVCj = template(
     "S_CVCCVCj",
 )
 
-S_CVCCV = template(
+S_CVCCV = _template(
     (
         ph.CONSONANTS
         + "'"
@@ -148,3 +148,9 @@ S_CVCCV = template(
     | (ph.CONSONANTS.ques + py.accep("'") + ph.FULL_VOWELS),
     "S_CVCCV",
 )
+
+
+# Template -> List
+
+def template_to_list(template: str) -> Sequence[str]:
+    return list(TEMPLATES[template].paths().ostrings())
