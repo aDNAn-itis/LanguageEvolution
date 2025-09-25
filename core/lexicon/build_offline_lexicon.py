@@ -29,7 +29,7 @@ def main(unused_argv):
   )
   forms = lexicon.forms
   lexicon.dump_forms(PATH.value)
-  other_lexicon = lex.Lexicon(explicit_list=PATH.value)
+  other_lexicon = lex.Lexicon(forms=PATH.value)
   assert forms == other_lexicon.forms
 
 

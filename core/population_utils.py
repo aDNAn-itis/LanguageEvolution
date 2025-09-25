@@ -23,12 +23,14 @@ def make_lexicon_params(num_agents: int, language_params: dict):
         other_templates=[
             TEMPLATES[t] for t in language_params["stems"].get("other_templates", [])
         ],
-        explicit_list=language_params["stems"].get("explicit_list", None),
+        forms=language_params["stems"].get("forms_path", None),
     )
     affixes = Lexicon(
         template=TEMPLATES[language_params["affixes"]["template"]],
         length_balance=True,
     )
+
+    stem_list = language_params["stems"].get("explicit_list", None)
 
     base_alist = language_params["affixes"].get("explicit_list", None)
     affix_list = base_alist * num_agents if base_alist else None
@@ -47,7 +49,7 @@ def make_lexicon_params(num_agents: int, language_params: dict):
             rl.FRONTING_APOCOPE_FORTITION,
         ]
 
-    return stems, affixes, rule_bundles, affix_list
+    return stems, affixes, rule_bundles, stem_list, affix_list
 
 
 def maybe_split_affixes(
@@ -166,12 +168,19 @@ def build_morphologies_with_cache(
             if payloads:
                 return [Morphology.from_serializable(p) for p in payloads]
 
-    stems, affixes, rule_bundles, affix_list = make_lexicon_params(
+    stems, affixes, rule_bundles, stem_list, affix_list = make_lexicon_params(
         num_agents, language_params
     )
 
+    if stem_list and language_params["stems"]["count"] != len(stem_list):
+        raise ValueError("Stem list must be the same length as the stem count.")
+
     # global pools
-    stem_pool = stems.random(language_params["stems"]["count"])
+    base_stems = (
+        list(stem_list)
+        if stem_list is not None
+        else stems.random(language_params["stems"]["count"])
+    )
     base_affixes = (
         list(affix_list)
         if affix_list is not None
@@ -183,7 +192,7 @@ def build_morphologies_with_cache(
     dial_stems, dial_affixes = make_dialects(
         stems,
         affixes,
-        stem_pool,
+        base_stems,
         base_affixes,
         language_params.get("dialects", 1),
         language_params.get("dialect_different_stems", 0),

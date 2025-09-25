@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
-"""
-Tests for phonological cascade events system.
-"""
+"""Tests for phonological cascade events system."""
 
 import tempfile
 
@@ -9,7 +6,6 @@ from absl import logging
 from absl.testing import absltest
 
 from core.population import Population
-from core.phonology.phonrules import RULES
 
 
 class TestCascadeEvents(absltest.TestCase):
@@ -52,7 +48,6 @@ class TestCascadeEvents(absltest.TestCase):
 
         # Check that all agents have the new cascade
         for agent in pop.agents:
-            print(agent.morphology.cascade.rule_names)
             self.assertIsNotNone(agent.morphology.cascade)
             self.assertIn("DelSchwa", agent.morphology.cascade.rule_names)
 
@@ -61,8 +56,6 @@ class TestCascadeEvents(absltest.TestCase):
         logging.info("test_introduce_cascade_cumulative()")
         pop = Population(**self.population_params)
 
-        for name, rule in RULES.items():
-            print(f"  {name}: {rule}")
         # First, introduce a basic cascade
         pop.introduce_cascade(
             cascade_rules=["Fronting"], agent_selection="all", cumulative=False
@@ -76,9 +69,10 @@ class TestCascadeEvents(absltest.TestCase):
         # Check that agents have both rules
         for agent in pop.agents:
             rule_names = agent.morphology.cascade.rule_names
-            self.assertIn("Fronting", rule_names)
+            self.assertNotIn("Fronting", rule_names)
+            # the new cascade is replaced 
             self.assertIn("NasalAssimilation", rule_names)
-            self.assertEqual(len(rule_names), 2)
+            self.assertEqual(len(rule_names), 1)
 
     def test_introduce_cascade_random_selection(self):
         """Test random agent selection for cascade introduction."""
@@ -177,24 +171,52 @@ class TestCascadeEvents(absltest.TestCase):
             self.assertIn("VoicingAssimilation", agent.morphology.cascade.rule_names)
 
     def test_cascade_event_in_simulation(self):
-        """Test cascade events in a simulation context."""
+        """End-to-end: initial rules seed forms; cumulative cascades match predictions."""
         logging.info("test_cascade_event_in_simulation()")
         from core.simulation import Simulation
 
+        # Build params so initial phonology applies a known rule (Fronting)
+        population_params = dict(self.population_params)
+        population_params["agent_params"] = {
+            "adoption_params": {"method": "bernoulli", "p": 0.0},
+            "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+        }
+        population_params["language_params"] = dict(self.population_params["language_params"])
+        population_params["language_params"]["phonology"] = {"rules": ["Fronting"]}
+        population_params["cache_params"] = {"enabled": False}
+        population_params["num_agents"] = 1
+        # Provide explicit stems and affixes to satisfy explicit list requirement
+        population_params["language_params"]["stems"]["explicit_list"] = ["pa", "po", "pu"]
+        population_params["language_params"]["stems"]["count"] = 3
+        population_params["language_params"]["affixes"]["explicit_list"] = ["i"]
+        population_params["language_params"]["affixes"]["count"] = 1
+
+        # Two cascade events:
+        #  - t=1: apply NasalAssimilation cumulatively to current surface forms
+        #  - t=2: apply Fronting again cumulatively to those forms
         events = {
             1: [
                 {
                     "type": "cascade",
                     "params": {
-                        "cascade_rules": ["VoicingAssimilation"],
+                        "cascade_rules": ["NasalAssimilation"],
                         "agent_selection": "all",
-                        "cumulative": False,
+                        "cumulative": True,
                     },
                 }
-            ]
+            ],
+            2: [
+                {
+                    "type": "cascade",
+                    "params": {
+                        "cascade_rules": ["Fronting"],
+                        "agent_selection": "all",
+                        "cumulative": True,
+                    },
+                }
+            ],
         }
 
-        # Create a minimal simulation
         sim = Simulation(
             iterations=2,
             scheduler_params={"kind": "sync"},
@@ -207,16 +229,159 @@ class TestCascadeEvents(absltest.TestCase):
                 "pop_stats": {"write_timeseries": False},
                 "summary_stats": {"finalise_plots": False},
             },
-            population_params=self.population_params,
+            population_params=population_params,
         )
 
-        # Run one step to trigger the event
-        sim.step(1)
+        def agent_forms():
+            ag = sim.population.agents[0]
+            return list(ag.morphology.all_forms())
 
-        # Check that agents have the cascade
-        for agent in sim.population.agents:
-            self.assertIsNotNone(agent.morphology.cascade)
-            self.assertIn("VoicingAssimilation", agent.morphology.cascade.rule_names)
+        # Tick 0: snapshot under initial Fronting cascade
+        forms_t0 = agent_forms()
+
+        # Predict t=1 by applying NasalAssimilation to surface forms
+        from core.phonology.phonrules import RULES as RL
+        expected_t1 = [RL["NasalAssimilation"].tostring(f) for f in forms_t0]
+
+        sim.step(1)
+        forms_t1 = agent_forms()
+        self.assertEqual(forms_t1, expected_t1)
+
+        # Predict t=2 by applying Fronting again to the new surface forms
+        expected_t2 = [RL["Fronting"].tostring(f) for f in forms_t1]
+        sim.step(2)
+        forms_t2 = agent_forms()
+        self.assertEqual(forms_t2, expected_t2)
+
+    def test_fixed_lexicon_with_cumulative_then_reset(self):
+        """Start with fixed lexicon, known rule; then cumulative + reset events.
+
+        Flow:
+          - t=0: initial cascade Fronting -> predictable surface forms
+          - t=1: apply DelMorph cumulatively -> acts on surface forms (remove '+')
+          - t=2: apply Fronting cumulatively -> acts again on surface forms
+          - t=3: re-install original Fronting with cumulative=False -> reset to t=0 forms
+        """
+        logging.info("test_fixed_lexicon_with_cumulative_then_reset()")
+        import tempfile
+        from core.simulation import Simulation
+
+        # Fixed lexicon we want to start with
+        fixed_stems = ["pa", "po", "pu"]
+        fixed_affixes = ["i"]
+
+        # Build params so initial phonology applies a known rule (Fronting)
+        population_params = dict(self.population_params)
+        population_params["agent_params"] = {
+            "adoption_params": {"method": "bernoulli", "p": 0.0},
+            "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+        }
+        population_params["language_params"] = dict(self.population_params["language_params"])
+        population_params["language_params"]["phonology"] = {"rules": ["Fronting"]}
+        # Ensure counts match our fixed lists and enforce fixed affixes
+        population_params["language_params"]["stems"]["count"] = len(fixed_stems)
+        population_params["language_params"]["affixes"]["count"] = len(fixed_affixes)
+        population_params["language_params"]["affixes"]["explicit_list"] = list(fixed_affixes)
+        population_params["language_params"]["stems"]["explicit_list"] = list(fixed_stems)
+        population_params["cache_params"] = {"enabled": False}
+        population_params["num_agents"] = 1
+
+        # Cascade events per tick (use boundary-preserving deletion to avoid boundary checks)
+        events = {
+            1: [
+                {
+                    "type": "cascade",
+                    "params": {
+                        "cascade_rules": ["VowelDeletion"],
+                        "agent_selection": "all",
+                        "cumulative": True,
+                    },
+                }
+            ],
+            2: [
+                {
+                    "type": "cascade",
+                    "params": {
+                        "cascade_rules": ["Fronting"],
+                        "agent_selection": "all",
+                        "cumulative": True,
+                    },
+                }
+            ],
+            3: [
+                {
+                    "type": "cascade",
+                    "params": {
+                        # Reset to the original rule, acting on UR (non-cumulative)
+                        "cascade_rules": ["Fronting"],
+                        "agent_selection": "all",
+                        "cumulative": False,
+                    },
+                }
+            ],
+        }
+
+        sim = Simulation(
+            iterations=3,
+            scheduler_params={"kind": "sync"},
+            events=events,
+            collector_params={
+                "log_frequency": 1,
+                "data_dir": tempfile.mkdtemp(),
+                "overwrite_output_dir": True,
+                "agent_stats": {"detailed_stats": False},
+                "pop_stats": {"write_timeseries": False},
+                "summary_stats": {"finalise_plots": False},
+            },
+            population_params=population_params,
+        )
+
+        ag = sim.population.agents[0]
+
+        def agent_forms():
+            return list(ag.morphology.all_forms())
+
+        # Tick 0: initial forms are UR passed through Fronting
+        forms_t0 = agent_forms()
+        # Fronting maps a->e, o->œ, u->y before front vowel i across morph boundary
+        expected_t0 = [
+            "pe+i",  # pa+i -> pe+i
+            "pœ+i",  # po+i -> pœ+i
+            "py+i",  # pu+i -> py+i
+        ]
+        self.assertEqual(forms_t0, expected_t0)
+
+        # Tick 1: apply VowelDeletion cumulatively to current surface forms
+        sim.step(1)
+        forms_t1 = agent_forms()
+        # VowelDeletion deletes vowels before the morph boundary; targets the final vowel of the stem
+        expected_t1 = [
+            "p+i",  # pe+i -> p+i
+            "p+i", # pœ+i -> p+i (œ is a vowel and gets deleted)
+            "p+i",  # py+i -> p+i (y is a vowel and gets deleted)
+        ]
+        self.assertEqual(forms_t1, expected_t1)
+
+        # Tick 2: apply Fronting cumulatively again on the new surface forms
+        sim.step(2)
+        forms_t2 = agent_forms()
+        # No further changes for those without back vowels before 'i'
+        expected_t2 = [
+            "p+i",
+            "p+i",
+            "p+i",
+        ]
+        self.assertEqual(forms_t2, expected_t2)
+
+        # Tick 3: reset cascade to original Fronting acting on UR (non-cumulative)
+        sim.step(3)
+        forms_t3 = agent_forms()
+        expected_t3 = [
+            "pe+i",
+            "pœ+i",
+            "py+i",
+        ]
+        self.assertEqual(forms_t3, expected_t3)
 
 
 if __name__ == "__main__":
