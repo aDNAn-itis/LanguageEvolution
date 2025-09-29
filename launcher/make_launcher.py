@@ -205,7 +205,7 @@ def main(unused_argv):
     print("Running command")
     os.system(launcher)
   else:
-    print("Running the above command manually")
+    print("Run the above command manually")
 
 
 if __name__ == "__main__":
