@@ -170,6 +170,7 @@ def main(unused_argv):
   scripts, script_dir = y.construct_yamls_and_scripts()
   length = len(scripts)
   print(f"Created {length} experiments")
+  print(f"Splitting into groups of {MAX_PER_SUBMIT.value}")
   left = 0
   idx = 0
   meta_scripts = []
