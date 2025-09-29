@@ -85,7 +85,7 @@ population:
   num_agents: {{ number_of_agents }}
   utterance_length: 100
   network:
-    type: {{ network_type }}
+    kind: {{ network_type }}
   cache_params:
     dir: "{{ cache_dir }}"
 
