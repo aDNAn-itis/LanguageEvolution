@@ -1,0 +1,260 @@
+import json
+import os
+import sys
+
+from jinja2 import Template
+from typing import Sequence, Tuple
+
+
+DATA_DIR = "outputs"
+STEM_TEMPLATE = "S_CVCVCj"
+AFFIX_TEMPLATE = "S_VC"
+DIALECT_DIFFERENT_STEMS = 20
+NUMBER_OF_DIALECTS = 4
+ITERATIONS = 250
+
+RULES = [
+  ["Fronting", "Fortition"],
+  ["Deaccent", "IambicReversal", "ReduceVowel"],
+  ["LatinVowelAssimilation", "VowelDeletion"],
+]
+
+SEEDS = [42]  #[198, 392, 423]
+NETWORK_TYPE = ["scale_free", "log_normal", "erdos_renyi", "complete"]
+ADOPTION_POLICY = ["bernoulli", "degree", "cumulative"]
+FORM_IS_TARGET = [True, False]
+CASCADE_AGENT_SELECTION = [
+  "random",
+  "component",
+  "all",
+  "degree_high",
+  "degree_low",
+]
+COMPRESSION = [False, True]
+ALLOW_ALL_INITIAL_RULES = True
+NUMBER_OF_STEMS = 500
+NUMBER_OF_AGENTS = 10
+
+YAML_TEMPLATE = Template(
+
+"""
+seed: {{ seed }}
+
+language:
+  stems:
+    count: {{ number_of_stems }}
+    template: {{ stem_template }}
+    other_templates: []
+  affixes:
+    count: 6
+    template: {{ affix_template }}
+    explicit_list: []
+    split_among_agents: false
+  dialect_different_stems: {{ dialect_different_stems }}
+  dialects: {{ number_of_dialects }}
+  phonology:
+    rules: {{ rules }}
+
+agent:
+  adoption_policy:
+    method: {{ adoption_policy }}
+    stem_form_is_target: {{ form_is_target }}
+    affix_form_is_target: {{ form_is_target }}
+
+  lexicon_update:
+    steps:
+      - induction:
+          method: tree
+          params:
+            prob: 0.00003
+            criterion: log_loss
+      - compression:
+          method: drastic
+          params:
+            thresh: 0.6
+    schedule:
+      k: 30
+      repeat: false  # switch once after k
+      stages:
+        - run: ["induction"]
+{% if compression %}
+        - run: ["compression"]
+{% endif %}
+
+population:
+  num_agents: {{ number_of_agents }}
+  utterance_length: 100
+  network:
+    type: {{ network_type }}
+  cache_params:
+    dir: "{{ cache_dir }}"
+
+simulation:
+  iterations: {{ iterations }}
+{% if cascade_events %}
+  events:
+{{ cascade_events }}
+{% endif %}
+
+output:
+  log_frequency: 10
+
+  data_dir: "{{ data_dir }}"
+  overwrite_output_dir: true
+
+  agent_stats:
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
+
+  pop_stats:
+    write_timeseries: true
+    morph_frames: true
+    signature_prevalence: true
+    network_frames: true
+    fixed_scales:
+      "entropy":
+        vmin: 0.0
+        vmax: 2.0
+      "complexity":
+        vmin: 0.0
+        vmax: 2.0
+
+  summary_stats:
+    finalise_plots: true
+    gifs:
+      build_during_run: false
+      build_at_end: true
+""".strip("\n")
+
+)
+
+CASCADE_EVENT = Template(
+
+"""
+    - tick: {{ tick }}
+      type: "cascade"
+      params:
+        cascade_rules: {{ cascade_rules }}
+        agent_selection: {{ agent_selection }}
+        selection_params:
+          fraction: 0.3
+        cumulative: true
+        seed: {{ cascade_seed }}
+""".strip("\n")
+
+)
+
+SCRIPT = Template(
+
+"""
+
+#!/bin/bash
+echo "Experiment: {{ idx }}"
+echo "YAML: {{ yaml_path }}"
+python3 run.py {{ yaml_path }}
+if [[ $? == 0 ]]
+  then
+  echo SUCCESS: Experiment {{ idx}}
+  else
+  echo FAILURE: Experiment {{ idx}}
+fi
+
+""".strip()
+)
+
+
+
+def make_cascade_events(
+    rules: Sequence[Sequence["str"]],
+    agent_selection: str,
+    cascade_seed: int,
+    tick_step: int,
+) -> str:
+  events = []
+  for i, subrules in enumerate(rules):
+    subrules = json.dumps(subrules)
+    event = CASCADE_EVENT.render(
+      tick=(i + 1) * tick_step,
+      cascade_rules=subrules,
+      agent_selection=agent_selection,
+      cascade_seed=cascade_seed,
+    )
+    events.append(event)
+  return "\n".join(events)
+
+
+def _flatten_rules(rules: Sequence[Sequence["str"]]) -> Sequence[str]:
+  new_rules = []
+  for bundle in rules:
+    for rule in bundle:
+      new_rules.append(rule)
+  return new_rules
+
+
+def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
+  tick_step = 20
+  flat_rules = _flatten_rules(RULES)
+  script_dir = f"{DATA_DIR}/scripts"
+  os.makedirs(script_dir, exist_ok=True)
+  idx = 0
+  scripts = []
+  for seed in SEEDS:
+    for network_type in NETWORK_TYPE:
+      for adoption_policy in ADOPTION_POLICY:
+        for form_is_target in FORM_IS_TARGET:
+          for compression in COMPRESSION:
+            # With cascade
+            rules = []
+            cascade_events_list = []
+            for cascade_agent_selection in CASCADE_AGENT_SELECTION:
+              cascade_events = make_cascade_events(
+                rules=RULES,
+                agent_selection=cascade_agent_selection,
+                cascade_seed=seed,
+                tick_step=tick_step,
+              )
+              cascade_events_list.append(
+                (cascade_agent_selection, cascade_events, []),
+              )
+            if ALLOW_ALL_INITIAL_RULES:
+              cascade_events_list.append(("no_cascade", "", flat_rules))
+            for cascade_agent_selection, cascade_events, rules in cascade_events_list:
+              rule_type = "initial" if rules else "cascade"
+              data_dir = f"{DATA_DIR}/seed.{seed}"
+              data_dir = f"{data_dir}/nettype.{network_type}"
+              data_dir = f"{data_dir}/adopt.{adoption_policy}"
+              data_dir = f"{data_dir}/form_is_target.{form_is_target}"
+              data_dir = f"{data_dir}/compression.{compression}"
+              data_dir = f"{data_dir}/rule_type.{rule_type}"
+              data_dir = f"{data_dir}/cas.{cascade_agent_selection}"
+              os.makedirs(data_dir, exist_ok=True)
+              yaml_path = f"{data_dir}/experiment.yml"
+              yaml = YAML_TEMPLATE.render(
+                seed=seed,
+                stem_template=STEM_TEMPLATE,
+                affix_template=AFFIX_TEMPLATE,
+                dialect_different_stems=DIALECT_DIFFERENT_STEMS,
+                number_of_dialects=NUMBER_OF_DIALECTS,
+                number_of_agents=NUMBER_OF_AGENTS,
+                number_of_stems=NUMBER_OF_STEMS,
+                iterations=ITERATIONS,
+                rules=rules,
+                adoption_policy=adoption_policy,
+                form_is_target=str(form_is_target).lower(),
+                compression=compression,
+                cascade_events=cascade_events,
+                data_dir=data_dir,
+                cache_dir=f"{data_dir}/cache",
+              )
+              with open(yaml_path, "w") as s:
+                s.write(f"{yaml}\n")
+              script = SCRIPT.render(yaml_path=yaml_path, idx=idx)
+              exec_script = f"{script_dir}/run_{idx:04d}.sh"
+              with open(exec_script, "w") as s:
+                s.write(f"{script}\n")
+              os.chmod(exec_script, 0o755)
+              scripts.append(f"{exec_script}")
+              idx += 1
+  return scripts, script_dir
