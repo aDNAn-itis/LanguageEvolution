@@ -239,6 +239,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 number_of_dialects=NUMBER_OF_DIALECTS,
                 number_of_agents=NUMBER_OF_AGENTS,
                 number_of_stems=NUMBER_OF_STEMS,
+                network_type=network_type,
                 iterations=ITERATIONS,
                 rules=rules,
                 adoption_policy=adoption_policy,
