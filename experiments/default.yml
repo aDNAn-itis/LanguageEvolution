@@ -64,7 +64,7 @@ population:
   num_agents: 20
   utterance_length: 100
   network:
-    type: scale_free
+    kind: scale_free
   cache_params:
     enabled: true
     include_seed: true
