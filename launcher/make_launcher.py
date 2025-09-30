@@ -133,6 +133,7 @@ SBATCH_HDR = Template(
 #!/bin/bash
 #SBATCH --job-name={{ name }}
 #SBATCH --output={{ sbatch_output_dir }}/%x-%j.out
+#SBATCH --partition=cpu
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task={{ n_cpus }}
 #SBATCH --mem=8G
