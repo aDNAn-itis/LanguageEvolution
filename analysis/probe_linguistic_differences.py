@@ -1,13 +1,21 @@
-"""Investigate linguistic differences for different seeds' different results."""
+"""Investigate linguistic differences for different seeds' different results.
+
+The rule checking in apply_rules assumes that we are using the initial lexicon,
+which should provide the affixes as they were generated from the underlying
+model. We check to make sure there is only one pattern of affixes and warn if
+this is not the case.
+"""
 
 import collections
 import csv
 
 from absl import app
 from absl import flags
+from absl import logging
 from core.utils import build_merged_config
 from core.phonology import phonrules as pr
 from core.phonology import rule_library
+from core.phonology.phonemes import MORPH_BOUNDARY
 
 from typing import Dict, Sequence, Tuple
 
@@ -39,13 +47,16 @@ def load_rules(config: Dict) -> Sequence[pr.RuleSchema]:
 
 def load_lexicon() -> Sequence[str]:
   entries = []
+  affix_sanity = set()
   with open(LEXICON.value) as s:
     reader = csv.reader(s, delimiter="\t")
     for row in reader:
       affixes = row[4]
+      affix_sanity.add(affixes)
       stem = row[5]
-      forms = row[6]
-      entries.append((affixes, stem, forms))
+      entries.append((affixes, stem))
+  if len(affix_sanity) > 1:
+    logging.warning("More than one set of affixes: is this an initial lexicon?")
   return entries
 
 
@@ -56,18 +67,25 @@ def apply_rules(
   total = collections.defaultdict(int)
   change = collections.defaultdict(int)
   examples = {}
-  for _, _, forms in entries:
-    for form in forms.split():
+  bound = MORPH_BOUNDARY
+  for affixes, stem in entries:
+    forms = [f"{stem}{bound}{a}" for a in affixes.split()]
+    for form in forms:
       inp = form
       for rule in rules:
         out = rule.tostring(inp)
         total[rule.name] += 1
-        if inp != out:
+        total["ANY RULE"] += 1
+        if out != inp:
           change[rule.name] += 1
           if SHOW_EXAMPLES.value:
             examples[rule.name] = { "base": form, "input": inp, "output": out }
         inp = out
-  return {n : change[n] / total[n] for n in [r.name for r in rules]}, examples
+      if out != form:
+        change["ANY RULE"] += 1
+  return {
+    n : change[n] / total[n] for n in [r.name for r in rules] + ["ANY RULE"]
+  }, examples
 
 
 def print_stats(
@@ -79,17 +97,22 @@ def print_stats(
   print(f"Seed: {seed}")
   total = 0
   for name in rule_stats:
+    if name == "ANY RULE":
+      continue
     stats = rule_stats[name]
-    total += stats
     if stats == 0:
       continue
     print(f"{name:25s}\t{stats:0.4f}")
-  print(f"{'TOTAL':25s}\t{total:0.4f}")
+  rule = "ANY RULE"
+  total = rule_stats[rule]
+  print(f"{rule:25s}\t{total:0.4f}")
   if examples:
     print("-" * 40)
     print("EXAMPLES:")
     print(f"{'RULE':25s}:\tBASE FORM\tINPUT -> OUTPUT")
-    for name in examples:
+    for name in rule_stats:
+      if name not in examples:
+        continue
       bas = examples[name]["base"]
       inp = examples[name]["input"]
       out = examples[name]["output"]
