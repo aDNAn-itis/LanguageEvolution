@@ -4,6 +4,9 @@ The rule checking in apply_rules assumes that we are using the initial lexicon,
 which should provide the affixes as they were generated from the underlying
 model. We check to make sure there is only one pattern of affixes and warn if
 this is not the case.
+
+Note the above assumptions will only be valid if the 0th lexicon involves no
+phonological rules, assuming these are all introduced in a cascade later.
 """
 
 import collections
@@ -75,12 +78,12 @@ def apply_rules(
       for rule in rules:
         out = rule.tostring(inp)
         total[rule.name] += 1
-        total["ANY RULE"] += 1
         if out != inp:
           change[rule.name] += 1
           if SHOW_EXAMPLES.value:
             examples[rule.name] = { "base": form, "input": inp, "output": out }
         inp = out
+      total["ANY RULE"] += 1
       if out != form:
         change["ANY RULE"] += 1
   return {
