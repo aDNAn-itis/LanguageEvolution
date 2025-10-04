@@ -35,12 +35,11 @@ def make_lexicon_params(num_agents: int, language_params: dict):
     base_alist = language_params["affixes"].get("explicit_list", None)
     affix_list = base_alist * num_agents if base_alist else None
 
-    if language_params["phonology"]["rules"]:
-        rule_list = [
-            RULES[rule_name] for rule_name in language_params["phonology"]["rules"]
-        ]
-        rule_bundles = [rule_list]
-    else:
+    # Honor explicit empty list [] in YAML: build an empty cascade, do not fallback
+    # to preset bundles. Only when the key is missing or None do we use presets.
+    rules_cfg = language_params["phonology"].get("rules", None)
+    if rules_cfg is None:
+        # No explicit rule config provided: use preset bundles for diversity
         rule_bundles = [
             rl.CONSERVATIVE_1,
             rl.CONSERVATIVE_2,
@@ -48,6 +47,10 @@ def make_lexicon_params(num_agents: int, language_params: dict):
             rl.RADICAL_2,
             rl.FRONTING_APOCOPE_FORTITION,
         ]
+    else:
+        # Explicit list provided (possibly empty). Build a single bundle from it.
+        rule_list = [RULES[name] for name in rules_cfg]
+        rule_bundles = [rule_list]
 
     return stems, affixes, rule_bundles, stem_list, affix_list
 
@@ -69,8 +72,15 @@ def maybe_split_affixes(
 def make_cascades(
     bundles: Sequence[Sequence[phonrules.Rule]], num_dialects: int
 ) -> List[phonrules.Cascade]:
+    """Construct per-dialect cascades.
+
+    - If bundles is empty, construct `num_dialects` empty cascades (no rules).
+    - If bundles has k bundles, repeat the last to cover all dialects.
+    - Each bundle may itself be empty to represent no initial rules.
+    """
     if not bundles:
-        raise ValueError("`rule_bundles` cannot be empty.")
+        return [phonrules.Cascade(*[]) for _ in range(max(1, num_dialects))]
+    # Ensure enough bundles for all dialects
     while len(bundles) < num_dialects:
         bundles = list(bundles) + [bundles[-1]]
     return [phonrules.Cascade(*b) for b in bundles[:num_dialects]]
