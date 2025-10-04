@@ -3,7 +3,7 @@
 The rule checking in apply_rules assumes that we are using the initial lexicon,
 which should provide the affixes as they were generated from the underlying
 model. We check to make sure there is only one pattern of affixes and warn if
-this is not the case.
+this is not the case, and similarly for stems.
 
 Note the above assumptions will only be valid if the 0th lexicon involves no
 phonological rules, assuming these are all introduced in a cascade later.
@@ -54,9 +54,18 @@ def load_lexicon() -> Sequence[str]:
   with open(LEXICON.value) as s:
     reader = csv.reader(s, delimiter="\t")
     for row in reader:
+      stem_sanity = set()
       affixes = row[4]
       affix_sanity.add(affixes)
       stem = row[5]
+      forms = row[6]
+      for form in forms.split():
+        base = form.split("+")[0]
+        stem_sanity.add(base)
+      if len(stem_sanity) > 1:
+        logging.warning(
+          f"More than one stem for `{base}`: is this an initial lexicon?"
+        )
       entries.append((affixes, stem))
   if len(affix_sanity) > 1:
     logging.warning("More than one set of affixes: is this an initial lexicon?")
