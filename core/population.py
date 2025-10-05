@@ -362,7 +362,9 @@ class Population:
         selection_params : dict, optional
             Parameters for agent selection (e.g., fraction, component_id, etc.)
         cumulative : bool, default True
-            Whether to add rules to existing cascade (True) or replace it (False)
+            Whether to apply the new cascade on current surface forms (True)
+            or rebuild from UR forms (False). Note: this replaces the existing
+            cascade; it does not merge rule sets.
         seed : int, optional
             Random seed for reproducible agent selection
         """
@@ -401,15 +403,7 @@ class Population:
         # Apply cascade to selected agents
         for agent_idx in selected_agents:
             agent = self.agents[agent_idx]
-            if cumulative:
-                # Add new rules to existing cascade
-                if hasattr(agent.morphology, "cascade") and agent.morphology.cascade:
-                    agent.morphology.set_cascade(new_cascade, cumulative=True)
-                else:
-                    agent.morphology.set_cascade(new_cascade, cumulative=False)
-            else:
-                # Replace existing cascade
-                agent.morphology.set_cascade(new_cascade, cumulative=False)
+            agent.morphology.set_cascade(new_cascade, cumulative=bool(cumulative))
 
         print(f"\tApplied cascade to {len(selected_agents)} agents")
 
