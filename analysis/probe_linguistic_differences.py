@@ -11,6 +11,7 @@ phonological rules, assuming these are all introduced in a cascade later.
 
 import collections
 import csv
+import glob
 
 from absl import app
 from absl import flags
@@ -23,7 +24,16 @@ from core.phonology.phonemes import MORPH_BOUNDARY
 from typing import Dict, Sequence, Tuple
 
 YAML = flags.DEFINE_string("yaml", None, "Path to experiment's YAML specs")
-LEXICON = flags.DEFINE_string("lexicon", None, "Path to lexicon")
+INITIAL_LEXICON = flags.DEFINE_string(
+  "initial_lexicon",
+  None,
+  "Path to initiallexicon",
+)
+FINAL_LEXICONS = flags.DEFINE_string(
+  "final_lexicons",
+  None,
+  "Glob of final lexicons",
+)
 SHOW_EXAMPLES = flags.DEFINE_bool(
   "show_examples",
   False,
@@ -51,7 +61,7 @@ def load_rules(config: Dict) -> Sequence[pr.RuleSchema]:
 def load_lexicon() -> Sequence[str]:
   entries = []
   affix_sanity = set()
-  with open(LEXICON.value) as s:
+  with open(INITIAL_LEXICON.value) as s:
     reader = csv.reader(s, delimiter="\t")
     for row in reader:
       stem_sanity = set()
@@ -100,13 +110,41 @@ def apply_rules(
   }, examples
 
 
+def stem_and_paradigm_stats() -> Dict[str, float]:
+  lexicons = glob.glob(FINAL_LEXICONS.value)
+  mean_stem_alt_counts = 0
+  mean_paradigm_counts = 0
+  num_lexicons = 0
+  for lexicon in lexicons:
+    with open(lexicon) as s:
+      stem_alt_counts = collections.defaultdict(int)
+      paradigm_counts = collections.defaultdict(int)
+      for line in s:
+        line = line.split("\t")
+        stem_alt_counts[line[2]] += 1
+        paradigm_counts[line[3]] += 1
+    mean_stem_alt_counts += len(stem_alt_counts)
+    mean_paradigm_counts += len(paradigm_counts)
+    num_lexicons += 1
+  mean_stem_alt_counts /= num_lexicons
+  mean_paradigm_counts /= num_lexicons
+  stats = {
+      "mean_stem_alt_counts": mean_stem_alt_counts,
+      "mean_paradigm_counts": mean_paradigm_counts,
+    }
+  return stats
+
+
 def print_stats(
     seed: int,
     rule_stats: Dict[str, float],
     examples: Dict[str, str],
+    final_lexicon_stats: Dict[str, float],
 ) -> None:
   print("*" * 40)
   print(f"Seed: {seed}")
+  print(f"Mean # stem alt: {final_lexicon_stats['mean_stem_alt_counts']}")
+  print(f"Mean # paradigm: {final_lexicon_stats['mean_paradigm_counts']}")
   total = 0
   for name in rule_stats:
     if name == "ANY RULE":
@@ -137,10 +175,12 @@ def main(unused_argv):
   rules = load_rules(config)
   entries = load_lexicon()
   rule_stats, examples = apply_rules(rules, entries)
-  print_stats(seed, rule_stats, examples)
+  final_lexicon_stats = stem_and_paradigm_stats()
+  print_stats(seed, rule_stats, examples, final_lexicon_stats)
 
 
 if __name__ == "__main__":
   flags.mark_flag_as_required("yaml")
-  flags.mark_flag_as_required("lexicon")
+  flags.mark_flag_as_required("initial_lexicon")
+  flags.mark_flag_as_required("final_lexicons")
   app.run(main)
