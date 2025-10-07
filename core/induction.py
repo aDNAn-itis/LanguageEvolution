@@ -52,7 +52,7 @@ class TreeFill(InductionPolicy):
             self.X = []
             self.Y = []
             self.use_num_slots = use_num_slots
-            self.criterio = criterion
+            self.criterion = criterion
             self.random_state = random_state
             for i in range(self.length):
                 X = []
