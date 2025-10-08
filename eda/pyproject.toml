@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "empirical-stem-alt"
+version = "0.1.0"
+description = "Stem alternation signature pipeline for Italian"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+  {name = "TODO"}
+]
+dependencies = [
+  "pandas",
+  "numpy",
+  "regex",
+  "matplotlib",
+  "pytest",
+]
+
+[project.optional-dependencies]
+phonology = [
+  "phonemizer"
+]
+
+[project.scripts]
+compute-signatures = "src.signatures:main"
+run-stats = "src.stats:main"
+plot-signatures = "src.plots:main"
+run-pipeline = "src.pipeline_runner:main"
+inspect-verb = "src.inspect:main"
+
+[tool.setuptools]
+packages = ["src"]
