@@ -8,6 +8,8 @@ from absl import logging
 from absl.testing import absltest
 from core.lexicon import templates as t
 from numpy import random
+from typing import Sequence, Tuple
+
 
 PLOT = flags.DEFINE_bool("plot", False, "Plot the trees")
 
@@ -47,8 +49,7 @@ class ClassifyEnvironmentsTester(absltest.TestCase):
     self.assertEqual(ec.predict("kenp\"o"), "ka")
     self.assertEqual(ec.predict("d\"og'ok"), "i")
 
-  def test_random_generation(self) -> None:
-    random.seed(10)
+  def _build_larger_set(self) -> Tuple[Sequence[str]]:
     ntraining = 1000
     ntest = 100
     forms = gen_forms()
@@ -77,7 +78,28 @@ class ClassifyEnvironmentsTester(absltest.TestCase):
     test_stems = (
       test_stems_v_final[:int(ntest / 2)] + test_stems_c_final[:int(ntest / 2)]
     )
+    return train_stems, affixes, train_forms, test_stems
+
+  def test_random_generation(self) -> None:
+    random.seed(10)
+    train_stems, affixes, train_forms, test_stems = self._build_larger_set()
     ec = ce.EnvironmentClassifier(train_stems, affixes)
+    if PLOT.value:
+      ec.plot()
+    results = [f"{e}+{ec.predict(e)}" for e in test_stems]
+    self.assertIn("w'œðja+i", train_forms)
+    self.assertIn("m'uxhag+ka", train_forms)
+    for form in results:
+      e, a = form.split("+")
+      if fc.classify_form(e)["VOWEL_FINAL"]:
+        self.assertEqual(a, "ka")
+      else:
+        self.assertEqual(a, "i")
+
+  def test_random_generation_shallower(self) -> None:
+    random.seed(10)
+    train_stems, affixes, train_forms, test_stems = self._build_larger_set()
+    ec = ce.EnvironmentClassifier(train_stems, affixes, max_depth=1)
     if PLOT.value:
       ec.plot()
     results = [f"{e}+{ec.predict(e)}" for e in test_stems]
