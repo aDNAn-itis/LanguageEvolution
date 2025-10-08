@@ -12,6 +12,7 @@ class EnvironmentClassifier:
       targets: Sequence[str],
       criterion: str = "log_loss",
       max_depth: Optional[int] = None,
+      sample_weights: Optional[Sequence[float]] = None,
   ):
     assert len(environments) == len(targets)
     self.environments = environments
@@ -29,10 +30,11 @@ class EnvironmentClassifier:
       criterion=self.criterion,
       max_depth=max_depth,
     )
+    self.sample_weights = sample_weights
     self._train()
 
   def _train(self):
-    self.tree.fit(self.X, self.Y)
+    self.tree.fit(self.X, self.Y, sample_weight=self.sample_weights)
 
   def plot(self, show=True) -> None:
     plot_tree(
