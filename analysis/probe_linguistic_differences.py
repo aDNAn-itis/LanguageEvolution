@@ -90,6 +90,7 @@ def apply_rules(
   change = collections.defaultdict(int)
   examples = {}
   bound = MORPH_BOUNDARY
+  affixes = []
   for affixes, stem in entries:
     forms = [f"{stem}{bound}{a}" for a in affixes.split()]
     for form in forms:
@@ -105,6 +106,8 @@ def apply_rules(
       total["ANY RULE"] += 1
       if out != form:
         change["ANY RULE"] += 1
+  if SHOW_EXAMPLES.value:
+    examples["affixes"] = affixes
   return {
     n : change[n] / total[n] for n in [r.name for r in rules] + ["ANY RULE"]
   }, examples
@@ -150,8 +153,6 @@ def print_stats(
     if name == "ANY RULE":
       continue
     stats = rule_stats[name]
-    if stats == 0:
-      continue
     print(f"{name:25s}\t{stats:0.4f}")
   rule = "ANY RULE"
   total = rule_stats[rule]
@@ -159,6 +160,7 @@ def print_stats(
   if examples:
     print("-" * 40)
     print("EXAMPLES:")
+    print(f"Affixes:\t{examples['affixes']}")
     print(f"{'RULE':25s}:\tBASE FORM\tINPUT -> OUTPUT")
     for name in rule_stats:
       if name not in examples:
