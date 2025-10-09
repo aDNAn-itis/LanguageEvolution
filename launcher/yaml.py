@@ -34,6 +34,7 @@ CASCADE_AGENT_SELECTION = [
 COMPRESSION = [False, True]
 ALLOW_ALL_INITIAL_RULES = True
 NUMBER_OF_STEMS = 500
+NUMBER_OF_AFFIXES = 6
 NUMBER_OF_AGENTS = 10
 
 YAML_TEMPLATE = Template(
@@ -47,7 +48,7 @@ language:
     template: {{ stem_template }}
     other_templates: []
   affixes:
-    count: 6
+    count: {{ number_of_affixes }}
     template: {{ affix_template }}
     explicit_list: []
     split_among_agents: false
@@ -242,6 +243,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 number_of_dialects=NUMBER_OF_DIALECTS,
                 number_of_agents=NUMBER_OF_AGENTS,
                 number_of_stems=NUMBER_OF_STEMS,
+                number_of_affixes=NUMBER_OF_AFFIXES,
                 network_type=network_type,
                 iterations=ITERATIONS,
                 rules=rules,

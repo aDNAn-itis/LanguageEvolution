@@ -73,6 +73,11 @@ NUMBER_OF_STEMS = flags.DEFINE_integer(
   500,
   "Number of stems",
 )
+NUMBER_OF_AFFIXES = flags.DEFINE_integer(
+  "number_of_affixes",
+  6,
+  "Number of affixes",
+)
 ITERATIONS = flags.DEFINE_integer(
   "iterations",
   250,
@@ -158,6 +163,7 @@ def set_vars():
   y.NUMBER_OF_DIALECTS = NUMBER_OF_DIALECTS.value
   y.NUMBER_OF_AGENTS = NUMBER_OF_AGENTS.value
   y.NUMBER_OF_STEMS = NUMBER_OF_STEMS.value
+  y.NUMBER_OF_AFFIXES = NUMBER_OF_AFFIXES.value
   y.ITERATIONS = ITERATIONS.value
   y.SEEDS = [int(s) for s in SEEDS.value]
   y.NETWORK_TYPE = NETWORK_TYPE.value
