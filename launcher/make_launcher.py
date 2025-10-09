@@ -53,6 +53,11 @@ DIALECT_DIFFERENT_STEMS = flags.DEFINE_integer(
   20,
   "Number of stems that may be different in a dialect",
 )
+DIALECT_DIFFERENT_AFFIXES = flags.DEFINE_integer(
+  "dialect_different_affixes",
+  0,
+  "Number of affixes that may be different in a dialect",
+)
 NUMBER_OF_DIALECTS = flags.DEFINE_integer(
   "number_of_dialects",
   4,
@@ -149,6 +154,7 @@ def set_vars():
   y.STEM_TEMPLATE = STEM_TEMPLATE.value
   y.AFFIX_TEMPLATE = AFFIX_TEMPLATE.value
   y.DIALECT_DIFFERENT_STEMS = DIALECT_DIFFERENT_STEMS.value
+  y.DIALECT_DIFFERENT_AFFIXES = DIALECT_DIFFERENT_AFFIXES.value
   y.NUMBER_OF_DIALECTS = NUMBER_OF_DIALECTS.value
   y.NUMBER_OF_AGENTS = NUMBER_OF_AGENTS.value
   y.NUMBER_OF_STEMS = NUMBER_OF_STEMS.value

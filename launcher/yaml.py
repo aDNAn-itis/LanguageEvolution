@@ -10,6 +10,7 @@ DATA_DIR = "outputs"
 STEM_TEMPLATE = "S_CVCVCj"
 AFFIX_TEMPLATE = "S_VC"
 DIALECT_DIFFERENT_STEMS = 20
+DIALECT_DIFFERENT_AFFIXES = 0
 NUMBER_OF_DIALECTS = 4
 ITERATIONS = 250
 
@@ -51,6 +52,7 @@ language:
     explicit_list: []
     split_among_agents: false
   dialect_different_stems: {{ dialect_different_stems }}
+  dialect_different_affixes: {{ dialect_different_affixes }}
   dialects: {{ number_of_dialects }}
   phonology:
     rules: {{ rules }}
@@ -236,6 +238,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 stem_template=STEM_TEMPLATE,
                 affix_template=AFFIX_TEMPLATE,
                 dialect_different_stems=DIALECT_DIFFERENT_STEMS,
+                dialect_different_affixes=DIALECT_DIFFERENT_AFFIXES,
                 number_of_dialects=NUMBER_OF_DIALECTS,
                 number_of_agents=NUMBER_OF_AGENTS,
                 number_of_stems=NUMBER_OF_STEMS,
