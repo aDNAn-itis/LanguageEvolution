@@ -21,4 +21,17 @@ echo "Downloading LeFFI forms …"
 curl -L "https://raw.githubusercontent.com/matteo-pellegrini/LeFFI/refs/heads/main/LeFFI_forms.csv" \
   -o "$LEFFI_DIR/LeFFI_forms.csv"
 
-echo "Done. Remember to add the remaining LeFFI CSVs (cells, lexemes, sounds) if you need the full dataset."
+echo "Downloading LeFFI cells …"
+curl -L "https://raw.githubusercontent.com/matteo-pellegrini/LeFFI/refs/heads/main/LeFFI_cells.csv" \
+  -o "$LEFFI_DIR/LeFFI_cells.csv"
+
+echo "Downloading LeFFI lexemes …"
+curl -L "https://raw.githubusercontent.com/matteo-pellegrini/LeFFI/refs/heads/main/LeFFI_lexemes.csv" \
+  -o "$LEFFI_DIR/LeFFI_lexemes.csv" 
+
+echo "Downloading LeFFI sounds …"
+curl -L "https://raw.githubusercontent.com/matteo-pellegrini/LeFFI/refs/heads/main/LeFFI_sounds.csv" \
+  -o "$LEFFI_DIR/LeFFI_sounds.csv" 
+
+
+echo "Done."

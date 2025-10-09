@@ -30,8 +30,8 @@ Quick start: run `./fetch_data.sh` to download the minimal files (UniMorph Itali
 run-pipeline \
   --datasets leffi \
   --slotset present6_ind \
-  --leffi-root ./data/LeFFI \
-  --results-root ./results
+  --leffi-root eda/data/LeFFI \
+  --results-root eda/results
 ```
 
 ### LeFFI (IPA, stress stripped)
@@ -39,9 +39,9 @@ run-pipeline \
 run-pipeline \
   --datasets leffi \
   --slotset present6_ind \
-  --leffi-root ./data/LeFFI \
+  --leffi-root eda/data/LeFFI \
   --leffi-strip-stress \
-  --results-root ./results
+  --results-root eda/results
 ```
 
 ### UniMorph + WikiPron (IPA coverage only)
@@ -49,57 +49,19 @@ run-pipeline \
 run-pipeline \
   --datasets unimorph \
   --slotset present6_ind \
-  --unimorph-path ./data/unimorph/ita.txt \
-  --wikipron-path ./data/wikipron/ita_latn_broad.tsv \
-  --results-root ./results
+  --unimorph-path eda/data/unimorph/ita.txt \
+  --wikipron-path eda/data/wikipron/ita_latn_broad.tsv \
+  --results-root eda/results
 ```
 
 ### UniMorph Orthography-only (no WikiPron)
 ```bash
 run-pipeline \
   --datasets unimorph \
-  --unimorph-path ./data/unimorph/ita.txt \
+  --unimorph-path eda/data/unimorph/ita.txt \
   --unimorph-orth-only \
-  --results-root ./results
+  --results-root eda/results
 ```
-
-### Manual workflow
-1. **Build paradigms**
-   ```bash
-   python -m src.pipeline_runner \
-     --datasets leffi \
-     --moods IND SBJV --tenses PRS --persons 1 2 3 --numbers SG PL \
-     --leffi-root ./data/LeFFI \
-     --results-root ./results
-   ```
-   Swap `leffi` for `unimorph` and add `--unimorph-orth-only` if required.
-2. **Compute signatures**
-   ```bash
-   compute-signatures \
-     --in ./data/leffi_paradigms.csv \
-     --slotset present12 \
-     --strip-stress \
-     --out ./results/tables/signatures_rulebased_nostress.csv
-   ```
-   Drop `--strip-stress` (or use `--orthographic`) to change representation.
-3. **Summarise statistics**
-   ```bash
-   run-stats \
-     --sigs ./results/tables/signatures_rulebased_nostress.csv \
-     --out ./results/tables/summary_rulebased_nostress.json \
-     --distribution-out ./results/tables/signature_distribution_rulebased_nostress.csv
-   ```
-4. **Generate plots**
-   ```bash
-   plot-signatures \
-     --sigs ./results/tables/signatures_rulebased_nostress.csv \
-     --outdir ./results/figs/leffi/rulebased_nostress \
-     --format png \
-     --signature-label-style boxes
-   ```
-  - If you prefer to control plots via `run-pipeline`, the equivalent flag is `--plot-labels-as-boxes`.
-
-_Stress-stripped LeFFI outputs are written under `rulebased_nostress/`; rows include `stress_stripped=true` for downstream filtering._
 
 ### Orthography-only UniMorph run
 
@@ -108,15 +70,15 @@ Skip WikiPron for broad coverage or sanity checks; orthography-only results are 
 ```bash
 run-pipeline \
   --datasets unimorph \
-  --unimorph-path ./data/unimorph/ita.txt \
+  --unimorph-path eda/data/unimorph/ita.txt \
   --unimorph-orth-only \
-  --results-root ./results
+  --results-root eda/results
 
 plot-signatures \
-  --sigs ./results/tables/unimorph/signatures_rulebased_orth.csv \
+  --sigs eda/results/tables/unimorph/signatures_rulebased_orth.csv \
   --stems-column stems_orth \
   --representation orth \
-  --outdir ./results/figs/unimorph/rulebased_orth/present6_ind
+  --outdir eda/results/figs/unimorph/rulebased_orth/present6_ind
 ```
 
 ## Feature Bundles (slotsets)
@@ -136,12 +98,12 @@ python -m pytest
 ## Inspect a Lemma
 
 ```bash
-python -m src.inspect --lemma morire --dataset unimorph \
-  --unimorph-path ./data/unimorph/ita.txt \
+python -m eda.src.inspect --lemma morire --dataset unimorph \
+  --unimorph-path eda/data/unimorph/ita.txt \
   --slotset present12 --orthographic
 
-python -m src.inspect --lemma partire --dataset leffi \
-  --leffi-root ./data/LeFFI --slotset present12 --strip-stress
+python -m eda.src.inspect --lemma partire --dataset leffi \
+  --leffi-root eda/data/LeFFI --slotset present12 --strip-stress
 ```
 
 ## Notes
