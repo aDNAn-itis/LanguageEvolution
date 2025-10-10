@@ -45,6 +45,9 @@ OUTFILE = flags.DEFINE_string(
 )
 
 
+_CACHE = {}
+
+
 def gen_stem_forms() -> Sequence[str]:
   forms = templ.template_to_list(TEMPLATE.value)
   random.shuffle(forms)
@@ -72,13 +75,17 @@ def test_rules(
       if f == o:
         continue
       diffs += 1
-    prop = diffs / NUM_BASE_FORMS.value
+    prop = diffs / (NUM_BASE_FORMS.value * NUM_AFFIXES.value)
     stat = f"{rule_seq}:\t{prop}"
     if stream:
       stream.write(f"{stat}\n")
     else:
       print(stat)
 
+  def run_rule(form, rule):
+    if (form, rule) not in _CACHE:
+      _CACHE[form, rule] = phonrules.RULES[rule].tostring(form)
+    return _CACHE[form, rule]
 
   if not rules:
     print_result(forms, original_forms, rules, used_rules, stream)
@@ -87,7 +94,7 @@ def test_rules(
     diffs = 0
     outputs = []
     for form in forms:
-      output = phonrules.RULES[rule].tostring(form)
+      output = run_rule(form, rule)
       outputs.append(output)
       if output == form:
         continue
