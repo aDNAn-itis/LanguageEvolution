@@ -7,6 +7,7 @@ import core.phonology.rule_library
 
 from absl import app
 from absl import flags
+from core.phonology.phonemes import MORPH_BOUNDARY
 from numpy import random
 from typing import Sequence, TextIO
 
@@ -15,6 +16,11 @@ NUM_BASE_FORMS = flags.DEFINE_integer(
   "num_base_forms",
   1000,
   "Number of base forms to generate",
+)
+NUM_AFFIXES = flags.DEFINE_integer(
+  "num_affixes",
+  6,
+  "Number of affixes to generate",
 )
 SEED = flags.DEFINE_integer(
   "seed",
@@ -26,6 +32,11 @@ TEMPLATE = flags.DEFINE_string(
   "S_CVCCVCj",
   "Template from core.lexicon.templates to use",
 )
+AFFIX_TEMPLATE = flags.DEFINE_string(
+  "affix_template",
+  "S_VC",
+  "Affix template from core.lexicon.templates to use",
+)
 OUTFILE = flags.DEFINE_string(
   "outfile",
   None,
@@ -33,10 +44,16 @@ OUTFILE = flags.DEFINE_string(
 )
 
 
-def genforms() -> Sequence[str]:
+def gen_stem_forms() -> Sequence[str]:
   forms = templ.template_to_list(TEMPLATE.value)
   random.shuffle(forms)
   return forms[:NUM_BASE_FORMS.value]
+
+
+def gen_affix_forms() -> Sequence[str]:
+  forms = templ.template_to_list(AFFIX_TEMPLATE.value)
+  random.shuffle(forms)
+  return forms[:NUM_AFFIXES.value]
 
 
 def test_rules(
@@ -90,7 +107,13 @@ def test_rules(
 
 
 def main(unused_argv):
-  forms = genforms()
+  random.seed(SEED.value)
+  stem_forms = gen_stem_forms()
+  affixes = gen_affix_forms()
+  forms = []
+  for f in stem_forms:
+    for a in affixes:
+      forms.append(f"{f}{MORPH_BOUNDARY}{a}")
   all_rules = [r for r in phonrules.RULES if r != "DelMorph"]
   if OUTFILE.value:
     with open(OUTFILE.value, "w") as s:
