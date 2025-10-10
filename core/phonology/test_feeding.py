@@ -7,6 +7,7 @@ import core.phonology.rule_library
 
 from absl import app
 from absl import flags
+from absl import logging
 from core.phonology.phonemes import MORPH_BOUNDARY
 from numpy import random
 from typing import Sequence, TextIO
@@ -114,6 +115,9 @@ def main(unused_argv):
   for f in stem_forms:
     for a in affixes:
       forms.append(f"{f}{MORPH_BOUNDARY}{a}")
+  msg = forms[:NUM_AFFIXES.value * 2]
+  msg = ", ".join(msg)
+  logging.info(msg)
   all_rules = [r for r in phonrules.RULES if r != "DelMorph"]
   if OUTFILE.value:
     with open(OUTFILE.value, "w") as s:
