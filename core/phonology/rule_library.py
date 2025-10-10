@@ -191,6 +191,15 @@ INTERVOCALIC_VOICING = Rule(
     direction="rtl",
 )
 
+FINAL_DEVOICING = Rule(
+    _DEVOICING,
+    "",
+    py.closure(_MORPH) + "[EOS]",
+    _SIGMA_STAR,
+    "FinalDevoicing",
+    direction="rtl",
+)
+
 NASAL_ASSIMILATION = Rule(
     _NASAL_ASSIMILATION,
     "",

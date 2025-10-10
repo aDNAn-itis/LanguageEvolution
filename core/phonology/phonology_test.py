@@ -160,6 +160,12 @@ class PhonologyTester(absltest.TestCase):
         self.assertEqual(cascade.tostring("soθ+o"), "soð+o")
         self.assertEqual(cascade.tostring("so+θo"), "so+ðo")
         self.assertEqual(cascade.tostring("so+θ'o"), "so+ð'o")
+        cascade = phonrules.Cascade(
+            lib.FINAL_DEVOICING,
+        )
+        self.assertEqual(cascade.tostring("soð"), "soθ")
+        self.assertEqual(cascade.tostring("gad"), "gat")
+        self.assertEqual(cascade.tostring("dog"), "dok")
 
     def test_rule_bundles(self) -> None:
         """Tester for predefined rule bundles."""
