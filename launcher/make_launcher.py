@@ -120,6 +120,11 @@ COMPRESSION = flags.DEFINE_list(
   ["true", "false"],
   "Whether just to use tree-based selection or `drastic` compression too",
 )
+COMPRESSION_START = flags.DEFINE_integer(
+  "compression_start",
+  30,
+  "At what step to turn on compression, if it is used.",
+)
 ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
   "allow_all_initial_rules",
   True,
@@ -175,6 +180,7 @@ def set_vars():
   y.COMPRESSION = [
     True if s.lower() == "true" else False for s in COMPRESSION.value
   ]
+  y.COMPRESSION_START = COMPRESSION_START.value
   y.ALLOW_ALL_INITIAL_RULES = ALLOW_ALL_INITIAL_RULES.value
 
 

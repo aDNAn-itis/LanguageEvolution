@@ -32,6 +32,7 @@ CASCADE_AGENT_SELECTION = [
   "degree_low",
 ]
 COMPRESSION = [False, True]
+COMPRESSION_START = 30
 ALLOW_ALL_INITIAL_RULES = True
 NUMBER_OF_STEMS = 500
 NUMBER_OF_AFFIXES = 6
@@ -76,7 +77,7 @@ agent:
           params:
             thresh: 0.6
     schedule:
-      k: 30
+      k: {{ compression_start }}
       repeat: false  # switch once after k
       stages:
         - run: ["induction"]
@@ -250,6 +251,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 adoption_policy=adoption_policy,
                 form_is_target=str(form_is_target).lower(),
                 compression=compression,
+                compression_start=COMPRESSION_START,
                 cascade_events=cascade_events,
                 data_dir=data_dir,
                 cache_dir=f"{data_dir}/cache",
