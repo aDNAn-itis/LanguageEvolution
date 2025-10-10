@@ -1,0 +1,103 @@
+"""Generates statistics on feeding possibilities for rule pairs.
+"""
+
+import core.lexicon.templates as templ
+import core.phonology.phonrules as phonrules
+import core.phonology.rule_library
+
+from absl import app
+from absl import flags
+from numpy import random
+from typing import Sequence, TextIO
+
+
+NUM_BASE_FORMS = flags.DEFINE_integer(
+  "num_base_forms",
+  1000,
+  "Number of base forms to generate",
+)
+SEED = flags.DEFINE_integer(
+  "seed",
+  42,
+  "Random seed",
+)
+TEMPLATE = flags.DEFINE_string(
+  "template",
+  "S_CVCCVCj",
+  "Template from core.lexicon.templates to use",
+)
+OUTFILE = flags.DEFINE_string(
+  "outfile",
+  None,
+  "Output file",
+)
+
+
+def genforms() -> Sequence[str]:
+  forms = templ.template_to_list(TEMPLATE.value)
+  random.shuffle(forms)
+  return forms[:NUM_BASE_FORMS.value]
+
+
+def test_rules(
+    forms: Sequence[str],
+    original_forms: Sequence[str],
+    rules: Sequence[str],
+    used_rules: Sequence[str] = [],
+    stream: TextIO=None,
+) -> None:
+
+  def print_result(forms, original_forms, rules, used_rules, stream):
+    rule_seq = ",".join(used_rules)
+    diffs = 0
+    for f, o in zip(forms, original_forms):
+      if f == o:
+        continue
+      diffs += 1
+    prop = diffs / NUM_BASE_FORMS.value
+    stat = f"{rule_seq}:\t{prop}"
+    if stream:
+      stream.write(f"{stat}\n")
+    else:
+      print(stat)
+
+
+  if not rules:
+    print_result(forms, original_forms, rules, used_rules, stream)
+    return
+  for rule in rules:
+    diffs = 0
+    outputs = []
+    for form in forms:
+      output = phonrules.RULES[rule].tostring(form)
+      outputs.append(output)
+      if output == form:
+        continue
+      diffs += 1
+    if diffs == 0:
+      if used_rules:
+        print_result(forms, original_forms, rules, used_rules, stream)
+      continue
+    idx = rules.index(rule)
+    new_rules = rules[:idx] + rules[idx + 1:]
+    test_rules(
+      forms=outputs,
+      original_forms=forms,
+      rules=new_rules,
+      used_rules=used_rules + [rule],
+      stream=stream,
+    )
+
+
+def main(unused_argv):
+  forms = genforms()
+  all_rules = [r for r in phonrules.RULES if r != "DelMorph"]
+  if OUTFILE.value:
+    with open(OUTFILE.value, "w") as s:
+      test_rules(forms=forms, original_forms=forms, rules=all_rules, stream=s)
+  else:
+    test_rules(forms=forms, original_forms=forms, rules=all_rules)
+
+
+if __name__ == "__main__":
+  app.run(main)
