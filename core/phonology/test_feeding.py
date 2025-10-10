@@ -131,6 +131,8 @@ def main(unused_argv):
   msg = ", ".join(msg)
   logging.info(msg)
   all_rules = [r for r in phonrules.RULES if r != "DelMorph"]
+  msg = f"Choosing cascades of {DEPTH.value} of {len(all_rules)} rules."
+  logging.info(msg)
   s = sys.stdout
   if OUTFILE.value:
     s = open(OUTFILE.value, "w")
