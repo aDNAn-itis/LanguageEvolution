@@ -4,6 +4,7 @@
 import core.lexicon.templates as templ
 import core.phonology.phonrules as phonrules
 import core.phonology.rule_library
+import sys
 
 from absl import app
 from absl import flags
@@ -22,6 +23,11 @@ NUM_AFFIXES = flags.DEFINE_integer(
   "num_affixes",
   6,
   "Number of affixes to generate",
+)
+DEPTH = flags.DEFINE_integer(
+  "depth",
+  6,
+  "How many rules to allow in a cascade",
 )
 SEED = flags.DEFINE_integer(
   "seed",
@@ -66,6 +72,7 @@ def test_rules(
     rules: Sequence[str],
     used_rules: Sequence[str] = [],
     stream: TextIO=None,
+    depth: int=0,
 ) -> None:
 
   def print_result(forms, original_forms, rules, used_rules, stream):
@@ -77,17 +84,14 @@ def test_rules(
       diffs += 1
     prop = diffs / (NUM_BASE_FORMS.value * NUM_AFFIXES.value)
     stat = f"{rule_seq}:\t{prop}"
-    if stream:
-      stream.write(f"{stat}\n")
-    else:
-      print(stat)
+    stream.write(f"{stat}\n")
 
   def run_rule(form, rule):
     if (form, rule) not in _CACHE:
       _CACHE[form, rule] = phonrules.RULES[rule].tostring(form)
     return _CACHE[form, rule]
 
-  if not rules:
+  if depth == 0 or not rules:
     print_result(forms, original_forms, rules, used_rules, stream)
     return
   for rule in rules:
@@ -111,6 +115,7 @@ def test_rules(
       rules=new_rules,
       used_rules=used_rules + [rule],
       stream=stream,
+      depth=depth-1,
     )
 
 
@@ -126,11 +131,16 @@ def main(unused_argv):
   msg = ", ".join(msg)
   logging.info(msg)
   all_rules = [r for r in phonrules.RULES if r != "DelMorph"]
+  s = sys.stdout
   if OUTFILE.value:
-    with open(OUTFILE.value, "w") as s:
-      test_rules(forms=forms, original_forms=forms, rules=all_rules, stream=s)
-  else:
-    test_rules(forms=forms, original_forms=forms, rules=all_rules)
+    s = open(OUTFILE.value, "w")
+  test_rules(
+    forms=forms,
+    original_forms=forms,
+    rules=all_rules,
+    stream=s,
+    depth=DEPTH.value,
+  )
 
 
 if __name__ == "__main__":
