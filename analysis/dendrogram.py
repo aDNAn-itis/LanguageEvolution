@@ -1,0 +1,79 @@
+"""Builds a dendrogram over the agents using lexical distances.
+"""
+import glob
+import numpy as np
+import matplotlib.pyplot as plt
+
+from absl import app
+from absl import flags
+from core.phonology.phonemes import MORPH_BOUNDARY
+from scipy.cluster.hierarchy import dendrogram, linkage
+from scipy.spatial.distance import squareform
+
+from typing import Dict, Sequence
+
+
+LEXICONDIR = flags.DEFINE_string(
+  "lexicondir",
+  None,
+  "Directory containing lexicons.",
+)
+PNG = flags.DEFINE_string("png", None, "Output PNG")
+TICK = flags.DEFINE_integer("tick", None, "Tick to use")
+
+
+def load_lexicons():
+  paths = glob.glob(f"{LEXICONDIR.value}/agent_*_{TICK.value}_lexicon.txt")
+  lexicons = {}
+  for path in paths:
+    agent = "_".join(path.split("/")[-1].split("_")[:2])
+    lexicons[agent] = []
+    with open(path) as s:
+      for line in s:
+        toks = line.strip().split("\t")
+        forms = " ".join([f.split(MORPH_BOUNDARY)[0] for f in toks[-1].split()])
+        endings = toks[4]
+        lexicons[agent].append((forms, endings))
+  return lexicons
+
+
+def build_distance_matrix(lexicons: Dict[str, Sequence[str]]):
+  dim = len(lexicons)
+  mat = np.zeros([dim, dim])
+  agents = list(lexicons.keys())
+  for i in range(dim):
+    for j in range(i + 1, dim):
+      dist = 0
+      for (sig1, sig2) in zip(lexicons[agents[i]], lexicons[agents[j]]):
+        if sig1[0] != sig2[0]:
+          dist += 1
+        if sig1[1] != sig2[1]:
+          dist += 1
+      mat[j, i] = dist
+      mat[i, j] = dist
+  return mat, agents
+
+
+def build_tree(mat: np.array, agents: Sequence[str]):
+  condensed_matrix = squareform(mat)
+  linkage_matrix = linkage(condensed_matrix, method="average")
+  plt.figure(figsize=(10, 7))
+  dendrogram(linkage_matrix, labels=agents)
+  plt.title(f"Form/affix-pattern distances, step {TICK.value}")
+  plt.xlabel("Agents")
+  plt.ylabel("Distance")
+  plt.savefig(PNG.value)
+
+
+def main(unused_argv):
+  lexicons = load_lexicons()
+  mat, agents = build_distance_matrix(lexicons)
+  build_tree(mat, agents)
+
+
+
+if __name__ == "__main__":
+  flags.mark_flag_as_required("lexicondir")
+  flags.mark_flag_as_required("png")
+  flags.mark_flag_as_required("tick")
+  app.run(main)
