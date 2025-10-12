@@ -10,9 +10,14 @@ from core.phonology.phonemes import MORPH_BOUNDARY
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import squareform
 
-from typing import Dict, Sequence
+from typing import Dict, Sequence, Tuple
 
 
+FINE_GRAINED = flags.DEFINE_bool(
+  "fine_grained",
+  False,
+  "Fine-grained comparison",
+)
 LEXICONDIR = flags.DEFINE_string(
   "lexicondir",
   None,
@@ -22,7 +27,7 @@ PNG = flags.DEFINE_string("png", None, "Output PNG")
 TICK = flags.DEFINE_integer("tick", None, "Tick to use")
 
 
-def load_lexicons():
+def load_lexicons() -> Dict[str, Tuple[Sequence[str]]]:
   paths = glob.glob(f"{LEXICONDIR.value}/agent_*_{TICK.value:02d}_lexicon.txt")
   lexicons = {}
   for path in paths:
@@ -33,7 +38,7 @@ def load_lexicons():
         toks = line.strip().split("\t")
         forms = " ".join([f.split(MORPH_BOUNDARY)[0] for f in toks[-1].split()])
         endings = toks[4]
-        lexicons[agent].append((forms, endings))
+        lexicons[agent].append((forms.split(), endings.split()))
   return lexicons
 
 
@@ -41,14 +46,22 @@ def build_distance_matrix(lexicons: Dict[str, Sequence[str]]):
   dim = len(lexicons)
   mat = np.zeros([dim, dim])
   agents = sorted(list(lexicons.keys()))
+
+  def diff(forms1, forms2):
+    if not FINE_GRAINED.value:
+      return 0 if forms1 == forms2 else 1
+    dist = 0
+    for (f1, f2) in zip(forms1, forms2):
+      if f1 != f2:
+        dist += 1
+    return dist / len(forms1)
+
   for i in range(dim):
     for j in range(i + 1, dim):
       dist = 0
       for (sig1, sig2) in zip(lexicons[agents[i]], lexicons[agents[j]]):
-        if sig1[0] != sig2[0]:
-          dist += 1
-        if sig1[1] != sig2[1]:
-          dist += 1
+        dist += diff(sig1[0], sig2[0])
+        dist += diff(sig1[1], sig2[1])
       mat[j, i] = dist
       mat[i, j] = dist
   return mat, agents
