@@ -23,7 +23,7 @@ TICK = flags.DEFINE_integer("tick", None, "Tick to use")
 
 
 def load_lexicons():
-  paths = glob.glob(f"{LEXICONDIR.value}/agent_*_{TICK.value}_lexicon.txt")
+  paths = glob.glob(f"{LEXICONDIR.value}/agent_*_{TICK.value:02d}_lexicon.txt")
   lexicons = {}
   for path in paths:
     agent = "_".join(path.split("/")[-1].split("_")[:2])
