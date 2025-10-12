@@ -40,7 +40,7 @@ def load_lexicons():
 def build_distance_matrix(lexicons: Dict[str, Sequence[str]]):
   dim = len(lexicons)
   mat = np.zeros([dim, dim])
-  agents = list(lexicons.keys())
+  agents = sorted(list(lexicons.keys()))
   for i in range(dim):
     for j in range(i + 1, dim):
       dist = 0
