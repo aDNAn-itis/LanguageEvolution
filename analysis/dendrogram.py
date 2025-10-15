@@ -3,6 +3,7 @@
 import glob
 import io
 import numpy as np
+import os
 import matplotlib.pyplot as plt
 
 from absl import app
@@ -80,6 +81,7 @@ def build_tree(
     tick: int,
     seed: str,
     expt_path: str,
+    outputdir: str,
 ) -> Image:
   condensed_matrix = squareform(mat)
   linkage_matrix = linkage(condensed_matrix, method="average")
@@ -95,7 +97,7 @@ def build_tree(
   plt.ylabel("Distance")
   if YTOP.value > -1:
     plt.ylim(0, YTOP.value)
-  png_path = (f"{OUTPUTDIR.value}/tick_{tick:05d}_seed{seed}.png")
+  png_path = (f"{outputdir}/tick_{tick:05d}_seed{seed}.png")
   plt.savefig(png_path)
   buf = io.BytesIO()
   plt.savefig(buf, format="PNG")
@@ -137,13 +139,18 @@ def main(unused_argv):
   imgs = []
   seed = get_seed()
   expt_path = get_expt_path()
+  if OUTPUTDIR.value:
+    outputdir = OUTPUTDIR.value
+  else:
+    outputdir = f"{LEXICONDIR.value}/trees"
+  os.makedirs(outputdir, exist_ok=True)
   for tick in get_ticks():
     lexicons = load_lexicons(tick)
     mat, agents = build_distance_matrix(lexicons)
-    imgs.append(build_tree(mat, agents, tick, seed, expt_path))
+    imgs.append(build_tree(mat, agents, tick, seed, expt_path, outputdir))
     logging.info(f"{tick}")
     plt.close()
-  gif = f"{OUTPUTDIR.value}/anim.gif"
+  gif = f"{outputdir}/anim.gif"
   logging.info(f"Saving animation to {gif}")
   imgs[0].save(
     gif,
@@ -156,5 +163,4 @@ def main(unused_argv):
 
 if __name__ == "__main__":
   flags.mark_flag_as_required("lexicondir")
-  flags.mark_flag_as_required("outputdir")
   app.run(main)
