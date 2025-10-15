@@ -31,6 +31,7 @@ OUTPUTDIR = flags.DEFINE_string(
   None,
   "Output directory.",
 )
+YTOP = flags.DEFINE_float("ytop", -1, "Top of y range.")
 
 
 def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
@@ -92,7 +93,9 @@ def build_tree(
   plt.title(expt_path, fontsize=8)
   plt.xlabel("Agents")
   plt.ylabel("Distance")
-  png_path = (f"{OUTPUTDIR.value}/{tick:05d}_seed{seed}.png")
+  if YTOP.value > -1:
+    plt.ylim(0, YTOP.value)
+  png_path = (f"{OUTPUTDIR.value}/tick_{tick:05d}_seed{seed}.png")
   plt.savefig(png_path)
   buf = io.BytesIO()
   plt.savefig(buf, format="PNG")
