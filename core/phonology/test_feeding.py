@@ -83,7 +83,7 @@ def test_rules(
         continue
       diffs += 1
     prop = diffs / (NUM_BASE_FORMS.value * NUM_AFFIXES.value)
-    stat = f"{rule_seq}:\t{prop}"
+    stat = f"{rule_seq}:\t{prop:0.03d}"
     stream.write(f"{stat}\n")
 
   def run_rule(form, rule):
