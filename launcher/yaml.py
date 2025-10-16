@@ -269,7 +269,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 lexicon_path = f"data/{lexicon_path}"
                 dendrogram = (
                   "python3 analysis/dendrogram.py --fine_grained "
-                  f"--lexicondir={lexicon_path}"
+                  f"--lexicondir={lexicon_path} --ytop=450"
                 )
               script = SCRIPT.render(
                 yaml_path=yaml_path,
