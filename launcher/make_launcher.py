@@ -131,6 +131,11 @@ ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
   "Whether one may also apply all rules up front instead of introducing "
   "cascades",
 )
+CREATE_DENDROGRAMS = flags.DEFINE_bool(
+  "create_dendrograms",
+  True,
+  "Whether or not to create dendrograms at the end of each experiments.",
+)
 
 # TODO(rws): Need to have a way of controlling the rule batches to use.
 
@@ -182,6 +187,7 @@ def set_vars():
   ]
   y.COMPRESSION_START = COMPRESSION_START.value
   y.ALLOW_ALL_INITIAL_RULES = ALLOW_ALL_INITIAL_RULES.value
+  y.CREATE_DENDROGRAMS = CREATE_DENDROGRAMS.value
 
 
 def main(unused_argv):

@@ -37,6 +37,7 @@ ALLOW_ALL_INITIAL_RULES = True
 NUMBER_OF_STEMS = 500
 NUMBER_OF_AFFIXES = 6
 NUMBER_OF_AGENTS = 10
+CREATE_DENDROGRAMS = True
 
 YAML_TEMPLATE = Template(
 
@@ -161,6 +162,7 @@ python3 run.py {{ yaml_path }}
 if [[ $? == 0 ]]
   then
   echo SUCCESS: Experiment {{ idx}}
+  {{ dendrogram }}
   else
   echo FAILURE: Experiment {{ idx}}
 fi
@@ -258,7 +260,22 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
               )
               with open(yaml_path, "w") as s:
                 s.write(f"{yaml}\n")
-              script = SCRIPT.render(yaml_path=yaml_path, idx=idx)
+              dendrogram = ""
+              if CREATE_DENDROGRAMS:
+                lexicon_path = yaml_path.replace(
+                  "experiment.yml",
+                  "agent_stats/lexicons",
+                )
+                lexicon_path = f"data/{lexicon_path}"
+                dendrogram = (
+                  "python3 analysis/dendrogram.py --fine_grained "
+                  f"--lexicondir={lexicon_path}"
+                )
+              script = SCRIPT.render(
+                yaml_path=yaml_path,
+                dendrogram=dendrogram,
+                idx=idx,
+              )
               exec_script = f"{script_dir}/run_{idx:04d}.sh"
               with open(exec_script, "w") as s:
                 s.write(f"{script}\n")
