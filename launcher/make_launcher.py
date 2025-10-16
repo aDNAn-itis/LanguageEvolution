@@ -136,6 +136,22 @@ CREATE_DENDROGRAMS = flags.DEFINE_bool(
   True,
   "Whether or not to create dendrograms at the end of each experiments.",
 )
+RULES = flags.DEFINE_list(
+  "rules",
+  [
+    "<CASCADE>",
+    "Fronting",
+    "Fortition",
+    "<CASCADE>",
+    "Deaccent",
+    "IambicReversal",
+    "ReduceVowel",
+    "<CASCADE>",
+    "LatinVowelAssimilation",
+    "VowelDeletion",
+  ],
+  "List of rules with cascade-event delimiters",
+)
 
 # TODO(rws): Need to have a way of controlling the rule batches to use.
 
@@ -164,6 +180,21 @@ SBATCH_HDR = Template(
 )
 
 
+def parse_rules():
+  all_rules = []
+  rules = []
+  for rule in RULES.value:
+    if rule == "<CASCADE>":
+      if rules:
+        all_rules.append(rules)
+        rules = []
+    else:
+      rules.append(rule)
+  if rules:
+    all_rules.append(rules)
+  return all_rules
+
+
 def set_vars():
   y.DATA_DIR = DATA_DIR.value
   y.STEM_TEMPLATE = STEM_TEMPLATE.value
@@ -188,6 +219,7 @@ def set_vars():
   y.COMPRESSION_START = COMPRESSION_START.value
   y.ALLOW_ALL_INITIAL_RULES = ALLOW_ALL_INITIAL_RULES.value
   y.CREATE_DENDROGRAMS = CREATE_DENDROGRAMS.value
+  y.RULES = parse_rules()
 
 
 def main(unused_argv):
