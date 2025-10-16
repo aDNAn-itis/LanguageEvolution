@@ -75,7 +75,7 @@ def test_rules(
     depth: int=0,
 ) -> None:
 
-  def print_result(forms, original_forms, rules, used_rules, stream):
+  def print_result(forms, original_forms, used_rules, stream):
     rule_seq = ",".join(used_rules)
     diffs = 0
     for f, o in zip(forms, original_forms):
@@ -92,7 +92,7 @@ def test_rules(
     return _CACHE[form, rule]
 
   if depth == 0 or not rules:
-    print_result(forms, original_forms, rules, used_rules, stream)
+    print_result(forms, original_forms, used_rules, stream)
     return
   for rule in rules:
     diffs = 0
@@ -105,13 +105,13 @@ def test_rules(
       diffs += 1
     if diffs == 0:
       if used_rules:
-        print_result(forms, original_forms, rules, used_rules, stream)
+        print_result(forms, original_forms, used_rules, stream)
       continue
     idx = rules.index(rule)
     new_rules = rules[:idx] + rules[idx + 1:]
     test_rules(
       forms=outputs,
-      original_forms=forms,
+      original_forms=original_forms,
       rules=new_rules,
       used_rules=used_rules + [rule],
       stream=stream,
