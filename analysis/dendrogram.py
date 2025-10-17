@@ -45,8 +45,8 @@ def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
       for line in s:
         toks = line.strip().split("\t")
         forms = [f.split(MORPH_BOUNDARY)[0] for f in toks[-1].split()]
-        endings = toks[4]
-        lexicons[agent].append((forms, endings.split()))
+        endings = toks[4].split(", ")
+        lexicons[agent].append((forms, endings))
   return lexicons
 
 
