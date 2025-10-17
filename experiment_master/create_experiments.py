@@ -10,11 +10,16 @@ from absl import flags
 from jinja2 import Template
 from typing import Sequence, Union
 
-
 EXPERIMENT_DIR = flags.DEFINE_string(
   "experiment_dir",
   "experiment_batches",
   "Experiment directory path",
+)
+
+NUMBER_OF_AGENTS = flags.DEFINE_integer(
+  "number_of_agents",
+  10,
+  "Number of agents",
 )
 
 
@@ -33,7 +38,7 @@ python3 launcher/make_launcher.py \
         --form_is_target=false \
         --number_of_stems=500 \
         --number_of_affixes=6 \
-        --number_of_agents=100 \
+        --number_of_agents={{ number_of_agents }} \
         --noallow_all_initial_rules \
         --seeds={{ seeds }} \
         --iterations=5_000 \
@@ -117,6 +122,7 @@ def main(unused_argv):
       rules=low,
       productivity=productivity,
       data_dir=EXPERIMENT_DIR.value,
+      number_of_agents=NUMBER_OF_AGENTS.value,
     )
     shell = f"{EXPERIMENT_DIR.value}/{experiment}.sh"
     with open(shell, "w") as s:
