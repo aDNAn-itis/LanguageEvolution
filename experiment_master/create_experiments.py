@@ -7,6 +7,7 @@ import random
 
 from absl import app
 from absl import flags
+from absl import logging
 from jinja2 import Template
 from typing import Sequence, Union
 
@@ -15,11 +16,15 @@ EXPERIMENT_DIR = flags.DEFINE_string(
   "experiment_batches",
   "Experiment directory path",
 )
-
 NUMBER_OF_AGENTS = flags.DEFINE_integer(
   "number_of_agents",
   10,
   "Number of agents",
+)
+RUN_SCRIPTS = flags.DEFINE_bool(
+  "run_scripts",
+  False,
+  "Run the created metascripts",
 )
 
 
@@ -111,6 +116,8 @@ def main(unused_argv):
   random.seed(42)
   suggestions = compile_rule_suggestions()
   os.makedirs(EXPERIMENT_DIR.value, exist_ok=True)
+  shell_dir = f"{EXPERIMENT_DIR.value}/scripts"
+  os.makedirs(shell_dir, exist_ok=True)
 
   def setup(seed, stem, affix, rules, productivity):
     experiment = make_experiment(seed, stem, affix)
@@ -124,14 +131,21 @@ def main(unused_argv):
       data_dir=EXPERIMENT_DIR.value,
       number_of_agents=NUMBER_OF_AGENTS.value,
     )
-    shell = f"{EXPERIMENT_DIR.value}/{experiment}.sh"
+    shell = f"{shell_dir}/{experiment}.sh"
     with open(shell, "w") as s:
       s.write(f"{script}\n")
     os.chmod(shell, 0o755)
+    return shell
 
+  shells = []
   for seed, stem, affix, low, high in suggestions:
-    setup(seed, stem, affix, low, "low")
-    setup(seed, stem, affix, high, "high")
+    shells.append(setup(seed, stem, affix, low, "low"))
+    shells.append(setup(seed, stem, affix, high, "high"))
+  if RUN_SCRIPTS.value:
+    for shell in shells:
+      msg = f"Running {shell}"
+      logging.info(msg)
+      os.system(shell)
 
 
 if __name__ == "__main__":
