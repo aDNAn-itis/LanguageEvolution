@@ -101,7 +101,7 @@ class DataCollector:
             resolved = p if p.is_absolute() or str(p).startswith("data") else base / p
         if self.overwrite_output_dir:
             if resolved.exists() and resolved.is_dir():
-                shutil.rmtree(resolved)
+                shutil.rmtree(resolved, ignore_errors=True)
 
         self.agent_stats_dir = resolved / "agent_stats"
         self.pop_stats_dir = resolved / "pop_stats"
