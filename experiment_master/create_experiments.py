@@ -28,6 +28,7 @@ RUN_SCRIPTS = flags.DEFINE_bool(
 )
 
 
+# Sets form_is_target, which now only applies to stems.
 SCRIPT = Template(
 
 r"""
@@ -40,7 +41,7 @@ python3 launcher/make_launcher.py \
         --data_dir="{{ data_dir }}/{{ experiment }}_output" \
         --job_name="language_evolution_{{ experiment }}" \
         --adoption_policy=bernoulli \
-        --form_is_target=false \
+        --form_is_target=true \
         --number_of_stems=500 \
         --number_of_affixes=6 \
         --number_of_agents={{ number_of_agents }} \
