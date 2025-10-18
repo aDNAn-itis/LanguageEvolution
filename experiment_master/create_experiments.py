@@ -108,7 +108,7 @@ def compile_rule_suggestions() -> Sequence[Sequence[Union[int, str]]]:
   return data
 
 
-def make_experiment(seed: int, stem: str, affix: str):
+def make_experiment(stem: str, affix: str):
   return f"expt_{stem}_{affix}"
 
 
@@ -120,7 +120,7 @@ def main(unused_argv):
   os.makedirs(shell_dir, exist_ok=True)
 
   def setup(seed, stem, affix, rules, productivity):
-    experiment = make_experiment(seed, stem, affix)
+    experiment = make_experiment(stem, affix)
     script = SCRIPT.render(
       experiment=experiment,
       seeds=seed,
@@ -131,7 +131,7 @@ def main(unused_argv):
       data_dir=EXPERIMENT_DIR.value,
       number_of_agents=NUMBER_OF_AGENTS.value,
     )
-    shell = f"{shell_dir}/{experiment}.sh"
+    shell = f"{shell_dir}/{experiment}_{seed}.sh"
     with open(shell, "w") as s:
       s.write(f"{script}\n")
     os.chmod(shell, 0o755)
