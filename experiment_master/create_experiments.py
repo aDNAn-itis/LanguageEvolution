@@ -109,7 +109,7 @@ def compile_rule_suggestions() -> Sequence[Sequence[Union[int, str]]]:
 
 
 def make_experiment(seed: int, stem: str, affix: str):
-  return f"expt_{seed}_{stem}_{affix}"
+  return f"expt_{stem}_{affix}"
 
 
 def main(unused_argv):

@@ -64,7 +64,7 @@ agent:
   adoption_policy:
     method: {{ adoption_policy }}
     stem_form_is_target: {{ form_is_target }}
-    affix_form_is_target: {{ form_is_target }}
+    affix_form_is_target: false
 
   lexicon_update:
     steps:
