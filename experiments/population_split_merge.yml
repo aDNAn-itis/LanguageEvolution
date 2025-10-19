@@ -1,0 +1,28 @@
+simulation:
+
+  # Simplest split → merge demonstration
+  # - split: divide into 2 groups, keep intra-group edges (fast & minimal)
+  # - merge: reconnect the groups with a minimal chain
+  # Other merge strategies: random_pairs (dense bridging), sbm (probabilistic cross edges via p_cross), hub (connect group hubs)
+
+  events:
+    - tick: 5
+      type: "split"
+      params:
+        num_components: 2
+        within_kind: keep
+        partition_method: random
+        seed: 101
+
+    - tick: 10
+      type: "merge"
+      params:
+        strategy: chain
+        seed: 202
+
+
+output:
+  log_frequency: 1
+
+  data_dir: "population_split_merge"
+  overwrite_output_dir: true
