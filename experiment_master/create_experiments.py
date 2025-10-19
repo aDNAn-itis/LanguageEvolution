@@ -127,12 +127,12 @@ def main(unused_argv):
       seeds=seed,
       stem_template=stem,
       affix_template=affix,
-      rules=low,
+      rules=rules,
       productivity=productivity,
       data_dir=EXPERIMENT_DIR.value,
       number_of_agents=NUMBER_OF_AGENTS.value,
     )
-    shell = f"{shell_dir}/{experiment}_{seed}.sh"
+    shell = f"{shell_dir}/{experiment}_{seed}_{productivity}.sh"
     with open(shell, "w") as s:
       s.write(f"{script}\n")
     os.chmod(shell, 0o755)
