@@ -1,7 +1,7 @@
 """Create an sbatch CPU launcher to run multiple simulations.
 
 Computes all possible experiments given a set of specifications, for now
-instantiated in yaml.py.  Defines a script for each experement, then groups each
+instantiated in yaml.py.  Defines a script for each experiment, then groups each
 of these into a set of metascripts each containing up to --max_per_submit
 instances to be run in parallel. Typically about 40 instances can be run at the
 same time without overrunning resources. These metascripts are then run
@@ -10,155 +10,35 @@ serially, with the nth instance depending upon the completion of the (n-1)st.
 By default the scripts and metadcript is set up but not run. This is controlled
 by the flag --run_command.
 """
+import experiment_master.create_experiments as ce
 import launcher.yaml as y
 import os
 
 from absl import app
 from absl import flags
 from jinja2 import Template
+from typing import Sequence, Tuple
 
 
-MAX_PER_SUBMIT = flags.DEFINE_integer(
-  "max_per_submit",
-  40,
-  "Maximum number of jobs to submit at one time",
-)
 JOB_NAME = flags.DEFINE_string(
   "job_name",
   "language_evolution",
   "Job base name",
 )
-DATA_DIR = flags.DEFINE_string(
-  "data_dir",
-  "outputs",
-  "Output directory for scripts, and subdirectory of data/ for data",
+MAX_PER_SUBMIT = flags.DEFINE_integer(
+  "max_per_submit",
+  10,
+  "Maximum number of jobs to submit at one time",
+)
+RUN_SCRIPTS = flags.DEFINE_bool(
+  "run_scripts",
+  False,
+  "Run the created metascripts",
 )
 SBATCH_OUTPUT_DIR = flags.DEFINE_string(
   "sbatch_output_dir",
   "sbatch_output",
   "Output directory for sbatch logs",
-)
-STEM_TEMPLATE = flags.DEFINE_string(
-  "stem_template",
-  "S_CVCVCj",
-  "Stem template to use",
-)
-AFFIX_TEMPLATE = flags.DEFINE_string(
-  "affix_template",
-  "S_VC",
-  "Affix template to use",
-)
-DIALECT_DIFFERENT_STEMS = flags.DEFINE_integer(
-  "dialect_different_stems",
-  20,
-  "Number of stems that may be different in a dialect",
-)
-DIALECT_DIFFERENT_AFFIXES = flags.DEFINE_integer(
-  "dialect_different_affixes",
-  0,
-  "Number of affixes that may be different in a dialect",
-)
-NUMBER_OF_DIALECTS = flags.DEFINE_integer(
-  "number_of_dialects",
-  4,
-  "Number of dialects",
-)
-NUMBER_OF_AGENTS = flags.DEFINE_integer(
-  "number_of_agents",
-  10,
-  "Number of agents",
-)
-NUMBER_OF_STEMS = flags.DEFINE_integer(
-  "number_of_stems",
-  500,
-  "Number of stems",
-)
-NUMBER_OF_AFFIXES = flags.DEFINE_integer(
-  "number_of_affixes",
-  6,
-  "Number of affixes",
-)
-ITERATIONS = flags.DEFINE_integer(
-  "iterations",
-  250,
-  "Number of iterations",
-)
-SEEDS = flags.DEFINE_list(
-  "seeds",
-  ["42"],
-  "Seeds to use",
-)
-NETWORK_TYPE = flags.DEFINE_list(
-  "network_type",
-  ["scale_free", "log_normal", "erdos_renyi", "complete"],
-  "Network types",
-)
-ADOPTION_POLICY = flags.DEFINE_list(
-  "adoption_policy",
-  ["bernoulli", "degree", "cumulative"],
-  "Adoption policies",
-)
-FORM_IS_TARGET = flags.DEFINE_list(
-  "form_is_target",
-  ["true", "false"],
-  "Settings for whether the form is the target for borrowing stems and "
-  "affixes",
-)
-CASCADE_AGENT_SELECTION = flags.DEFINE_list(
-  "cascade_agent_selection",
-  [
-    "random",
-    "component",
-    "all",
-    "degree_high",
-    "degree_low",
-  ],
-  "Cascade agent selection choices",
-)
-COMPRESSION = flags.DEFINE_list(
-  "compression",
-  ["true", "false"],
-  "Whether just to use tree-based selection or `drastic` compression too",
-)
-COMPRESSION_START = flags.DEFINE_integer(
-  "compression_start",
-  30,
-  "At what step to turn on compression, if it is used.",
-)
-ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
-  "allow_all_initial_rules",
-  True,
-  "Whether one may also apply all rules up front instead of introducing "
-  "cascades",
-)
-CREATE_DENDROGRAMS = flags.DEFINE_bool(
-  "create_dendrograms",
-  True,
-  "Whether or not to create dendrograms at the end of each experiments.",
-)
-RULES = flags.DEFINE_list(
-  "rules",
-  [
-    "<CASCADE>",
-    "Fronting",
-    "Fortition",
-    "<CASCADE>",
-    "Deaccent",
-    "IambicReversal",
-    "ReduceVowel",
-    "<CASCADE>",
-    "LatinVowelAssimilation",
-    "VowelDeletion",
-  ],
-  "List of rules with cascade-event delimiters",
-)
-
-# TODO(rws): Need to have a way of controlling the rule batches to use.
-
-RUN_COMMAND = flags.DEFINE_bool(
-  "run_command",
-  False,
-  "Run the launcher script after creating it",
 )
 
 
@@ -180,10 +60,10 @@ SBATCH_HDR = Template(
 )
 
 
-def parse_rules():
+def parse_rules(entry):
   all_rules = []
   rules = []
-  for rule in RULES.value:
+  for rule in entry["rules"].split(","):
     if rule == "<CASCADE>":
       if rules:
         all_rules.append(rules)
@@ -195,42 +75,56 @@ def parse_rules():
   return all_rules
 
 
-def set_vars():
-  y.DATA_DIR = DATA_DIR.value
-  y.STEM_TEMPLATE = STEM_TEMPLATE.value
-  y.AFFIX_TEMPLATE = AFFIX_TEMPLATE.value
-  y.DIALECT_DIFFERENT_STEMS = DIALECT_DIFFERENT_STEMS.value
-  y.DIALECT_DIFFERENT_AFFIXES = DIALECT_DIFFERENT_AFFIXES.value
-  y.NUMBER_OF_DIALECTS = NUMBER_OF_DIALECTS.value
-  y.NUMBER_OF_AGENTS = NUMBER_OF_AGENTS.value
-  y.NUMBER_OF_STEMS = NUMBER_OF_STEMS.value
-  y.NUMBER_OF_AFFIXES = NUMBER_OF_AFFIXES.value
-  y.ITERATIONS = ITERATIONS.value
-  y.SEEDS = [int(s) for s in SEEDS.value]
-  y.NETWORK_TYPE = NETWORK_TYPE.value
-  y.ADOPTION_POLICY = ADOPTION_POLICY.value
+def set_vars(entry):
+  y.DATA_DIR = entry["data_dir"]
+  y.STEM_TEMPLATE = entry["stem_template"]
+  y.AFFIX_TEMPLATE = entry["affix_template"]
+  y.DIALECT_DIFFERENT_STEMS = entry["dialect_different_stems"]
+  y.DIALECT_DIFFERENT_AFFIXES = entry["dialect_different_affixes"]
+  y.NUMBER_OF_DIALECTS = entry["number_of_dialects"]
+  y.NUMBER_OF_AGENTS = entry["number_of_agents"]
+  y.NUMBER_OF_STEMS = entry["number_of_stems"]
+  y.NUMBER_OF_AFFIXES = entry["number_of_affixes"]
+  y.ITERATIONS = entry["iterations"]
+  y.SEEDS = entry["seed"]
+  y.NETWORK_TYPE = entry["network_type"]
+  y.ADOPTION_POLICY = entry["adoption_policy"]
   y.FORM_IS_TARGET = [
-    True if s.lower() == "true" else False for s in FORM_IS_TARGET.value
+    True if s.lower() == "true" else False for s in entry["form_is_target"]
   ]
-  y.CASCADE_AGENT_SELECTION = CASCADE_AGENT_SELECTION.value
+  y.CASCADE_AGENT_SELECTION = entry["cascade_agent_selection"]
   y.COMPRESSION = [
-    True if s.lower() == "true" else False for s in COMPRESSION.value
+    True if s.lower() == "true" else False for s in entry["compression"]
   ]
-  y.COMPRESSION_START = COMPRESSION_START.value
-  y.ALLOW_ALL_INITIAL_RULES = ALLOW_ALL_INITIAL_RULES.value
-  y.CREATE_DENDROGRAMS = CREATE_DENDROGRAMS.value
-  y.RULES = parse_rules()
+  y.COMPRESSION_START = entry["compression_start"]
+  y.ALLOW_ALL_INITIAL_RULES = entry["allow_all_initial_rules"]
+  y.CREATE_DENDROGRAMS = entry["create_dendrograms"]
+  y.PRODUCTIVITY = entry["productivity"]
+  y.RULES = parse_rules(entry)
+
+
+def setup_scripts(entries) -> Tuple[Sequence[str], str]:
+  scripts = []
+  idx = 0
+  for entry in entries:
+    set_vars(entry)
+    subscripts, _ = y.construct_yamls_and_scripts(idx)
+    scripts.extend(subscripts)
+    idx += len(subscripts)
+  return scripts
 
 
 def main(unused_argv):
-  set_vars()
-  scripts, script_dir = y.construct_yamls_and_scripts()
+  entries = ce.setup()
+  scripts = setup_scripts(entries)
   length = len(scripts)
   print(f"Created {length} experiments")
   print(f"Splitting into groups of {MAX_PER_SUBMIT.value}")
   left = 0
   idx = 0
   meta_scripts = []
+  script_dir = f"{ce.DATA_DIR.value}/scripts"
+  os.makedirs(script_dir, exist_ok=True)
   while left < length:
     subscripts = scripts[left:left + MAX_PER_SUBMIT.value]
     meta_script = f"{script_dir}/meta_script_{idx:02d}.sh"
@@ -259,8 +153,8 @@ def main(unused_argv):
       dep = '--dependency=afterok:"$jid" '
   os.chmod(launcher, 0o755)
   print(f"Launcher script: {launcher}")
-  if RUN_COMMAND.value:
-    print("Running command")
+  if RUN_SCRIPTS.value:
+    print("Running scripts")
     os.system(launcher)
   else:
     print("Run the above command manually")

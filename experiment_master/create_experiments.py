@@ -2,6 +2,7 @@
 """
 
 import glob
+import jsonlines
 import os
 import random
 
@@ -9,57 +10,87 @@ from absl import app
 from absl import flags
 from absl import logging
 from jinja2 import Template
-from typing import Sequence, Union
+from typing import Any, Dict, Sequence, Union
 
-EXPERIMENT_DIR = flags.DEFINE_string(
-  "experiment_dir",
+DATA_DIR = flags.DEFINE_string(
+  "data_dir",
   "experiment_batches",
-  "Experiment directory path",
+  "Output directory for scripts, and subdirectory of data/ for data",
+)
+DIALECT_DIFFERENT_STEMS = flags.DEFINE_integer(
+  "dialect_different_stems",
+  20,
+  "Number of stems that may be different in a dialect",
+)
+DIALECT_DIFFERENT_AFFIXES = flags.DEFINE_integer(
+  "dialect_different_affixes",
+  1,
+  "Number of affixes that may be different in a dialect",
+)
+NUMBER_OF_DIALECTS = flags.DEFINE_integer(
+  "number_of_dialects",
+  4,
+  "Number of dialects",
 )
 NUMBER_OF_AGENTS = flags.DEFINE_integer(
   "number_of_agents",
-  10,
+  20,
   "Number of agents",
 )
-RUN_SCRIPTS = flags.DEFINE_bool(
-  "run_scripts",
-  False,
-  "Run the created metascripts",
+NUMBER_OF_STEMS = flags.DEFINE_integer(
+  "number_of_stems",
+  500,
+  "Number of stems",
 )
-
-
-# Sets form_is_target, which now only applies to stems.
-SCRIPT = Template(
-
-r"""
-
-#!/bin/bash
-# Rules: {{ rules }}
-# Productivity: {{ productivity }}
-python3 launcher/make_launcher.py \
-        --max_per_submit=10 \
-        --data_dir="{{ data_dir }}/{{ experiment }}_output" \
-        --job_name="language_evolution_{{ experiment }}" \
-        --adoption_policy=bernoulli \
-        --form_is_target=true \
-        --number_of_stems=500 \
-        --number_of_affixes=6 \
-        --number_of_agents={{ number_of_agents }} \
-        --noallow_all_initial_rules \
-        --seeds={{ seeds }} \
-        --iterations=5_000 \
-        --network_type=scale_free \
-        --cascade_agent_selection=degree_low \
-        --stem_template="{{ stem_template }}" \
-        --affix_template="{{ affix_template }}" \
-        --compression=true \
-        --rules="{{ rules }}" \
-        --compression_start=1_000 \
-        --dialect_different_affixes=1 \
-        --run_command
-
-""".strip()
-
+NUMBER_OF_AFFIXES = flags.DEFINE_integer(
+  "number_of_affixes",
+  6,
+  "Number of affixes",
+)
+ITERATIONS = flags.DEFINE_integer(
+  "iterations",
+  5_000,
+  "Number of iterations",
+)
+NETWORK_TYPE = flags.DEFINE_list(
+  "network_type",
+  ["scale_free"],
+  "Network types",
+)
+ADOPTION_POLICY = flags.DEFINE_list(
+  "adoption_policy",
+  ["bernoulli"],
+  "Adoption policies",
+)
+FORM_IS_TARGET = flags.DEFINE_list(
+  "form_is_target",
+  ["true"],
+  "Settings for whether the form is the target for borrowing stems and "
+  "affixes",
+)
+CASCADE_AGENT_SELECTION = flags.DEFINE_list(
+  "cascade_agent_selection", ["degree_low"], "Cascade agent selection choices",
+)
+COMPRESSION = flags.DEFINE_list(
+  "compression",
+  ["true"],
+  "Whether just to use tree-based selection or `drastic` compression too",
+)
+COMPRESSION_START = flags.DEFINE_integer(
+  "compression_start",
+  1_000,
+  "At what step to turn on compression, if it is used.",
+)
+ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
+  "allow_all_initial_rules",
+  False,
+  "Whether one may also apply all rules up front instead of introducing "
+  "cascades",
+)
+CREATE_DENDROGRAMS = flags.DEFINE_bool(
+  "create_dendrograms",
+  True,
+  "Whether or not to create dendrograms at the end of each experiments.",
 )
 
 
@@ -113,40 +144,60 @@ def make_experiment(stem: str, affix: str, productivity: str):
   return f"expt_{stem}_{affix}_{productivity}"
 
 
-def main(unused_argv):
+def make_entry() -> Dict[str, Any]:
+  return {
+    "data_dir": DATA_DIR.value,
+    "number_of_stems": NUMBER_OF_STEMS.value,
+    "number_of_affixes": NUMBER_OF_AFFIXES.value,
+    "dialect_different_stems": DIALECT_DIFFERENT_STEMS.value,
+    "dialect_different_affixes": DIALECT_DIFFERENT_AFFIXES.value,
+    "number_of_dialects": NUMBER_OF_DIALECTS.value,
+    "iterations": ITERATIONS.value,
+    "network_type": NETWORK_TYPE.value,
+    "adoption_policy": ADOPTION_POLICY.value,
+    "form_is_target": FORM_IS_TARGET.value,
+    "cascade_agent_selection": CASCADE_AGENT_SELECTION.value,
+    "compression": COMPRESSION.value,
+    "compression_start": COMPRESSION_START.value,
+    "allow_all_initial_rules": ALLOW_ALL_INITIAL_RULES.value,
+    "create_dendrograms": CREATE_DENDROGRAMS.value,
+    "number_of_agents": NUMBER_OF_AGENTS.value,
+  }
+#        --data_dir="{{ data_dir }}/{{ experiment }}_output" \
+
+
+def setup() -> Dict[str, Any]:
   random.seed(42)
   suggestions = compile_rule_suggestions()
-  os.makedirs(EXPERIMENT_DIR.value, exist_ok=True)
-  shell_dir = f"{EXPERIMENT_DIR.value}/scripts"
-  os.makedirs(shell_dir, exist_ok=True)
+  os.makedirs(DATA_DIR.value, exist_ok=True)
+  jsonl_dir = f"{DATA_DIR.value}/jsonl"
+  os.makedirs(jsonl_dir, exist_ok=True)
 
-  def setup(seed, stem, affix, rules, productivity):
-    experiment = make_experiment(stem, affix, productivity)
-    script = SCRIPT.render(
-      experiment=experiment,
-      seeds=seed,
-      stem_template=stem,
-      affix_template=affix,
-      rules=rules,
-      productivity=productivity,
-      data_dir=EXPERIMENT_DIR.value,
-      number_of_agents=NUMBER_OF_AGENTS.value,
-    )
-    shell = f"{shell_dir}/{experiment}_{seed}.sh"
-    with open(shell, "w") as s:
-      s.write(f"{script}\n")
-    os.chmod(shell, 0o755)
-    return shell
-
-  shells = []
+  entries = []
   for seed, stem, affix, low, high in suggestions:
-    shells.append(setup(seed, stem, affix, low, "low"))
-    shells.append(setup(seed, stem, affix, high, "high"))
-  if RUN_SCRIPTS.value:
-    for shell in shells:
-      msg = f"Running {shell}"
-      logging.info(msg)
-      os.system(shell)
+    for r, p in [(low, "low"), (high, "high")]:
+      entry = make_entry()
+      entry.update(
+        {
+          "seed": [seed],
+          "stem_template": stem,
+          "affix_template": affix,
+          "rules": r,
+          "productivity": p,
+        }
+      )
+      # Update the data directory:
+      data_dir = (
+        f'{entry["data_dir"]}/{entry["stem_template"]}_'
+        f'{entry["affix_template"]}_{entry["productivity"]}'
+      )
+      entry["data_dir"] = data_dir
+      os.makedirs(data_dir, exist_ok=True)
+      entries.append(entry)
+
+  with jsonlines.open(f"{jsonl_dir}/experiment_params.jsonl", "w") as s:
+    s.write_all(entries)
+  return entries
 
 
 if __name__ == "__main__":

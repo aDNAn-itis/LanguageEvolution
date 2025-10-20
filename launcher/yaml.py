@@ -38,6 +38,9 @@ NUMBER_OF_STEMS = 500
 NUMBER_OF_AFFIXES = 6
 NUMBER_OF_AGENTS = 10
 CREATE_DENDROGRAMS = True
+# Marks a configuration as high or low productivity when it comes to generating
+# variation:
+PRODUCTIVITY = "NA"
 
 YAML_TEMPLATE = Template(
 
@@ -158,6 +161,7 @@ SCRIPT = Template(
 #!/bin/bash
 echo "Experiment: {{ idx }}"
 echo "YAML: {{ yaml_path }}"
+echo "Productivity: {{ productivity }}"
 python3 run.py {{ yaml_path }}
 if [[ $? == 0 ]]
   then
@@ -199,12 +203,11 @@ def _flatten_rules(rules: Sequence[Sequence["str"]]) -> Sequence[str]:
   return new_rules
 
 
-def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
+def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
   tick_step = 20
   flat_rules = _flatten_rules(RULES)
   script_dir = f"{DATA_DIR}/scripts"
   os.makedirs(script_dir, exist_ok=True)
-  idx = 0
   scripts = []
   for seed in SEEDS:
     for network_type in NETWORK_TYPE:
@@ -275,6 +278,7 @@ def construct_yamls_and_scripts() -> Tuple[Sequence[str], str]:
                 yaml_path=yaml_path,
                 dendrogram=dendrogram,
                 idx=idx,
+                productivity=PRODUCTIVITY,
               )
               exec_script = f"{script_dir}/run_{idx:04d}.sh"
               with open(exec_script, "w") as s:
