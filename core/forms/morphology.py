@@ -290,7 +290,11 @@ class Morphology:
                         self.word_forms[stem].forms[ai],
                     )
                     if this_stem == ur_stem:
-                        new_form = make_form(new_stem, this_suffix)
+                        if ai == affix_index:
+                            # Inherit the new suffix in this case!!!
+                            new_form = form
+                        else:
+                            new_form = make_form(new_stem, this_suffix)
                         self.word_forms[stem].set_form(
                             ai, new_form, reset_signature=True
                         )
@@ -300,13 +304,17 @@ class Morphology:
             # forms to be the same affix. Let's go with that assumption for now,
             # but we may want to revisit this and parameterize the choice.
             if affix_form_is_target:
-                for other_lexeme in self.stem_list:
+                for si, other_lexeme in enumerate(self.stem_list):
                     for ai in range(len(self.affix_list)):
                         this_stem, this_suffix = stem_and_suffix(
                             self.word_forms[other_lexeme].forms[ai],
                         )
                         if this_suffix == ur_suffix and new_suffix != ur_suffix:
-                            new_form = make_form(this_stem, new_suffix)
+                            if si == stem_index and ai == affix_index:
+                                # Inherit the new stem in this case!!!
+                                new_form = form
+                            else:
+                                new_form = make_form(this_stem, new_suffix)
                             self.word_forms[other_lexeme].set_form(
                                 ai,
                                 new_form,

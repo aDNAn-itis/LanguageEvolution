@@ -82,7 +82,6 @@ class MorphologyTester(absltest.TestCase):
     def test_basic_3(self) -> None:
         stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
         affix_list = ["ka", "t'i", "no"]
-        # all_forms = [s.strip() for s in ALL_FORMS_2.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         rules = [
             [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
@@ -101,6 +100,53 @@ class MorphologyTester(absltest.TestCase):
         cascade = phonrules.Cascade(*rules[2])
         morphology.set_cascade(cascade, cumulative=True)
         self.assertEqual(morphology.get_form(stem_index=2, affix_index=1), "hogo+d'i")
+
+    def test_stem_form_is_target_settings(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka", "t'i", "no", "t'i"]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=None,
+        )
+        morphology.set_form(
+            stem_index=2,
+            affix_index=1,  # Target is slot 1
+            form="kubi+t'o",
+            stem_form_is_target=True,
+        )
+        # Copy the new affix in this case
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=1), "kubi+t'o")
+        # But not in this case
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=3), "kubi+t'i")
+
+    def test_affix_form_is_target_settings(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka", "t'i", "no", "t'i"]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=None,
+        )
+        morphology.set_form(
+            stem_index=2,
+            affix_index=1,  # Target is slot 1
+            form="kubi+t'o",
+            affix_form_is_target=True,
+        )
+        # Copy the new affix in this case
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=1), "kubi+t'o")
+        # And in this case
+        self.assertEqual(morphology.get_form(stem_index=2, affix_index=3), "kib'i+t'o")
+        # Also in this case
+        self.assertEqual(morphology.get_form(stem_index=3, affix_index=3), "'ilba+t'o")
+        # And this case
+        self.assertEqual(morphology.get_form(stem_index=0, affix_index=1), "ab'a+t'o")
+
 
 
 if __name__ == "__main__":
