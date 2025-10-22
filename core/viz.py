@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 import matplotlib.lines as mlines
 import networkx as nx
-from typing import Dict, List
+from typing import Dict, List, Iterable, Tuple, Optional
 
 
 def _frame_index(p: Path) -> int:
@@ -141,6 +141,95 @@ def plot_signature_s_curves(sig_ts_path: Path, summary_stats_dir: Path) -> None:
                 )
             finally:
                 plt.close(fig)
+
+
+def plot_cell_variant_s_curves(
+    tsv_path: Path,
+    out_path: Path,
+    cells: Optional[Iterable[Tuple[int, int]]] = None,
+    min_peak: float = 0.05,
+    max_series: int = 40,
+) -> None:
+    """Plot S-curves for per-cell surface form prevalence from a wide TSV.
+
+    Parameters
+    ----------
+    tsv_path : Path
+        Path to wide TSV produced by analysis.posthoc_prevalence
+        (e.g. `cell_variant_prevalence_from_lexicons.tsv`). Columns are
+        named as `(i,j):<form>`.
+    out_path : Path
+        Destination image path (PNG).
+    cells : iterable of (i,j), optional
+        Exact cells to plot. If provided, takes precedence over row/col.
+    row : int, optional
+        Plot all cells in this stem row i (all slots for stem i).
+    col : int, optional
+        Plot all cells in this slot column j (all stems for slot j).
+    groups : iterable of iterables of (i,j), optional
+        Grouped selections; each group is plotted with its constituent series.
+    min_peak : float
+        Minimum peak value to include a series (noise filtering).
+    max_series : int
+        Cap the number of plotted lines to avoid overcrowding.
+    """
+    if not tsv_path.exists():
+        return
+    lines = tsv_path.read_text().splitlines()
+    if not lines:
+        return
+    header = lines[0].split("\t")
+    rows = [ln.split("\t") for ln in lines[1:] if ln.strip()]
+    col_idx = {name: i for i, name in enumerate(header)}
+    ticks = [int(r[col_idx["tick"]]) for r in rows]
+
+    # Build mapping from (i,j) -> list of column names "(i,j):form"
+    cols_by_coord: Dict[Tuple[int, int], List[str]] = {}
+    for c in header[1:]:
+        if not c or c == "tick" or not c.startswith("("):
+            continue
+        coord, _form = c.split(":", 1)
+        i_str, j_str = coord.strip("() ").split(",")
+        i_val, j_val = int(i_str), int(j_str)
+        cols_by_coord.setdefault((i_val, j_val), []).append(c)
+
+    # Select coordinates to include
+    selected_coords: set[Tuple[int, int]]
+    if cells is not None:
+        selected_coords = set(cells)
+    else:
+        selected_coords = set(cols_by_coord.keys())
+
+    # Flatten to the concrete column names for all selected coords
+    series_cols: List[str] = []
+    for coord in selected_coords:
+        series_cols.extend(cols_by_coord.get(coord, []))
+    # Build list of (name, values)
+    series: List[Tuple[str, List[float]]] = []
+    for c in series_cols:
+        vals = [float(r[col_idx[c]]) if r[col_idx[c]] else 0.0 for r in rows]
+        if max(vals) >= float(min_peak):
+            series.append((c, vals))
+
+    # Limit number of series for readability
+    series = series[:max_series]
+    if not series:
+        return
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    try:
+        for name, vals in series:
+            ax.plot(ticks, vals, linewidth=1.6, label=name)
+        ax.set_xlabel("tick")
+        ax.set_ylabel("proportion of agents (prevalence)")
+        ax.set_title("Cell-variant S-curves")
+        ax.grid(True, alpha=0.3)
+        if len(series) <= 30:
+            ax.legend(fontsize=7, ncol=2, loc="upper left", bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout()
+        fig.savefig(out_path, bbox_inches="tight")
+    finally:
+        plt.close(fig)
 
 
 def draw_network(
