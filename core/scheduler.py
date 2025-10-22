@@ -20,13 +20,19 @@ class Scheduler(abc.ABC):
 
 
 class SyncScheduler(Scheduler):
-    """All agents emit; adoption barrier; then refine for all."""
+    """All agents emit; adoption barrier; then refine for all.
 
-    def __init__(self, n: int, seed: Optional[int] = None):
+    If ``randomize`` is True, the agent order is reshuffled each tick.
+    """
+
+    def __init__(self, n: int, seed: Optional[int] = None, randomize: bool = False):
         super().__init__(n, seed)
+        self._randomize = bool(randomize)
 
     def plan_step(self, t: int) -> Dict[str, Any]:
         order = self._indices.copy()
+        if self._randomize:
+            self._rng.shuffle(order)
         return {
             "emit_groups": [order],
             "update_mode": "barrier",
@@ -53,12 +59,16 @@ class AsyncScheduler(Scheduler):
         }
 
 
-def make_scheduler(kind: str, n: int, seed: Optional[int] = None) -> Scheduler:
+def make_scheduler(
+    kind: str, n: int, seed: Optional[int] = None, **cfg
+) -> Scheduler:
     kind = str(kind).lower()
     if kind == "sync":
-        return SyncScheduler(n, seed)
+        return SyncScheduler(n, seed, randomize=bool(cfg.get("randomize", False)))
+    if kind == "randomized_sync":
+        return SyncScheduler(n, seed, randomize=True)
     if kind == "async":
-        return AsyncScheduler(n, seed, randomize=False)
+        return AsyncScheduler(n, seed, randomize=bool(cfg.get("randomize", False)))
     if kind == "randomized_async":
         return AsyncScheduler(n, seed, randomize=True)
     raise ValueError(f"Unknown scheduler kind: {kind}")
