@@ -71,11 +71,13 @@ class Morphology:
         affix_list: Sequence[str],
         slot_frequencies: Sequence[float],
         cascade: phonrules.Cascade,
+        origin_dialect_idx: int = 0,
     ) -> None:
         self.word_forms = {}
         self.affix_list = affix_list
         self.stem_list = stem_list
         self.cascade = cascade
+        self.origin_dialect_idx = int(origin_dialect_idx)
         tot_freq = sum(slot_frequencies)
         self.slot_probabilities = [f / tot_freq for f in slot_frequencies]
         self.stem_probabilities = zipf(len(stem_list))
@@ -605,6 +607,7 @@ class Morphology:
             "affixes": list(self.affix_list),
             "slot_probabilities": list(self.slot_probabilities),
             "cascade_rules": list(getattr(self.cascade, "rule_names", []) or []),
+            "origin_dialect_idx": self.origin_dialect_idx,
             "forms": forms,
         }
 
@@ -616,6 +619,7 @@ class Morphology:
         slot_probs = list(payload["slot_probabilities"])
         forms = list(payload["forms"])
         rule_names = list(payload.get("cascade_rules", []) or [])
+        origin_dialect_idx = int(payload.get("origin_dialect_idx", 0))
 
         if rule_names:
             rules = [phonrules.RULES[name] for name in rule_names]
@@ -627,6 +631,7 @@ class Morphology:
         obj.affix_list = list(affixes)
         obj.stem_list = list(stems)
         obj.cascade = cascade
+        obj.origin_dialect_idx = int(origin_dialect_idx)
         tot_freq = sum(slot_probs)
         obj.slot_probabilities = [f / tot_freq for f in slot_probs]
         obj.stem_probabilities = zipf(len(stems))
@@ -697,7 +702,8 @@ class Morphology:
                     pname = "UNK"  # shouldn't happen: need to trace why it's happening
                 stem = entry[2]
                 forms = " ".join(entry[3:])
-                stream.write(f"{t}\t{s}\t{sig}\t{pname}\t{par}\t{stem}\t{forms}\n")
+                dialect_idx = int(getattr(self, "origin_dialect_idx", 0))
+                stream.write(f"{t}\t{s}\t{sig}\t{pname}\t{par}\t{stem}\t{forms}\t{dialect_idx}\n")
 
     def compute_morphology_statistics(self) -> Dict[str, float]:
         """Computes the purely morphological component of the system rewards.

@@ -151,6 +151,7 @@ class Agent:
         # Deep-copy so each agent can diverge.
         self.idx = idx
         self.morphology = deepcopy(morphology)
+        self.dialect_idx = int(self.morphology.origin_dialect_idx)
         self.other_agents = []
         self.utterance_length = utterance_length
         self.adoption_policy = make_adoption(adoption_params)

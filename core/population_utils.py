@@ -136,6 +136,7 @@ def make_blank_morphology_like(src: Morphology) -> Morphology:
         affix_list=list(src.affix_list),
         cascade=src.cascade,
         slot_frequencies=list(src.slot_probabilities),
+        origin_dialect_idx=src.origin_dialect_idx,
     )
     # Set all forms to empty variants preserving structure
     for stem in m.stem_list:
@@ -223,6 +224,7 @@ def build_morphologies_with_cache(
             affix_list=affs,
             cascade=cascades[d_idx],
             slot_frequencies=gen_relative_frequencies(affs),
+            origin_dialect_idx=int(d_idx),
         )
         morphs.append(morph)
 
