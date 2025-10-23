@@ -23,6 +23,7 @@ RULES = [
 SEEDS = [42]  #[198, 392, 423]
 NETWORK_TYPE = ["scale_free", "log_normal", "erdos_renyi", "complete"]
 ADOPTION_POLICY = ["bernoulli", "degree", "cumulative"]
+ADOPTION_PROB = 0.05
 FORM_IS_TARGET = [True, False]
 CASCADE_AGENT_SELECTION = [
   "random",
@@ -37,10 +38,12 @@ ALLOW_ALL_INITIAL_RULES = True
 NUMBER_OF_STEMS = 500
 NUMBER_OF_AFFIXES = 6
 NUMBER_OF_AGENTS = 10
+UTTERANCE_LENGTH = 100
 CREATE_DENDROGRAMS = True
 # Marks a configuration as high or low productivity when it comes to generating
 # variation:
 PRODUCTIVITY = "NA"
+
 
 YAML_TEMPLATE = Template(
 
@@ -68,6 +71,7 @@ agent:
     method: {{ adoption_policy }}
     stem_form_is_target: {{ form_is_target }}
     affix_form_is_target: false
+    p: {{ adoption_prob }}
 
   lexicon_update:
     steps:
@@ -91,7 +95,7 @@ agent:
 
 population:
   num_agents: {{ number_of_agents }}
-  utterance_length: 100
+  utterance_length: {{ utterance_length }}
   network:
     kind: {{ network_type }}
   cache_params:
@@ -234,6 +238,8 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               data_dir = f"{DATA_DIR}/seed.{seed}"
               data_dir = f"{data_dir}/nettype.{network_type}"
               data_dir = f"{data_dir}/adopt.{adoption_policy}"
+              data_dir = f"{data_dir}/adoption_prob.{ADOPTION_PROB}"
+              data_dir = f"{data_dir}/utterance_length.{UTTERANCE_LENGTH}"
               data_dir = f"{data_dir}/form_is_target.{form_is_target}"
               data_dir = f"{data_dir}/compression.{compression}"
               data_dir = f"{data_dir}/rule_type.{rule_type}"
@@ -248,12 +254,14 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
                 dialect_different_affixes=DIALECT_DIFFERENT_AFFIXES,
                 number_of_dialects=NUMBER_OF_DIALECTS,
                 number_of_agents=NUMBER_OF_AGENTS,
+                utterance_length=UTTERANCE_LENGTH,
                 number_of_stems=NUMBER_OF_STEMS,
                 number_of_affixes=NUMBER_OF_AFFIXES,
                 network_type=network_type,
                 iterations=ITERATIONS,
                 rules=rules,
                 adoption_policy=adoption_policy,
+                adoption_prob=ADOPTION_PROB,
                 form_is_target=str(form_is_target).lower(),
                 compression=compression,
                 compression_start=COMPRESSION_START,

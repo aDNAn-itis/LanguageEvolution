@@ -37,6 +37,11 @@ NUMBER_OF_AGENTS = flags.DEFINE_integer(
   20,
   "Number of agents",
 )
+UTTERANCE_LENGTH = flags.DEFINE_integer(
+  "utterance_length",
+  100,
+  "Utterance length",
+)
 NUMBER_OF_STEMS = flags.DEFINE_integer(
   "number_of_stems",
   500,
@@ -61,6 +66,11 @@ ADOPTION_POLICY = flags.DEFINE_list(
   "adoption_policy",
   ["bernoulli"],
   "Adoption policies",
+)
+ADOPTION_PROB = flags.DEFINE_float(
+  "adoption_prob",
+  0.05,
+  "Adoption probability",
 )
 FORM_IS_TARGET = flags.DEFINE_list(
   "form_is_target",
@@ -155,6 +165,7 @@ def make_entry() -> Dict[str, Any]:
     "iterations": ITERATIONS.value,
     "network_type": NETWORK_TYPE.value,
     "adoption_policy": ADOPTION_POLICY.value,
+    "adoption_prob": ADOPTION_PROB.value,
     "form_is_target": FORM_IS_TARGET.value,
     "cascade_agent_selection": CASCADE_AGENT_SELECTION.value,
     "compression": COMPRESSION.value,
@@ -162,6 +173,7 @@ def make_entry() -> Dict[str, Any]:
     "allow_all_initial_rules": ALLOW_ALL_INITIAL_RULES.value,
     "create_dendrograms": CREATE_DENDROGRAMS.value,
     "number_of_agents": NUMBER_OF_AGENTS.value,
+    "utterance_length": UTTERANCE_LENGTH.value,
   }
 #        --data_dir="{{ data_dir }}/{{ experiment }}_output" \
 
