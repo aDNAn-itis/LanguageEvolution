@@ -72,6 +72,7 @@ class Morphology:
         slot_frequencies: Sequence[float],
         cascade: phonrules.Cascade,
         origin_dialect_idx: int = 0,
+        seed: int = -1,
     ) -> None:
         self.word_forms = {}
         self.affix_list = affix_list
@@ -91,6 +92,10 @@ class Morphology:
         self._compute_signatures_and_paradigms()
         self.patterns = defaultdict(list)
         self.pattern_probability_mass = defaultdict(float)
+        if seed > -1:
+            self.rng = np.random.default_rng(seed=seed)
+        else:
+            self.rng = np.random.default_rng()
 
     def _gen_forms(self, cumulative: bool = False):
         for stem, stem_prob in zip(self.stem_list, self.stem_probabilities):
@@ -579,12 +584,12 @@ class Morphology:
           A sequence of tuples of the form (stem_index, affix_index, form)
         """
         result = []
-        stem_indices = np.random.choice(
+        stem_indices = self.rng.choice(
             range(len(self.stem_list)),
             n,
             p=self.stem_probabilities,
         )
-        affix_indices = np.random.choice(
+        affix_indices = self.rng.choice(
             range(len(self.affix_list)),
             n,
             p=self.slot_probabilities,

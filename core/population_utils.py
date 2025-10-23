@@ -225,6 +225,7 @@ def build_morphologies_with_cache(
             cascade=cascades[d_idx],
             slot_frequencies=gen_relative_frequencies(affs),
             origin_dialect_idx=int(d_idx),
+            seed=seed,
         )
         morphs.append(morph)
 

@@ -148,6 +148,38 @@ class MorphologyTester(absltest.TestCase):
         self.assertEqual(morphology.get_form(stem_index=0, affix_index=1), "ab'a+t'o")
 
 
+    def test_rng(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka", "t'i", "no"]
+        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        rules = [
+            [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
+            [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
+            [rule_lib.DEL_SCHWA],
+            [rule_lib.VOICING_ASSIMILATION],
+            [rule_lib.NASAL_ASSIMILATION],
+        ]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        forms = morphology.random_generation(n=100)
+        self.assertEqual(forms[0][-1], "'ilba+no")
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=123,
+        )
+        forms = morphology.random_generation(n=100)
+        self.assertEqual(forms[0][-1], "kib'i+t'i")
+
 
 if __name__ == "__main__":
     absltest.main()
