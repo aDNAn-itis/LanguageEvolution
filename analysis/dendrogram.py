@@ -40,13 +40,21 @@ def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
   lexicons = {}
   for path in paths:
     agent = "_".join(path.split("/")[-1].split("_")[:2])
-    lexicons[agent] = []
     with open(path) as s:
       for line in s:
         toks = line.strip().split("\t")
-        forms = [f.split(MORPH_BOUNDARY)[0] for f in toks[-1].split()]
+        if len(toks) == 8:  # Last field is dialect
+          form_field = toks[-2]
+          dialect = int(toks[-1])
+        else:
+          form_field = toks[-1]
+          dialect = -1
+        forms = [f.split(MORPH_BOUNDARY)[0] for f in form_field.split()]
         endings = toks[4].split(", ")
-        lexicons[agent].append((forms, endings))
+        agent_key = agent if dialect == -1 else f"{agent}/{dialect}"
+        if agent_key not in lexicons:
+          lexicons[agent_key] = []
+        lexicons[agent_key].append((forms, endings))
   return lexicons
 
 
@@ -86,7 +94,7 @@ def build_tree(
   condensed_matrix = squareform(mat)
   linkage_matrix = linkage(condensed_matrix, method="average")
   plt.figure(figsize=(10, 7))
-  dendrogram(linkage_matrix, labels=agents)
+  dendrogram(linkage_matrix, labels=agents, leaf_rotation=45)
   grain = "fine" if FINE_GRAINED.value else "coarse"
   title = (
     f"Form/affix-pattern distances, {grain}, seed {seed}, step {tick}"
@@ -98,6 +106,7 @@ def build_tree(
   if YTOP.value > -1:
     plt.ylim(0, YTOP.value)
   png_path = (f"{outputdir}/tick_{tick:05d}_seed{seed}.png")
+  plt.tight_layout()
   plt.savefig(png_path)
   buf = io.BytesIO()
   plt.savefig(buf, format="PNG")
