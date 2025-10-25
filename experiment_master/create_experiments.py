@@ -102,11 +102,16 @@ CREATE_DENDROGRAMS = flags.DEFINE_bool(
   True,
   "Whether or not to create dendrograms at the end of each experiments.",
 )
+FEEDING_DATA = flags.DEFINE_string(
+  "feeding_data",
+  "rules_*.tsv",
+  "Glob for rules from feeding_data subdirectory to use --- defaults to all",
+)
 
 
 def compile_rule_suggestions() -> Sequence[Sequence[Union[int, str]]]:
   feeding_data = glob.glob(
-    "experiment_master/feeding_data/rules_*.tsv"
+    f"experiment_master/feeding_data/{FEEDING_DATA.value}"
   )
   data = []
 
