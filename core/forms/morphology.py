@@ -92,8 +92,12 @@ class Morphology:
         self._compute_signatures_and_paradigms()
         self.patterns = defaultdict(list)
         self.pattern_probability_mass = defaultdict(float)
-        if seed > -1:
-            self.rng = np.random.default_rng(seed=seed)
+        self.seed = seed
+        self._initialize_rng()
+
+    def _initialize_rng(self):
+        if self.seed > -1:
+            self.rng = np.random.default_rng(seed=self.seed)
         else:
             self.rng = np.random.default_rng()
 
@@ -614,6 +618,7 @@ class Morphology:
             "cascade_rules": list(getattr(self.cascade, "rule_names", []) or []),
             "origin_dialect_idx": self.origin_dialect_idx,
             "forms": forms,
+            "seed": self.seed,
         }
 
     @classmethod
@@ -625,6 +630,7 @@ class Morphology:
         forms = list(payload["forms"])
         rule_names = list(payload.get("cascade_rules", []) or [])
         origin_dialect_idx = int(payload.get("origin_dialect_idx", 0))
+        seed = int(payload.get("seed", 0))
 
         if rule_names:
             rules = [phonrules.RULES[name] for name in rule_names]
@@ -664,6 +670,8 @@ class Morphology:
         obj._compute_signatures_and_paradigms()
         obj.patterns = defaultdict(list)
         obj.pattern_probability_mass = defaultdict(float)
+        obj.seed = seed
+        obj._initialize_rng()
         return obj
 
     def compute_below_threshold_signatures(self, prob) -> Sequence[Tuple[int]]:

@@ -180,6 +180,32 @@ class MorphologyTester(absltest.TestCase):
         forms = morphology.random_generation(n=100)
         self.assertEqual(forms[0][-1], "kib'i+t'i")
 
+    def test_serialization(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka", "t'i", "no"]
+        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        rules = [
+            [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
+            [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
+            [rule_lib.DEL_SCHWA],
+            [rule_lib.VOICING_ASSIMILATION],
+            [rule_lib.NASAL_ASSIMILATION],
+        ]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        serialized = morphology.to_serializable()
+        new_obj = morph.Morphology.from_serializable(serialized)
+        lexicon = morphology.dump_lexicon()
+        new_lexicon = new_obj.dump_lexicon()
+        self.assertEqual(lexicon, new_lexicon)
+
 
 if __name__ == "__main__":
     absltest.main()
