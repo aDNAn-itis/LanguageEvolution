@@ -43,7 +43,8 @@ CREATE_DENDROGRAMS = True
 # Marks a configuration as high or low productivity when it comes to generating
 # variation:
 PRODUCTIVITY = "NA"
-
+COMPRESSION_THRESH = 0.6
+COMPRESSION_WEIGHTED = False
 
 YAML_TEMPLATE = Template(
 
@@ -83,7 +84,8 @@ agent:
       - compression:
           method: drastic
           params:
-            thresh: 0.6
+            thresh: {{ compression_thresh }}
+            weighted: {{ compression_weighted }}
     schedule:
       k: {{ compression_start }}
       repeat: false  # switch once after k
@@ -241,7 +243,11 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               data_dir = f"{data_dir}/adoption_prob.{ADOPTION_PROB}"
               data_dir = f"{data_dir}/utterance_length.{UTTERANCE_LENGTH}"
               data_dir = f"{data_dir}/form_is_target.{form_is_target}"
-              data_dir = f"{data_dir}/compression.{compression}"
+              comp = (
+                f"compression.{compression}_{COMPRESSION_THRESH}_"
+                f"{COMPRESSION_WEIGHTED}"
+              )
+              data_dir = f"{data_dir}/{comp}"
               data_dir = f"{data_dir}/rule_type.{rule_type}"
               data_dir = f"{data_dir}/cas.{cascade_agent_selection}"
               os.makedirs(data_dir, exist_ok=True)
@@ -265,6 +271,8 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
                 form_is_target=str(form_is_target).lower(),
                 compression=compression,
                 compression_start=COMPRESSION_START,
+                compression_thresh=COMPRESSION_THRESH,
+                compression_weighted=COMPRESSION_WEIGHTED,
                 cascade_events=cascade_events,
                 data_dir=data_dir,
                 cache_dir=f"{data_dir}/cache",

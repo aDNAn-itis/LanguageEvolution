@@ -18,19 +18,29 @@ class CompressionPolicy(ABC):
 
 
 class DrasticSimplify(CompressionPolicy):
-    def __init__(self, *, thresh: float = 0.9, seed: Optional[int] = None):
+    def __init__(
+            self,
+            *,
+            thresh: float = 0.9,
+            weighted: bool = False,  # Weight signatures by stem probability.
+            seed: Optional[int] = None,
+    ):
         self.thresh = thresh
+        self.weighted = weighted
 
     def __call__(self, m: morph.Morphology) -> bool:
-        return self._simplify(m, self.thresh)
+        return self._simplify(m, self.thresh, self.weighted)
 
     @staticmethod
-    def _simplify(m: morph.Morphology, thresh: float) -> bool:
+    def _simplify(m: morph.Morphology, thresh: float, weighted: bool) -> bool:
         stats = defaultdict(lambda: defaultdict(int))
         sigs = []
-        for stem in m.stem_list:
+        for stem, prob in zip(m.stem_list, m.stem_probabilities):
             sig = m.stem_alternation_signature(stem)
-            stats[str(set(sig))][sig] += 1
+            if weighted:
+                stats[str(set(sig))][sig] += prob
+            else:
+                stats[str(set(sig))][sig] += 1
             sigs.append(sig)
 
         replacements = {}
