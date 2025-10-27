@@ -104,6 +104,7 @@ def set_vars(entry):
   y.ALLOW_ALL_INITIAL_RULES = entry["allow_all_initial_rules"]
   y.CREATE_DENDROGRAMS = entry["create_dendrograms"]
   y.PRODUCTIVITY = entry["productivity"]
+  y.SPLIT_STEP = entry["split_step"]
   y.RULES = parse_rules(entry)
 
 

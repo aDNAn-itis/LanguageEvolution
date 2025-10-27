@@ -45,6 +45,8 @@ CREATE_DENDROGRAMS = True
 PRODUCTIVITY = "NA"
 COMPRESSION_THRESH = 0.6
 COMPRESSION_WEIGHTED = False
+# If positive, split the population in twain at this step.
+SPLIT_STEP = -1
 
 YAML_TEMPLATE = Template(
 
@@ -105,9 +107,14 @@ population:
 
 simulation:
   iterations: {{ iterations }}
-{% if cascade_events %}
+{% if cascade_events or split_event %}
   events:
+{% endif %}
+{% if cascade_events %}
 {{ cascade_events }}
+{% endif %}
+{% if split_event %}
+{{ split_event }}
 {% endif %}
 
 output:
@@ -160,6 +167,21 @@ CASCADE_EVENT = Template(
 
 )
 
+SPLIT_EVENT = Template(
+
+"""
+    - tick: {{ tick }}
+      type: "split"
+      params:
+        num_components: 2
+        within_kind: keep
+        partition_method: preserve_structure
+        seed: 101
+
+""".strip("\n")
+
+)
+
 SCRIPT = Template(
 
 """
@@ -181,7 +203,6 @@ fi
 )
 
 
-
 def make_cascade_events(
     rules: Sequence[Sequence["str"]],
     agent_selection: str,
@@ -199,6 +220,12 @@ def make_cascade_events(
     )
     events.append(event)
   return "\n".join(events)
+
+
+def make_split_event() -> str:
+  if SPLIT_STEP > -1:
+    return SPLIT_EVENT.render(tick=SPLIT_STEP)
+  return ""
 
 
 def _flatten_rules(rules: Sequence[Sequence["str"]]) -> Sequence[str]:
@@ -237,7 +264,8 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               cascade_events_list.append(("no_cascade", "", flat_rules))
             for cascade_agent_selection, cascade_events, rules in cascade_events_list:
               rule_type = "initial" if rules else "cascade"
-              data_dir = f"{DATA_DIR}/seed.{seed}"
+              split_pop = f"_split_pop_{SPLIT_STEP}" if SPLIT_STEP > -1 else ""
+              data_dir = f"{DATA_DIR}/seed.{seed}{split_pop}"
               data_dir = f"{data_dir}/nettype.{network_type}"
               data_dir = f"{data_dir}/adopt.{adoption_policy}"
               data_dir = f"{data_dir}/adoption_prob.{ADOPTION_PROB}"
@@ -276,6 +304,7 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
                 cascade_events=cascade_events,
                 data_dir=data_dir,
                 cache_dir=f"{data_dir}/cache",
+                split_event=make_split_event(),
               )
               with open(yaml_path, "w") as s:
                 s.write(f"{yaml}\n")

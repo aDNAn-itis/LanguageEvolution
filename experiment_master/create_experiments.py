@@ -81,6 +81,11 @@ FORM_IS_TARGET = flags.DEFINE_list(
 CASCADE_AGENT_SELECTION = flags.DEFINE_list(
   "cascade_agent_selection", ["degree_low"], "Cascade agent selection choices",
 )
+SPLIT_STEP = flags.DEFINE_integer(
+  "split_step",
+  -1,
+  "Split the population in 2 at this step",
+)
 COMPRESSION = flags.DEFINE_list(
   "compression",
   ["true"],
@@ -191,6 +196,7 @@ def make_entry() -> Dict[str, Any]:
     "create_dendrograms": CREATE_DENDROGRAMS.value,
     "number_of_agents": NUMBER_OF_AGENTS.value,
     "utterance_length": UTTERANCE_LENGTH.value,
+    "split_step": SPLIT_STEP.value,
   }
 #        --data_dir="{{ data_dir }}/{{ experiment }}_output" \
 
