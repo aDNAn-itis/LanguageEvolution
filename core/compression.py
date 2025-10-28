@@ -33,7 +33,7 @@ class DrasticSimplify(CompressionPolicy):
 
     @staticmethod
     def _simplify(m: morph.Morphology, thresh: float, weighted: bool) -> bool:
-        stats = defaultdict(lambda: defaultdict(int))
+        stats = defaultdict(lambda: defaultdict(float))
         sigs = []
         for stem, prob in zip(m.stem_list, m.stem_probabilities):
             sig = m.stem_alternation_signature(stem)
