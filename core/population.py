@@ -468,6 +468,8 @@ class Population:
         if comp_attr:
             for ag in self.agents:
                 ag.component = int(comp_attr.get(ag.idx, 0))
+                # Mirror onto morphology so downstream writers can read it directly
+                ag.morphology.component = ag.component
             return
         # Fallback: derive from connected components
         comp_map = {}
@@ -476,6 +478,7 @@ class Population:
                 comp_map[node] = comp_id
         for ag in self.agents:
             ag.component = comp_map.get(ag.idx, 0)
+            ag.morphology.component = ag.component
 
     def compute_system_rewards(self) -> Dict[str, float]:
         """Computes the system rewards.

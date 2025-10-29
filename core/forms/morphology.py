@@ -716,7 +716,8 @@ class Morphology:
                 stem = entry[2]
                 forms = " ".join(entry[3:])
                 dialect_idx = int(getattr(self, "origin_dialect_idx", 0))
-                stream.write(f"{t}\t{s}\t{sig}\t{pname}\t{par}\t{stem}\t{forms}\t{dialect_idx}\n")
+                component_id = int(getattr(self, "component", 0))
+                stream.write(f"{t}\t{s}\t{sig}\t{pname}\t{par}\t{stem}\t{forms}\t{dialect_idx}\t{component_id}\n")
 
     def compute_morphology_statistics(self) -> Dict[str, float]:
         """Computes the purely morphological component of the system rewards.

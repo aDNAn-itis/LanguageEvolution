@@ -261,6 +261,7 @@ def _write_agent_detailed_stats(population, tick: int, detailed_dir: Path) -> No
             stm.write(f"{ag}\n")
             # Record the agent's dialect index
             stm.write(f"dialect_idx={ag.dialect_idx}\n")
+            stm.write(f"component_id={ag.component}\n")
 
             patterns = ag.morphology.stem_alternate_pattern_stats()
             pp = ag.morphology.pattern_probability_mass
