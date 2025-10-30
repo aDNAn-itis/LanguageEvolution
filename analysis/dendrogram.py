@@ -14,6 +14,7 @@ from PIL import Image
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import squareform
 
+from lexicon_splitter import load_lexicon
 from typing import Dict, Sequence, Tuple
 
 
@@ -40,21 +41,17 @@ def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
   lexicons = {}
   for path in paths:
     agent = "_".join(path.split("/")[-1].split("_")[:2])
-    with open(path) as s:
-      for line in s:
-        toks = line.strip().split("\t")
-        if len(toks) == 8:  # Last field is dialect
-          form_field = toks[-2]
-          dialect = int(toks[-1])
-        else:
-          form_field = toks[-1]
-          dialect = -1
-        forms = [f.split(MORPH_BOUNDARY)[0] for f in form_field.split()]
-        endings = toks[4].split(", ")
-        agent_key = agent if dialect == -1 else f"{agent}/{dialect}"
-        if agent_key not in lexicons:
-          lexicons[agent_key] = []
-        lexicons[agent_key].append((forms, endings))
+    entries = load_lexicon(path)
+    for entry in entries:
+      form_field = entry["forms"]
+      dialect = entry["dialect_idx"]
+      component = entry["component_idx"]
+      forms = [f.split(MORPH_BOUNDARY)[0] for f in form_field.split()]
+      endings = entry["endings"].split(", ")
+      agent_key = agent if dialect == -1 else f"{agent}/{dialect}/{component}"
+      if agent_key not in lexicons:
+        lexicons[agent_key] = []
+      lexicons[agent_key].append((forms, endings))
   return lexicons
 
 
