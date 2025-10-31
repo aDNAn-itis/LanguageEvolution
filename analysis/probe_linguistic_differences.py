@@ -12,6 +12,7 @@ phonological rules, assuming these are all introduced in a cascade later.
 import collections
 import csv
 import glob
+import lexicon_splitter as ls
 
 from absl import app
 from absl import flags
@@ -27,7 +28,7 @@ YAML = flags.DEFINE_string("yaml", None, "Path to experiment's YAML specs")
 INITIAL_LEXICON = flags.DEFINE_string(
   "initial_lexicon",
   None,
-  "Path to initiallexicon",
+  "Path to initial lexicon",
 )
 FINAL_LEXICONS = flags.DEFINE_string(
   "final_lexicons",
@@ -61,22 +62,20 @@ def load_rules(config: Dict) -> Sequence[pr.RuleSchema]:
 def load_lexicon() -> Sequence[str]:
   entries = []
   affix_sanity = set()
-  with open(INITIAL_LEXICON.value) as s:
-    reader = csv.reader(s, delimiter="\t")
-    for row in reader:
-      stem_sanity = set()
-      affixes = row[4]
-      affix_sanity.add(affixes)
-      stem = row[5]
-      forms = row[6]
-      for form in forms.split():
-        base = form.split("+")[0]
-        stem_sanity.add(base)
-      if len(stem_sanity) > 1:
-        logging.warning(
-          f"More than one stem for `{base}`: is this an initial lexicon?"
-        )
-      entries.append((affixes, stem))
+  for entry in ls.load_lexicon(INITIAL_LEXICON.value):
+    stem_sanity = set()
+    affixes = entry["endings"]
+    affix_sanity.add(affixes)
+    stem = entry["stem"]
+    forms = entry["forms"]
+    for form in forms.split():
+      base = form.split("+")[0]
+      stem_sanity.add(base)
+    if len(stem_sanity) > 1:
+      logging.warning(
+        f"More than one stem for `{base}`: is this an initial lexicon?"
+      )
+    entries.append((affixes, stem))
   if len(affix_sanity) > 1:
     logging.warning("More than one set of affixes: is this an initial lexicon?")
   return entries
