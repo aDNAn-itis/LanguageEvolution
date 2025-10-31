@@ -1,6 +1,6 @@
 import core.phonology.phonrules as phonrules
 import core.forms.synonyms as synonyms
-from .utils import rem_accent, stem_and_suffix, make_form
+from .utils import rem_accent, stem_and_affix, make_form
 
 from typing import Sequence, Tuple
 
@@ -80,11 +80,11 @@ class WordForms:
         return forms
 
     def _reset_sa_signature_and_paradigm_pattern(self):
-        stems_and_suffixes = [stem_and_suffix(s) for s in self.forms]
-        self.paradigm_pattern = tuple([s[1] for s in stems_and_suffixes])
+        stems_and_affixes = [stem_and_affix(s) for s in self.forms]
+        self.paradigm_pattern = tuple([s[1] for s in stems_and_affixes])
         self.stem_alternation_signature = tuple(
             strings_to_signature(
-                [rem_accent(stem_and_suffix(s)[0]) for s in self.forms],
+                [rem_accent(stem_and_affix(s)[0]) for s in self.forms],
             )
         )
 

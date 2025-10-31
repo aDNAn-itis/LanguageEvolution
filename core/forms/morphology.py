@@ -12,7 +12,7 @@ from typing import Sequence, Tuple, Union
 import logging
 
 from .utils import (
-    stem_and_suffix,
+    stem_and_affix,
     make_form,
     zipf,
     p_from_inclusion_exclusion,
@@ -291,21 +291,21 @@ class Morphology:
                 reset_signature=True,
             )
         else:
-            ur_stem, ur_suffix = stem_and_suffix(
+            ur_stem, ur_affix = stem_and_affix(
                 self.word_forms[stem].forms[affix_index],
             )
-            new_stem, new_suffix = stem_and_suffix(form)
+            new_stem, new_affix = stem_and_affix(form)
             if stem_form_is_target:
                 for ai in range(len(self.affix_list)):
-                    this_stem, this_suffix = stem_and_suffix(
+                    this_stem, this_affix = stem_and_affix(
                         self.word_forms[stem].forms[ai],
                     )
                     if this_stem == ur_stem:
                         if ai == affix_index:
-                            # Inherit the new suffix in this case!!!
+                            # Inherit the new affix in this case!!!
                             new_form = form
                         else:
-                            new_form = make_form(new_stem, this_suffix)
+                            new_form = make_form(new_stem, this_affix)
                         self.word_forms[stem].set_form(
                             ai, new_form, reset_signature=True
                         )
@@ -317,15 +317,15 @@ class Morphology:
             if affix_form_is_target:
                 for si, other_lexeme in enumerate(self.stem_list):
                     for ai in range(len(self.affix_list)):
-                        this_stem, this_suffix = stem_and_suffix(
+                        this_stem, this_affix = stem_and_affix(
                             self.word_forms[other_lexeme].forms[ai],
                         )
-                        if this_suffix == ur_suffix and new_suffix != ur_suffix:
+                        if this_affix == ur_affix and new_affix != ur_affix:
                             if si == stem_index and ai == affix_index:
                                 # Inherit the new stem in this case!!!
                                 new_form = form
                             else:
-                                new_form = make_form(this_stem, new_suffix)
+                                new_form = make_form(this_stem, new_affix)
                             self.word_forms[other_lexeme].set_form(
                                 ai,
                                 new_form,
@@ -359,16 +359,16 @@ class Morphology:
         if max(new_signature) > old_sig_max:
             msg = f"Warning: {new_signature} has more slots than {old_signature}"
             logging.info(msg)
-        stems_and_suffixes = [stem_and_suffix(s) for s in word_form.forms]
+        stems_and_affixes = [stem_and_affix(s) for s in word_form.forms]
         idx_to_str = {
-            i: b for i, b in zip(old_signature, [s[0] for s in stems_and_suffixes])
+            i: b for i, b in zip(old_signature, [s[0] for s in stems_and_affixes])
         }
         new_stems = [idx_to_str[min(idx, old_sig_max)] for idx in new_signature]
         new_forms = [
             make_form(b, a)
             for b, a in zip(
                 new_stems,
-                [s[1] for s in stems_and_suffixes],
+                [s[1] for s in stems_and_affixes],
             )
         ]
         for idx, form in enumerate(new_forms):
@@ -407,7 +407,7 @@ class Morphology:
     # static?
     def signature_from_slots(self, forms):
         return strings_to_signature(
-            [stem_and_suffix(f, deaccent=True)[0] for f in forms],
+            [stem_and_affix(f, deaccent=True)[0] for f in forms],
         )
 
     def create_stem_alternate_patterns(self) -> synonyms.SynonymSystem:
@@ -419,7 +419,7 @@ class Morphology:
         synsets = []
         for i, stem in enumerate(self.stem_list):
             targets_plus_environments = [
-                stem_and_suffix(f, deaccent=True) for f in self.word_forms[stem].forms
+                stem_and_affix(f, deaccent=True) for f in self.word_forms[stem].forms
             ]
             # Least probability of a given slot's form
             stem_prob = self.stem_probabilities[i]
@@ -473,16 +473,16 @@ class Morphology:
             stem = self.stem_list[i]
             bases = []
             base_map = {}
-            suffixes = []
+            affixes = []
             for form in self.word_forms[stem].forms:
-                base, suffix = stem_and_suffix(form)
+                base, affix = stem_and_affix(form)
                 rbase = rem_accent(base)
-                suffixes.append(suffix)
+                affixes.append(affix)
                 if rbase not in bases:
                     bases.append(rbase)
                     base_map[rbase] = base
             new_forms = []
-            for j, suf in zip(new_signature, suffixes):
+            for j, suf in zip(new_signature, affixes):
                 new_forms.append(make_form(base_map[bases[j]], suf))
             self.word_forms[stem].set_forms(new_forms)
         msg = f"Updated morphology with {old_signature} -> {new_signature}"
@@ -500,7 +500,7 @@ class Morphology:
         for i, stem in enumerate(self.stem_list):
             signature = strings_to_signature(
                 [
-                    stem_and_suffix(f, deaccent=True)[0]
+                    stem_and_affix(f, deaccent=True)[0]
                     for f in self.word_forms[stem].forms
                 ],
             )

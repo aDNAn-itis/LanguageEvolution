@@ -17,15 +17,15 @@ def rem_accent(form):
     return form.replace('"', "").replace("'", "")
 
 
-def stem_and_suffix(form, deaccent=False):
-    stem, suffixes = form.split(rules.MORPH_BOUNDARY, 1)
+def stem_and_affix(form, deaccent=False):
+    stem, affixes = form.split(rules.MORPH_BOUNDARY, 1)
     if deaccent:
-        stem, suffixes = rem_accent(stem), rem_accent(suffixes)
-    return stem, suffixes
+        stem, affixes = rem_accent(stem), rem_accent(affixes)
+    return stem, affixes
 
 
-def make_form(stem: str, suffixes: str):
-    return f"{stem}{rules.MORPH_BOUNDARY}{suffixes}"
+def make_form(stem: str, affixes: str):
+    return f"{stem}{rules.MORPH_BOUNDARY}{affixes}"
 
 
 # From https://docs.python.org/3/library/itertools.html
