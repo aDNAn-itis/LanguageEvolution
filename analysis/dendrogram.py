@@ -14,6 +14,7 @@ from PIL import Image
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import squareform
 
+from distance import build_distance_matrix
 from lexicon_splitter import load_lexicon
 from typing import Dict, Sequence, Tuple
 
@@ -53,31 +54,6 @@ def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
         lexicons[agent_key] = []
       lexicons[agent_key].append((forms, endings))
   return lexicons
-
-
-def build_distance_matrix(lexicons: Dict[str, Sequence[str]]):
-  dim = len(lexicons)
-  mat = np.zeros([dim, dim])
-  agents = sorted(list(lexicons.keys()))
-
-  def diff(forms1, forms2):
-    if not FINE_GRAINED.value:
-      return 0 if forms1 == forms2 else 1
-    dist = 0
-    for (f1, f2) in zip(forms1, forms2):
-      if f1 != f2:
-        dist += 1
-    return dist / len(forms1)
-
-  for i in range(dim):
-    for j in range(i + 1, dim):
-      dist = 0
-      for (sig1, sig2) in zip(lexicons[agents[i]], lexicons[agents[j]]):
-        dist += diff(sig1[0], sig2[0])
-        dist += diff(sig1[1], sig2[1])
-      mat[j, i] = dist
-      mat[i, j] = dist
-  return mat, agents
 
 
 def build_tree(
@@ -152,7 +128,7 @@ def main(unused_argv):
   os.makedirs(outputdir, exist_ok=True)
   for tick in get_ticks():
     lexicons = load_lexicons(tick)
-    mat, agents = build_distance_matrix(lexicons)
+    mat, agents = build_distance_matrix(lexicons, FINE_GRAINED.value)
     imgs.append(build_tree(mat, agents, tick, seed, expt_path, outputdir))
     logging.info(f"{tick}")
     plt.close()
