@@ -51,7 +51,7 @@ def build_distance_matrices(
   component_distances = defaultdict(Tuple[np.array, Sequence[str]])
   for component in component_lexicons:
     lexicons = component_lexicons[component]
-    mat, agents = build_distance_matrix(lexicons, fine_grained=True)
+    mat, agents = build_distance_matrix(lexicons, levenshtein=True)
     component_distances[component] = mat, agents
   return component_distances
 
@@ -107,7 +107,7 @@ def highlight_differences(
         # forms, endings
         f1, e1 = centroid_lexicons[a1][i]
         f2, e2 = centroid_lexicons[a2][i]
-        d += diff(f1, f2, fine_grained=True) + diff(e1, e2, fine_grained=True)
+        d += diff(f1, f2, levenshtein=True) + diff(e1, e2, levenshtein=True)
     diffs.append(d)
 
   def build_agent_forms(forms, endings):
@@ -147,7 +147,7 @@ def highlight_differences_html(
       for a2 in range(a1 + 1, na):
         f1, e1 = centroid_lexicons[a1][i]
         f2, e2 = centroid_lexicons[a2][i]
-        d += diff(f1, f2, fine_grained=True) + diff(e1, e2, fine_grained=True)
+        d += diff(f1, f2, levenshtein=True) + diff(e1, e2, levenshtein=True)
     diffs.append(d)
 
   def build_agent_forms(forms, endings):

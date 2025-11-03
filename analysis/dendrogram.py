@@ -22,6 +22,11 @@ FINE_GRAINED = flags.DEFINE_bool(
   False,
   "Fine-grained comparison",
 )
+LEVENSHTEIN = flags.DEFINE_bool(
+  "levenshtein",
+  False,
+  "Use Levenshtein distance",
+)
 LEXICONDIR = flags.DEFINE_string(
   "lexicondir",
   None,
@@ -48,6 +53,7 @@ def build_tree(
   plt.figure(figsize=(10, 7))
   dendrogram(linkage_matrix, labels=agents, leaf_rotation=45)
   grain = "fine" if FINE_GRAINED.value else "coarse"
+  grain = "levenshtein" if LEVENSHTEIN.value else grain
   title = (
     f"Form/affix-pattern distances, {grain}, seed {seed}, step {tick}"
   )
@@ -110,7 +116,11 @@ def main(unused_argv):
       f"{LEXICONDIR.value}/agent_*_{tick:02d}_lexicon.txt",
       tick,
     )
-    mat, agents = build_distance_matrix(lexicons, FINE_GRAINED.value)
+    mat, agents = build_distance_matrix(
+      lexicons,
+      FINE_GRAINED.value,
+      LEVENSHTEIN.value,
+    )
     imgs.append(build_tree(mat, agents, tick, seed, expt_path, outputdir))
     logging.info(f"{tick}")
     plt.close()
