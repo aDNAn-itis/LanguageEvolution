@@ -1,7 +1,31 @@
 """Utils for distance matrix computation."""
+import glob
 import numpy as np
 
-from typing import Dict, Sequence
+from core.forms.utils import stem_and_affix
+from lexicon_splitter import load_lexicon
+from typing import Dict, Sequence, Tuple
+
+
+def load_lexicons(paths: str, tick: int) -> Dict[str, Tuple[Sequence[str]]]:
+  paths = glob.glob(paths)
+  lexicons = {}
+  for path in paths:
+    agent = "_".join(path.split("/")[-1].split("_")[:2])
+    entries = load_lexicon(path)
+    for entry in entries:
+      form_field = entry["forms"]
+      dialect = entry["dialect_idx"]
+      component = entry["component_idx"]
+      # TODO(rws): This will have to be generalized once we allow for prefixes,
+      # etc.
+      forms = [stem_and_affix(f)[0] for f in form_field.split()]
+      endings = entry["endings"].split(", ")
+      agent_key = agent if dialect == -1 else f"{agent}/{dialect}/{component}"
+      if agent_key not in lexicons:
+        lexicons[agent_key] = []
+      lexicons[agent_key].append((forms, endings))
+  return lexicons
 
 
 def diff(

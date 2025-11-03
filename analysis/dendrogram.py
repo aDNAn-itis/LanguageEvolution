@@ -9,13 +9,11 @@ import matplotlib.pyplot as plt
 from absl import app
 from absl import flags
 from absl import logging
-from core.phonology.phonemes import MORPH_BOUNDARY
 from PIL import Image
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import squareform
 
-from distance import build_distance_matrix
-from lexicon_splitter import load_lexicon
+from distance import build_distance_matrix, load_lexicons
 from typing import Dict, Sequence, Tuple
 
 
@@ -35,25 +33,6 @@ OUTPUTDIR = flags.DEFINE_string(
   "Output directory.",
 )
 YTOP = flags.DEFINE_float("ytop", -1, "Top of y range.")
-
-
-def load_lexicons(tick: int) -> Dict[str, Tuple[Sequence[str]]]:
-  paths = glob.glob(f"{LEXICONDIR.value}/agent_*_{tick:02d}_lexicon.txt")
-  lexicons = {}
-  for path in paths:
-    agent = "_".join(path.split("/")[-1].split("_")[:2])
-    entries = load_lexicon(path)
-    for entry in entries:
-      form_field = entry["forms"]
-      dialect = entry["dialect_idx"]
-      component = entry["component_idx"]
-      forms = [f.split(MORPH_BOUNDARY)[0] for f in form_field.split()]
-      endings = entry["endings"].split(", ")
-      agent_key = agent if dialect == -1 else f"{agent}/{dialect}/{component}"
-      if agent_key not in lexicons:
-        lexicons[agent_key] = []
-      lexicons[agent_key].append((forms, endings))
-  return lexicons
 
 
 def build_tree(
@@ -127,7 +106,10 @@ def main(unused_argv):
     outputdir = f"{LEXICONDIR.value}/trees"
   os.makedirs(outputdir, exist_ok=True)
   for tick in get_ticks():
-    lexicons = load_lexicons(tick)
+    lexicons = load_lexicons(
+      f"{LEXICONDIR.value}/agent_*_{tick:02d}_lexicon.txt",
+      tick,
+    )
     mat, agents = build_distance_matrix(lexicons, FINE_GRAINED.value)
     imgs.append(build_tree(mat, agents, tick, seed, expt_path, outputdir))
     logging.info(f"{tick}")

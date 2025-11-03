@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lexicon Differences Heatmap</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .info {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #666;
+        }
+        .legend {
+            text-align: center;
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            max-width: 600px;
+        }
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .legend-gradient {
+            height: 30px;
+            background: linear-gradient(to right,
+                rgb(255, 255, 204),
+                rgb(255, 237, 160),
+                rgb(254, 217, 118),
+                rgb(254, 178, 76),
+                rgb(253, 141, 60),
+                rgb(252, 78, 42),
+                rgb(227, 26, 28),
+                rgb(177, 0, 38));
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+        }
+        .container {
+            max-width: 100%;
+            overflow-x: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-weight: 600;
+        }
+        th:first-child {
+            text-align: center;
+            width: 80px;
+        }
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        td:first-child {
+            text-align: center;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        tr:hover td {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        .form-cell {
+            font-family: 'Courier New', monospace;
+            white-space: nowrap;
+        }
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #ecf0f1;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stats-item {
+            display: inline-block;
+            margin: 0 20px;
+            font-size: 0.95em;
+        }
+        .stats-label {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .stats-value {
+            color: #e74c3c;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Lexicon Differences Heatmap</h1>
+    <div class="info">
+        Comparison of lexical forms across agents, colored by divergence level
+    </div>
+
+    <div class="legend">
+        <div class="legend-title">Divergence Scale</div>
+        <div class="legend-gradient"></div>
+        <div class="legend-labels">
+            <span>Identical (0.0)</span>
+            <span>Highly Divergent (≥5.00)</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Distance</th>
+                    <th>Agent_0/Dialect_0/Component_0</th>
+                    <th>Agent_1/Dialect_1/Component_0</th>
+                    <th>Agent_2/Dialect_2/Component_1</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="background-color: rgb(255, 255, 204); color: #000000;">
+                    <td>0.00</td>
+                    <td class="form-cell">walk+s</td>
+                    <td class="form-cell">walk+s</td>
+                    <td class="form-cell">walk+s</td>
+                </tr>
+                <tr style="background-color: rgb(254, 202, 101); color: #000000;">
+                    <td>1.50</td>
+                    <td class="form-cell">talk+ing</td>
+                    <td class="form-cell">speak+ing</td>
+                    <td class="form-cell">talk+ing</td>
+                </tr>
+                <tr style="background-color: rgb(254, 202, 101); color: #000000;">
+                    <td>1.50</td>
+                    <td class="form-cell">run+s</td>
+                    <td class="form-cell">sprint+s</td>
+                    <td class="form-cell">sprint+s</td>
+                </tr>
+                <tr style="background-color: rgb(255, 255, 204); color: #000000;">
+                    <td>0.00</td>
+                    <td class="form-cell">jump+ed</td>
+                    <td class="form-cell">jump+ed</td>
+                    <td class="form-cell">jump+ed</td>
+                </tr>
+                <tr style="background-color: rgb(254, 202, 101); color: #000000;">
+                    <td>1.50</td>
+                    <td class="form-cell">sleep+ing</td>
+                    <td class="form-cell">nap+ing</td>
+                    <td class="form-cell">sleep+ing</td>
+                </tr>
+                <tr style="background-color: rgb(211, 15, 32); color: #ffffff;">
+                    <td>4.00</td>
+                    <td class="form-cell">eat+s</td>
+                    <td class="form-cell">eat+ing</td>
+                    <td class="form-cell">consume+s</td>
+                </tr>
+                <tr style="background-color: rgb(255, 255, 204); color: #000000;">
+                    <td>0.00</td>
+                    <td class="form-cell">drink+ing</td>
+                    <td class="form-cell">drink+ing</td>
+                    <td class="form-cell">drink+ing</td>
+                </tr>
+                <tr style="background-color: rgb(252, 90, 45); color: #000000;">
+                    <td>3.00</td>
+                    <td class="form-cell">think+s</td>
+                    <td class="form-cell">think+ing</td>
+                    <td class="form-cell">think+ed</td>
+                </tr>
+                <tr style="background-color: rgb(254, 202, 101); color: #000000;">
+                    <td>1.50</td>
+                    <td class="form-cell">work+ed</td>
+                    <td class="form-cell">labor+ed</td>
+                    <td class="form-cell">work+ed</td>
+                </tr>
+                <tr style="background-color: rgb(128, 0, 38); color: #ffffff;">
+                    <td>5.00</td>
+                    <td class="form-cell">play+s</td>
+                    <td class="form-cell">dance+ing</td>
+                    <td class="form-cell">perform+s</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="stats">
+        <div class="stats-item">
+            <span class="stats-label">Total Entries:</span>
+            <span class="stats-value">10</span>
+        </div>
+        <div class="stats-item">
+            <span class="stats-label">Min Divergence:</span>
+            <span class="stats-value">0.00</span>
+        </div>
+        <div class="stats-item">
+            <span class="stats-label">Max Divergence:</span>
+            <span class="stats-value">5.00</span>
+        </div>
+        <div class="stats-item">
+            <span class="stats-label">Mean Divergence:</span>
+            <span class="stats-value">1.80</span>
+        </div>
+    </div>
+</body>
+</html>
