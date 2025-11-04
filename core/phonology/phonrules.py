@@ -12,7 +12,7 @@ from pynini.lib import byte
 from pynini.lib import rewrite
 from typing import Any
 
-BOUNDARIES = [ph.MORPH_BOUNDARY, ph.WORD_BOUNDARY]
+BOUNDARIES = [ph.GAP_MARKER, ph.MORPH_BOUNDARY, ph.WORD_BOUNDARY]
 
 
 def _morph_boundary_conservation(inp: str, out: str) -> bool:

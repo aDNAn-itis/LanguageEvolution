@@ -55,6 +55,8 @@ ACCENTS = py.union(ACCENT, SECONDARY_ACCENT)
 
 MORPH_BOUNDARY = "+"
 
+GAP_MARKER = "_"   # Used to mark prefix and position of stem in circumfix.
+
 WORD_BOUNDARY = "#"
 
 # NB: This is not currently used.

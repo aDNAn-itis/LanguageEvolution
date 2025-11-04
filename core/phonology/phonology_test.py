@@ -195,6 +195,19 @@ class PhonologyTester(absltest.TestCase):
         self.assertEqual(cascade.tostring(s3), "\"abŋ+k'o")
         self.assertEqual(cascade.tostring(s4), "tp\"abŋ+k'o")
 
+    def test_prefixes(self) -> None:
+        """Tester for prefixes."""
+        logging.info("test_rule_bundles()")
+        s1 = "ko+ta_ab'at+'o"
+        s2 = "ko+ta_ab'ad+k'o"
+        s3 = "ko+ta_ab'an+k'o"
+        s4 = "ko+ta_tepab'an+k'o"
+        cascade = phonrules.Cascade(*lib.CONSERVATIVE_1)
+        self.assertEqual(cascade.tostring(s1), "ko+ta_\"abət+'o")
+        self.assertEqual(cascade.tostring(s2), "ko+ta_\"abət+k'o")
+        self.assertEqual(cascade.tostring(s3), "ko+ta_\"abəŋ+k'o")
+        self.assertEqual(cascade.tostring(s4), "ko+ta_tep\"abəŋ+k'o")
+
 
 if __name__ == "__main__":
     absltest.main()
