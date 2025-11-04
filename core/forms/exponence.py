@@ -147,7 +147,7 @@ def reconstruct_exponence(featvals: Sequence[str], forms: Sequence[str]):
   for featval, form in zip(featvals, forms):
     combos = [
       _sequence_to_form(s) for s in
-      product(*[tuple(set(["", s])) for s in form.split(MORPH_BOUNDARY)])
+      product(*[tuple(set(["", s])) for s in _form_to_sequence(form)])
     ]
     for combo in combos:
       for fv in featval.split(","):
