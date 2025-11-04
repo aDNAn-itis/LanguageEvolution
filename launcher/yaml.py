@@ -273,7 +273,7 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               data_dir = f"{data_dir}/form_is_target.{form_is_target}"
               comp = (
                 f"compression.{compression}_{COMPRESSION_THRESH}_"
-                f"{COMPRESSION_WEIGHTED}"
+                f"{COMPRESSION_WEIGHTED}_{COMPRESSION_START}"
               )
               data_dir = f"{data_dir}/{comp}"
               data_dir = f"{data_dir}/rule_type.{rule_type}"
