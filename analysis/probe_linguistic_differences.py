@@ -17,10 +17,10 @@ import lexicon_splitter as ls
 from absl import app
 from absl import flags
 from absl import logging
+from core.forms.utils import make_form
 from core.utils import build_merged_config
 from core.phonology import phonrules as pr
 from core.phonology import rule_library
-from core.phonology.phonemes import MORPH_BOUNDARY
 
 from typing import Dict, Sequence, Tuple
 
@@ -88,10 +88,9 @@ def apply_rules(
   total = collections.defaultdict(int)
   change = collections.defaultdict(int)
   examples = {}
-  bound = MORPH_BOUNDARY
   affixes = []
   for affixes, stem in entries:
-    forms = [f"{stem}{bound}{a}" for a in affixes.split()]
+    forms = [make_form(stem, a) for a in affixes.split()]
     for form in forms:
       inp = form
       for rule in rules:
