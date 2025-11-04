@@ -23,6 +23,11 @@ HTML = flags.DEFINE_string(
   None,
   "Output HTML file (overrides --outfile)",
 )
+PLOT_WINDOW = flags.DEFINE_integer(
+  "plot_window",
+  0,
+  "If >0, display a plot of the inter-agent diffs, smoothed with this window",
+)
 
 
 def get_component_lexicons(
@@ -92,6 +97,17 @@ def compute_centroid_lexicons(
   return lexicons, centroid_agents
 
 
+def plot_smoothed_diffs(diffs: Sequence[int], window: int=20) -> None:
+  diffs = np.array(diffs)
+  ndiffs = []
+  for i in range(len(diffs)):
+    next_i = i + window
+    ndiffs.append(float(np.mean(diffs[i:next_i])))
+    i = next_i
+  plt.plot(ndiffs)
+  plt.show()
+
+
 def highlight_differences(
     centroid_lexicons: Sequence[Dict[str, str]],
     centroid_agents: Sequence[str],
@@ -121,6 +137,9 @@ def highlight_differences(
     ]
     agent_forms = "\t".join(agent_forms)
     print(f"{d:0.2f}\t{agent_forms}", file=f)
+
+  if PLOT_WINDOW.value > 0:
+    plot_smoothed_diffs(diffs, window=PLOT_WINDOW.value)
 
 
 def highlight_differences_html(
@@ -369,6 +388,9 @@ def highlight_differences_html(
   # Write HTML to file
   with open(output_path, 'w', encoding='utf-8') as f:
     f.write(''.join(html_parts))
+
+  if PLOT_WINDOW.value > 0:
+    plot_smoothed_diffs(diffs, window=PLOT_WINDOW.value)
 
 
 def main(unused_argv):
