@@ -185,13 +185,6 @@ class MorphologyTester(absltest.TestCase):
         affix_list = ["ka", "t'i", "no"]
         all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
-        rules = [
-            [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
-            [rule_lib.REDUCE_VOWEL_AFTER_NON_ACCENT],
-            [rule_lib.DEL_SCHWA],
-            [rule_lib.VOICING_ASSIMILATION],
-            [rule_lib.NASAL_ASSIMILATION],
-        ]
         cascade = []
         morphology = morph.Morphology(
             stem_list=stem_list,
@@ -205,6 +198,24 @@ class MorphologyTester(absltest.TestCase):
         lexicon = morphology.dump_lexicon()
         new_lexicon = new_obj.dump_lexicon()
         self.assertEqual(lexicon, new_lexicon)
+
+    def test_circumfixation(self) -> None:
+        stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
+        affix_list = ["ka_ko", "t'i", "no_"]
+        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        self.assertEqual(morphology.get_form(0, 0), "ka_ab'a+ko")
+        self.assertEqual(morphology.get_form(0, 1), "ab'a+t'i")
+        self.assertEqual(morphology.get_form(0, 2), "no_ab'a")
+
 
 
 if __name__ == "__main__":
