@@ -7,7 +7,7 @@ import itertools
 import numpy as np
 
 from collections.abc import Iterable
-from core.phonology.phonemes import MORPH_BOUNDARY
+from core.phonology.phonemes import GAP_MARKER, MORPH_BOUNDARY
 from scipy.stats import lognorm
 from typing import Any, List, Tuple
 
@@ -17,14 +17,28 @@ def rem_accent(form):
 
 
 def stem_and_affix(form, deaccent=False):
-    stem, affixes = form.split(MORPH_BOUNDARY, 1)
+    try:
+      prefixes, rest = form.split(GAP_MARKER)
+    except ValueError:
+      prefixes, rest = "", form
+    try:
+      stem, suffixes = rest.split(MORPH_BOUNDARY, 1)
+    except ValueError:
+      stem, suffixes = rest, ""
+    affixes = f"{prefixes}{GAP_MARKER}{suffixes}" if prefixes else suffixes
     if deaccent:
         stem, affixes = rem_accent(stem), rem_accent(affixes)
     return stem, affixes
 
 
 def make_form(stem: str, affixes: str):
-    return f"{stem}{MORPH_BOUNDARY}{affixes}"
+    try:
+      prefixes, suffixes = affixes.split(GAP_MARKER)
+    except ValueError:
+      prefixes, suffixes = "", affixes
+    prefixes = f"{prefixes}{GAP_MARKER}" if prefixes else ""
+    suffixes = f"{MORPH_BOUNDARY}{suffixes}" if suffixes else ""
+    return f"{prefixes}{stem}{suffixes}"
 
 
 # From https://docs.python.org/3/library/itertools.html
