@@ -106,6 +106,11 @@ COMPRESSION_WEIGHTED = flags.DEFINE_bool(
   False,
   "Whether to weight compression statistics by stem probability.",
 )
+COMPRESSION_METHOD = flags.DEFINE_string(
+  "compression_method",
+  "drastic",
+  "Which compression method to use.",
+)
 ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
   "allow_all_initial_rules",
   False,
@@ -192,13 +197,13 @@ def make_entry() -> Dict[str, Any]:
     "compression_start": COMPRESSION_START.value,
     "compression_thresh": COMPRESSION_THRESH.value,
     "compression_weighted": COMPRESSION_WEIGHTED.value,
+    "compression_method": COMPRESSION_METHOD.value,
     "allow_all_initial_rules": ALLOW_ALL_INITIAL_RULES.value,
     "create_dendrograms": CREATE_DENDROGRAMS.value,
     "number_of_agents": NUMBER_OF_AGENTS.value,
     "utterance_length": UTTERANCE_LENGTH.value,
     "split_step": SPLIT_STEP.value,
   }
-#        --data_dir="{{ data_dir }}/{{ experiment }}_output" \
 
 
 def setup() -> Dict[str, Any]:
