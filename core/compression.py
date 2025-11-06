@@ -4,6 +4,7 @@ from typing import Optional
 
 from core.forms import morphology as morph
 from copy import deepcopy
+from math import sqrt
 
 
 class CompressionPolicy(ABC):
@@ -64,8 +65,122 @@ class DrasticSimplify(CompressionPolicy):
         return False
 
 
+class SnapToShapeSimplify(CompressionPolicy):
+    """
+    Snap signatures toward nearby frequent shapes, with a mild simplicity bias.
+    - Distance: normalized Hamming.
+    - Winner selection uses reweighted counts:  w_tilde(y) = w(y) / sqrt(k(y)),
+      where k(y) is the number of distinct values in signature y.
+    - Update a stem iff the winner's local dominance among neighbors >= thresh.
+
+    Parameters
+    ----------
+    r : float
+        Max normalized Hamming distance to count as a "neighbor" (0..1).
+        Example: r = 1/6 allows snapping if <=1 position differs for length-6 sigs.
+    thresh : float
+        Dominance threshold (0..1). Higher = fewer changes.
+    weighted : bool
+        If True, weight occurrences by m.stem_probabilities; else count stems.
+    seed : Optional[int]
+        Present for API symmetry; not used here.
+
+    Effect
+    ------
+    Pulls tails into the nearest frequent mode (preferring smaller k on ties),
+    but won’t cause a flood unless the winner is locally dominant.
+    """
+
+    def __init__(
+        self,
+        *,
+        r: float = 0.2,
+        thresh: float = 0.6,
+        weighted: bool = False,
+        seed: Optional[int] = None,
+    ):
+        self.r = r
+        self.thresh = thresh
+        self.weighted = weighted
+
+    def __call__(self, m: morph.Morphology) -> bool:
+        return self._simplify(m, self.r, self.thresh, self.weighted)
+
+    @staticmethod
+    def _simplify(m: morph.Morphology, r: float, thresh: float, weighted: bool) -> bool:
+        # 1) Collect per-stem signatures and per-stem weights.
+        stems = list(m.stem_list)
+        probs = list(m.stem_probabilities) if weighted else [1.0] * len(stems)
+        sigs = []
+        for stem in stems:
+            sig = m.stem_alternation_signature(stem)
+            sigs.append(sig)
+
+        if not sigs:
+            return False
+
+        L = len(sigs[0])
+
+        # 2) Aggregate corpus weights per unique signature (using tuple keys for dicts).
+        def as_key(sig):
+            return tuple(sig)
+
+        w = defaultdict(float)  # raw corpus weight w(y)
+        exemplar = {}           # map key -> some original object to pass back to m.set_signatures
+        for sig, p in zip(sigs, probs):
+            key = as_key(sig)
+            w[key] += p
+            if key not in exemplar:
+                exemplar[key] = sig
+
+        # Precompute k(y) per unique signature
+        k_of = {key: len(set(key)) for key in w.keys()}
+
+        # Normalized Hamming distance
+        def hamming_norm(a_key, b_key) -> float:
+            return sum(ax != bx for ax, bx in zip(a_key, b_key)) / L
+
+        # 3) For each stem, consider neighbor signatures within radius r.
+        indices, new_sigs = [], []
+        keys = list(w.keys())
+        # Precompute reweighted scores for all signatures (used many times)
+        score = {key: (w[key] / sqrt(max(1, k_of[key]))) for key in keys}
+
+        for i, sig in enumerate(sigs):
+            s_key = as_key(sig)
+
+            # Find neighbors within r (including itself; it will never trigger a change when chosen)
+            nbrs = [key for key in keys if hamming_norm(s_key, key) <= r]
+            if not nbrs:
+                continue
+
+            # Winner by reweighted score; tie-break by smaller k, then lexicographic for determinism
+            nbrs.sort(key=lambda key: (-score[key], k_of[key], key))
+            y_key = nbrs[0]
+
+            if y_key == s_key:
+                continue  # already at winner
+
+            # Local dominance among neighbors using reweighted scores
+            denom = sum(score[key] for key in nbrs)
+            if denom <= 0:
+                continue
+            D = score[y_key] / denom
+
+            if D >= thresh:
+                indices.append(i)
+                new_sigs.append(exemplar[y_key])
+
+        if indices:
+            m.set_signatures(indices, new_sigs)
+            return True
+        return False
+
+
+
 _POLICY_REGISTRY: dict[str, type[CompressionPolicy]] = {
     "drastic": DrasticSimplify,
+    "snap_to_shape": SnapToShapeSimplify,
 }
 
 
