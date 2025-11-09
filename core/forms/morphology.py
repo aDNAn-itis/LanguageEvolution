@@ -10,6 +10,7 @@ import math
 from collections import defaultdict
 from typing import Sequence, Tuple, Union
 import logging
+import sys
 
 from .utils import (
     stem_and_affix,
@@ -389,6 +390,57 @@ class Morphology:
         """
         for stem_index, new_signature in zip(stem_indices, new_signatures):
             self.set_signature(stem_index, new_signature, compute_signatures=False)
+        self._compute_signatures_and_paradigms()
+
+    def merge_paradigms(self, thresh=0.05) -> None:
+        """Merges paradigms that are too rare with the most similar paradigms.
+
+        Args:
+           thresh: Minimum probability threshold to keep paradigm.
+        """
+        removals = set()
+        for p in self.paradigm_probs:
+            if self.paradigm_probs[p] < thresh:
+                removals.add(p)
+
+        def paradigm_signature_to_list(p):
+            return [e.strip() for e in p.split(",")]
+
+        def paradigm_dist(p1, p2):
+            dist = 0
+            p1 = paradigm_signature_to_list(p1)
+            p2 = paradigm_signature_to_list(p2)
+            assert len(p1) == len(p2)
+            for i, e in enumerate(p1):
+                if p2[i] != e:
+                    dist += 1
+            return dist
+
+        replacements = {}
+        for p1 in removals:
+            best = None
+            best_dist = sys.maxsize
+            for p2 in self.paradigm_probs:
+                if p2 in removals:
+                    continue
+                dist = paradigm_dist(p1, p2)
+                if dist < best_dist:
+                    best_dist = dist
+                    best = p2
+            replacements[p1] = best
+        for stem in self.stem_list:
+            paradigm = self.word_forms[stem].paradigm_pattern_string
+            if paradigm in replacements:
+                endings = paradigm_signature_to_list(replacements[paradigm])
+                for ai, ending in enumerate(endings):
+                    this_stem, _ = stem_and_affix(
+                        self.word_forms[stem].forms[ai],
+                    )
+                    self.word_forms[stem].set_form(
+                        ai,
+                        make_form(this_stem, endings[ai]),
+                        reset_signature=True,
+                    )
         self._compute_signatures_and_paradigms()
 
     def all_forms(self) -> Sequence[Sequence[str]]:

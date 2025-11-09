@@ -151,7 +151,6 @@ class MorphologyTester(absltest.TestCase):
     def test_rng(self) -> None:
         stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
         affix_list = ["ka", "t'i", "no"]
-        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         rules = [
             [rule_lib.DEACCENT, rule_lib.IAMBIC_REVERSAL],
@@ -183,7 +182,6 @@ class MorphologyTester(absltest.TestCase):
     def test_serialization(self) -> None:
         stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
         affix_list = ["ka", "t'i", "no"]
-        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         cascade = []
         morphology = morph.Morphology(
@@ -202,7 +200,6 @@ class MorphologyTester(absltest.TestCase):
     def test_circumfixation(self) -> None:
         stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
         affix_list = ["ka_ko", "t'i", "no_"]
-        all_forms = [s.strip() for s in ALL_FORMS.split("\n")]
         slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
         cascade = []
         morphology = morph.Morphology(
@@ -216,6 +213,52 @@ class MorphologyTester(absltest.TestCase):
         self.assertEqual(morphology.get_form(0, 1), "ab'a+t'i")
         self.assertEqual(morphology.get_form(0, 2), "no_ab'a")
 
+    def test_merge_paradigms(self) -> None:
+        stem_list = [
+            "aba", "kebo", "kibi", "ilba", "ken", "go",
+            "nodo", "bodo", "godo", "frodo", "blodo", "zodo",
+        ]
+        affix_list = ["ko", "ku", "ki", "ka"]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        morphology.set_form(
+            stem_index=stem_list.index("blodo"),
+            affix_index=1,
+            form="blodo+ky",
+        )
+        morphology.set_form(
+            stem_index=stem_list.index("zodo"),
+            affix_index=1,
+            form="zodo+ky",
+        )
+        self.assertAlmostEqual(
+            morphology.paradigm_probs["ko, ku, ki, ka"],
+            0.9296,
+            3,
+        )
+        self.assertAlmostEqual(
+            morphology.paradigm_probs["ko, ky, ki, ka"],
+            0.0703,
+            3,
+        )
+        morphology.merge_paradigms(thresh=0.1)
+        self.assertAlmostEqual(
+            morphology.paradigm_probs["ko, ku, ki, ka"],
+            1.0,
+            3,
+        )
+        self.assertAlmostEqual(
+            morphology.paradigm_probs["ko, ky, ki, ka"],
+            0.0,
+            3,
+        )
 
 
 if __name__ == "__main__":
