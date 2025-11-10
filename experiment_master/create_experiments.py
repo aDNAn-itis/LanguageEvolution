@@ -101,6 +101,11 @@ COMPRESSION_THRESH = flags.DEFINE_float(
   0.6,
   "Threshold for compression.",
 )
+COMPRESSION_PARADIGM_THRESH = flags.DEFINE_float(
+  "compression_paradigm_thresh",
+  0.0,
+  "Threshold for compression of paradigms.",
+)
 COMPRESSION_WEIGHTED = flags.DEFINE_bool(
   "compression_weighted",
   False,
@@ -196,6 +201,7 @@ def make_entry() -> Dict[str, Any]:
     "compression": COMPRESSION.value,
     "compression_start": COMPRESSION_START.value,
     "compression_thresh": COMPRESSION_THRESH.value,
+    "compression_paradigm_thresh": COMPRESSION_PARADIGM_THRESH.value,
     "compression_weighted": COMPRESSION_WEIGHTED.value,
     "compression_method": COMPRESSION_METHOD.value,
     "allow_all_initial_rules": ALLOW_ALL_INITIAL_RULES.value,

@@ -24,16 +24,28 @@ class DrasticSimplify(CompressionPolicy):
             *,
             thresh: float = 0.9,
             weighted: bool = False,  # Weight signatures by stem probability.
+            paradigm_thresh: float = 0.0,
             seed: Optional[int] = None,
     ):
         self.thresh = thresh
         self.weighted = weighted
+        self.paradigm_thresh = paradigm_thresh
 
     def __call__(self, m: morph.Morphology) -> bool:
-        return self._simplify(m, self.thresh, self.weighted)
+        return self._simplify(
+            m,
+            self.thresh,
+            self.weighted,
+            self.paradigm_thresh,
+        )
 
     @staticmethod
-    def _simplify(m: morph.Morphology, thresh: float, weighted: bool) -> bool:
+    def _simplify(
+            m: morph.Morphology,
+            thresh: float,
+            weighted: bool,
+            paradigm_thresh: float,
+    ) -> bool:
         stats = defaultdict(lambda: defaultdict(float))
         sigs = []
         for stem, prob in zip(m.stem_list, m.stem_probabilities):
@@ -59,6 +71,8 @@ class DrasticSimplify(CompressionPolicy):
             if best != sig:
                 indices.append(i)
                 signatures.append(best)
+        if paradigm_thresh > 0:
+            m.merge_paradigms(thresh=paradigm_thresh)
         if indices:
             m.set_signatures(indices, signatures)
             return True
@@ -82,6 +96,8 @@ class SnapToShapeSimplify(CompressionPolicy):
         Dominance threshold (0..1). Higher = fewer changes.
     weighted : bool
         If True, weight occurrences by m.stem_probabilities; else count stems.
+    paradigm_thresh : float
+        If > 0, merge paradigms using this threshold
     seed : Optional[int]
         Present for API symmetry; not used here.
 
@@ -97,17 +113,31 @@ class SnapToShapeSimplify(CompressionPolicy):
         r: float = 0.2,
         thresh: float = 0.6,
         weighted: bool = False,
+        paradigm_thresh: float = 0.0,
         seed: Optional[int] = None,
     ):
         self.r = r
         self.thresh = thresh
         self.weighted = weighted
+        self.paradigm_thresh = paradigm_thresh
 
     def __call__(self, m: morph.Morphology) -> bool:
-        return self._simplify(m, self.r, self.thresh, self.weighted)
+        return self._simplify(
+            m,
+            self.r,
+            self.thresh,
+            self.weighted,
+            self.paradigm_thresh,
+        )
 
     @staticmethod
-    def _simplify(m: morph.Morphology, r: float, thresh: float, weighted: bool) -> bool:
+    def _simplify(
+            m: morph.Morphology,
+            r: float,
+            thresh: float,
+            weighted: bool,
+            paradigm_thresh: float,
+    ) -> bool:
         # 1) Collect per-stem signatures and per-stem weights.
         stems = list(m.stem_list)
         probs = list(m.stem_probabilities) if weighted else [1.0] * len(stems)
@@ -171,6 +201,8 @@ class SnapToShapeSimplify(CompressionPolicy):
                 indices.append(i)
                 new_sigs.append(exemplar[y_key])
 
+        if paradigm_thresh > 0:
+            m.merge_paradigms(thresh=paradigm_thresh)
         if indices:
             m.set_signatures(indices, new_sigs)
             return True

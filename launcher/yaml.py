@@ -46,6 +46,7 @@ PRODUCTIVITY = "NA"
 COMPRESSION_THRESH = 0.6
 COMPRESSION_WEIGHTED = False
 COMPRESSION_METHOD = "drastic"
+COMPRESSION_PARADIGM_THRESH = 0.0
 # If positive, split the population in twain at this step.
 SPLIT_STEP = -1
 
@@ -92,6 +93,7 @@ agent:
 {% endif %}
             thresh: {{ compression_thresh }}
             weighted: {{ compression_weighted }}
+            paradigm_thresh: {{ compression_paradigm_thresh }}
     schedule:
       k: {{ compression_start }}
       repeat: false  # switch once after k
@@ -278,7 +280,7 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               comp = (
                 f"compression.{compression}_{COMPRESSION_THRESH}_"
                 f"{COMPRESSION_WEIGHTED}_{COMPRESSION_START}_"
-                f"{COMPRESSION_METHOD}"
+                f"{COMPRESSION_METHOD}_{COMPRESSION_PARADIGM_THRESH}"
               )
               data_dir = f"{data_dir}/{comp}"
               data_dir = f"{data_dir}/rule_type.{rule_type}"
@@ -306,6 +308,7 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
                 compression_start=COMPRESSION_START,
                 compression_thresh=COMPRESSION_THRESH,
                 compression_weighted=COMPRESSION_WEIGHTED,
+                compression_paradigm_thresh=COMPRESSION_PARADIGM_THRESH,
                 compression_method=COMPRESSION_METHOD,
                 cascade_events=cascade_events,
                 data_dir=data_dir,

@@ -101,6 +101,7 @@ def set_vars(entry):
   y.COMPRESSION_START = entry["compression_start"]
   y.COMPRESSION_THRESH = entry["compression_thresh"]
   y.COMPRESSION_WEIGHTED = entry["compression_weighted"]
+  y.COMPRESSION_PARADIGM_THRESH = entry["compression_paradigm_thresh"]
   y.COMPRESSION_METHOD = entry["compression_method"]
   y.ALLOW_ALL_INITIAL_RULES = entry["allow_all_initial_rules"]
   y.CREATE_DENDROGRAMS = entry["create_dendrograms"]
