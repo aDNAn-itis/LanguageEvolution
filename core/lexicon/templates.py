@@ -149,8 +149,17 @@ S_CVCCV = _template(
     "S_CVCCV",
 )
 
+_gap = ph.GAP_MARKER
+keys = list(TEMPLATES.keys())
+
+for n1 in keys:
+    # Prefix version
+    TEMPLATES[f"{n1}_"] = TEMPLATES[n1] + _gap
+    for n2 in keys:
+        # Circumfix version
+        TEMPLATES[f"{n1}_{n2}"] = TEMPLATES[n1] + _gap + TEMPLATES[n2]
+
 
 # Template -> List
-
 def template_to_list(template: str) -> Sequence[str]:
     return list(TEMPLATES[template].paths().ostrings())
