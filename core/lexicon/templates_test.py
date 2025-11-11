@@ -69,6 +69,5 @@ class TemplateTester(absltest.TestCase):
       self.assertEqual(forms, golden)
 
 
-
 if __name__ == "__main__":
     absltest.main()
