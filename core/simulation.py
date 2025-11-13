@@ -57,7 +57,7 @@ class Simulation:
     Behavior
     --------
     - ``step(t)``: applies scheduled events for tick ``t``; runs communication,
-      adoption finalization, and extension according to the chosen scheduler;
+      adoption finalisation, and compression according to the chosen scheduler;
       performs ILM delivery and generation turnover (if enabled); records outputs
       via the ``DataCollector``.
     - ``run()``: writes an initial tick-0 snapshot, iterates ``step`` for all
@@ -136,7 +136,7 @@ class Simulation:
             for ag in self.population.agents:
                 ag.adopt_heard()
         for idx in plan["refine_order"]:
-            self.population.agents[idx].extend()
+            self.population.agents[idx].perform_scheduled_compression()
 
         # ILM per-tick delivery and generation rollover
         if self._ilm_cfg:

@@ -1,4 +1,4 @@
-seed: 42
+seed: 123
 
 
 language:
@@ -38,23 +38,11 @@ agent:
     method: bernoulli
     p: 0.05
 
-  lexicon_update:
-    steps:
-      - induction:
-          method: tree
-          params:
-            prob: 0.00003
-            criterion: log_loss
-      - compression:
-          method: drastic
-          params:
-            thresh: 0.6
-    schedule:
-      k: 10
-      repeat: false  # switch once after k
-      stages:
-        - run: ["induction"]
-        - run: ["compression"]
+  compression_policy:
+    method: drastic
+    thresh: 0.6
+  compression_interval: 10
+  compression_start: 5
 
   contact_policy:
     method: broadcast         
@@ -107,4 +95,3 @@ output:
     gifs:
       build_during_run: false
       build_at_end: true
-

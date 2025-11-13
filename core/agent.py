@@ -1,79 +1,11 @@
 import core.forms.morphology as morph
 
 from copy import deepcopy
-from typing import Optional, List
 from collections import Counter
 
 from core.adoption import make_policy as make_adoption
 from core.contact import make_policy as make_contact
 from core.compression import make_policy as make_compress
-from core.induction import make_policy as make_induce
-
-
-class LexiconUpdatePipeline:
-    """Stateful, per-agent lexicon update pipeline.
-
-    - steps: ordered list of (operation, callable)
-    - schedule: {k: int, repeat: bool, stages: [{run: [operations]}]}
-    - counter: number of times the pipeline has been invoked
-    """
-
-    def __init__(
-        self,
-        steps: list[dict],
-        schedule: dict,
-    ):
-        update_steps = []
-        for entry in steps:
-            if "compression" in entry:
-                spec = dict(entry["compression"])
-                method = spec.get("method")
-                params = dict(spec.get("params", {}))
-                cfg_in = {"method": method, **params} if method else params
-                update_steps.append(("compression", make_compress(cfg_in)))
-            elif "induction" in entry:
-                spec = dict(entry["induction"])
-                method = spec.get("method")
-                params = dict(spec.get("params", {}))
-                cfg_in = {"method": method, **params} if method else params
-                update_steps.append(("induction", make_induce(cfg_in)))
-            else:
-                raise ValueError(f"Unknown step type: {entry}")
-        self.steps = update_steps
-        self.k = int(schedule.get("k", 0))
-        self.stages = list(schedule.get("stages", []) or [])
-        self.repeat = bool(schedule.get("repeat", True))
-        self.counter = 0
-
-    def _current_stage_index(self) -> Optional[int]:
-        if not self.stages or self.k <= 0:
-            return None
-        if self.repeat:
-            return (self.counter // self.k) % len(self.stages)
-        # switch-once
-        return 0 if self.counter < self.k else min(1, len(self.stages) - 1)
-
-    def current_operations(self) -> List[str]:
-        idx = self._current_stage_index()
-        if idx is None:
-            return [op for op, _ in self.steps]
-        chosen = self.stages[idx]
-        return list(chosen.get("run", [])) if isinstance(chosen, dict) else []
-
-    def __call__(self, morphology) -> bool:
-        ops = set(self.current_operations())
-        use_filter = bool(self.stages) and self.k > 0
-        changed = False
-        for op, fn in self.steps:
-            if use_filter and op not in ops:
-                continue
-            if fn(morphology):
-                changed = True
-        self.counter += 1
-        return changed
-
-    def reset(self, step: int = 0) -> None:
-        self.counter = int(step)
 
 
 class Agent:
@@ -82,8 +14,8 @@ class Agent:
     An Agent owns a ``Morphology`` (grammar) and participates in a social
     network via bidirectional connections. It communicates with neighbors using a
     configurable contact policy, adopts heard forms via an adoption policy, and
-    updates its lexicon/morphology through a configurable lexicon update pipeline
-    (compression/induction steps with optional staged schedules).
+    updates its lexicon/morphology through a configurable compression policy
+    (e.g., snap-to-shape, drastic simplify).
 
     Parameters
     ----------
@@ -96,9 +28,9 @@ class Agent:
     adoption_params : dict
         Configuration for the adoption policy (listener-side update when hearing
         forms). Passed to ``core.adoption.make_policy``.
-    lexicon_update_params : dict
-        Configuration for ``LexiconUpdatePipeline`` (sequence and schedule of
-        compression/induction operations).
+    compression_params : dict
+        Configuration passed to ``core.compression.make_policy`` describing the
+        per-step compression behavior. Must include a ``method`` key.
     contact_policy_params : dict, default {"method": "broadcast"}
         Configuration for selecting interlocutors during communication. Passed to
         ``core.contact.make_policy``.
@@ -116,8 +48,8 @@ class Agent:
     adoption_policy : Callable
         Listener-side function implementing adoption behavior; may expose an
         optional ``finalize`` method for buffered updates.
-    lexicon_update : LexiconUpdatePipeline
-        Callable pipeline that applies extension operations to the morphology.
+    compression_policy : Callable
+        Callable compression policy applied to the morphology every tick.
     contact_policy : Callable
         Function selecting communication partners from ``other_agents``.
 
@@ -128,13 +60,13 @@ class Agent:
       adopt into their morphologies.
     - ``hear(...)``: enqueue-only listener; records received utterances.
     - ``adopt_heard()``: apply adoption logic to queued utterances.
-    - ``extend()`` / ``extend_morphology()``: applies lexicon update pipeline;
-      returns True if morphology changed.
-    - ``step()``: combined communication + adoption finalize + extension.
+    - ``compress()``: applies the compression policy; returns True if morphology
+      changed.
+    - ``step()``: combined communication + adoption finalize + compression.
 
     Notes
     -----
-    Instances are stateful and side-effectful: communication and extension can
+    Instances are stateful and side-effectful: communication and compression can
     mutate the internal morphology. The class is intentionally lightweight; most
     behavior is delegated to injected policy objects.
     """
@@ -145,7 +77,9 @@ class Agent:
         morphology: morph.Morphology,
         utterance_length: int,
         adoption_params: dict,
-        lexicon_update_params: dict,
+        compression_params: dict,
+        compression_interval: int = 1,
+        compression_start: int = 0,
         contact_policy_params: dict = {"method": "broadcast"},
     ) -> None:
         # Deep-copy so each agent can diverge.
@@ -155,7 +89,10 @@ class Agent:
         self.other_agents = []
         self.utterance_length = utterance_length
         self.adoption_policy = make_adoption(adoption_params)
-        self.lexicon_update = LexiconUpdatePipeline(**lexicon_update_params)
+        self.compression_policy = make_compress(compression_params)
+        self.compression_interval = max(1, int(compression_interval or 1))
+        self.compression_start = max(0, int(compression_start or 0))
+        self._compression_tick = 0
         self.contact_policy = make_contact(contact_policy_params)
         # Inbox for synchronous adoption policies: key = (sender_id, stem, slot, form) -> weight
         self.inbox: Counter[tuple[int, int, int, str]] = Counter()
@@ -223,25 +160,38 @@ class Agent:
         """
         return bool(self.adoption_policy(listener=self))
 
-    def extend_morphology(self) -> bool:
+    def compress(self) -> bool:
         """
-        Apply the configured ExtensionStrategy.
+        Apply the configured compression policy.
 
         Returns
         -------
         bool
             True if *any* change was made to the morphology.
         """
-        return self.lexicon_update(self.morphology)
+        return self.compression_policy(self.morphology)
+
+    def _compression_due(self) -> bool:
+        if self._compression_tick < self.compression_start:
+            return False
+        offset = self._compression_tick - self.compression_start
+        return offset % self.compression_interval == 0
+
+    def perform_scheduled_compression(self) -> bool:
+        """Apply compression if due for this tick, then advance the internal counter."""
+        changed = False
+        if self._compression_due():
+            changed = self.compress()
+        self._compression_tick += 1
+        return changed
 
     def step(self) -> None:
         """
-        One conversational tick for *this* agent.
-        Combined communication + extension for backward compatibility.
+        One conversational tick for *this* agent (communicate → adopt → compress).
         """
         self.communicate()
         self.adopt_heard()
-        self.extend()
+        self.perform_scheduled_compression()
 
     def communicate(self) -> None:
         """
@@ -266,13 +216,6 @@ class Agent:
                 affix_index=aff_idx,
                 form=form,
             )
-
-    def extend(self) -> bool:
-        """
-        Extension phase: apply extension policy.
-        Returns True if morphology changed.
-        """
-        return self.extend_morphology()
 
     def random_generation(self, n: int = 100):
         """Generate *n* random (stem_idx, affix_idx, form) triples."""

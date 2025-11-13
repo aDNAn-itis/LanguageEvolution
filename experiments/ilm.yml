@@ -17,20 +17,8 @@ ilm:
     adoption_policy:
       method: bernoulli
       p: 1.0
-    lexicon_update:
-      steps:
-        - induction:
-            method: tree
-            params:
-              prob: 0.0
-              criterion: log_loss
-        - compression:
-            method: drastic
-            params:
-              thresh: 0.6
-      schedule:
-        k: 10
-        repeat: false
-        stages:
-          - run: ["induction"]
-          - run: ["compression"]
+    compression_policy:
+      method: drastic
+      thresh: 0.6
+    compression_interval: 1
+    compression_start: 0

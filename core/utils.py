@@ -57,7 +57,7 @@ def normalise_yaml(cfg):
 
     agent_aliases = {
         "adoption_policy": "adoption_params",
-        "lexicon_update": "lexicon_update_params",
+        "compression_policy": "compression_params",
         "contact_policy": "contact_policy_params",
     }
     _apply_aliases(config["population_params"]["agent_params"], agent_aliases)
@@ -79,18 +79,12 @@ def normalise_yaml(cfg):
     if "seed" not in adoption:
         adoption["seed"] = rng.getrandbits(32)
 
-    lexupd = ag_params.setdefault("lexicon_update_params", {})
-    steps = list(lexupd.get("steps", []) or [])
-    for entry in steps:
-        if not isinstance(entry, dict):
-            continue
-        if "induction" in entry and isinstance(entry["induction"], dict):
-            spec = entry["induction"]
-            params = spec.setdefault("params", {})
-            if "seed" not in params:
-                params["seed"] = rng.getrandbits(32)
-    if steps:
-        lexupd["steps"] = steps
+    compression = ag_params.setdefault("compression_params", {})
+    if "seed" not in compression:
+        compression["seed"] = rng.getrandbits(32)
+
+    ag_params.setdefault("compression_interval", 1)
+    ag_params.setdefault("compression_start", 0)
 
     events = config.pop("events", {})
     config["events"] = {}

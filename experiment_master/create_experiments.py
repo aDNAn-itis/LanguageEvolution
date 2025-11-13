@@ -88,13 +88,18 @@ SPLIT_STEP = flags.DEFINE_integer(
 )
 COMPRESSION = flags.DEFINE_list(
   "compression",
-  ["true"],
-  "Whether just to use tree-based selection or `drastic` compression too",
+  ["drastic"],
+  "Compression method names to sweep (use 'none' to skip compression).",
 )
 COMPRESSION_START = flags.DEFINE_integer(
   "compression_start",
   1_000,
   "At what step to turn on compression, if it is used.",
+)
+COMPRESSION_INTERVAL = flags.DEFINE_integer(
+  "compression_interval",
+  1,
+  "How many scheduled refinements to wait between compression passes.",
 )
 COMPRESSION_THRESH = flags.DEFINE_float(
   "compression_thresh",
@@ -110,11 +115,6 @@ COMPRESSION_WEIGHTED = flags.DEFINE_bool(
   "compression_weighted",
   False,
   "Whether to weight compression statistics by stem probability.",
-)
-COMPRESSION_METHOD = flags.DEFINE_string(
-  "compression_method",
-  "drastic",
-  "Which compression method to use.",
 )
 ALLOW_ALL_INITIAL_RULES = flags.DEFINE_bool(
   "allow_all_initial_rules",
@@ -200,10 +200,10 @@ def make_entry() -> Dict[str, Any]:
     "cascade_agent_selection": CASCADE_AGENT_SELECTION.value,
     "compression": COMPRESSION.value,
     "compression_start": COMPRESSION_START.value,
+    "compression_interval": COMPRESSION_INTERVAL.value,
     "compression_thresh": COMPRESSION_THRESH.value,
     "compression_paradigm_thresh": COMPRESSION_PARADIGM_THRESH.value,
     "compression_weighted": COMPRESSION_WEIGHTED.value,
-    "compression_method": COMPRESSION_METHOD.value,
     "allow_all_initial_rules": ALLOW_ALL_INITIAL_RULES.value,
     "create_dendrograms": CREATE_DENDROGRAMS.value,
     "number_of_agents": NUMBER_OF_AGENTS.value,

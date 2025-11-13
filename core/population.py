@@ -33,7 +33,7 @@ class Population:
         Number of forms produced per utterance by an agent.
     agent_params : dict
         Parameters forwarded to ``core.agent.Agent`` construction (e.g., adoption
-        and lexicon update policies for adults).
+        and compression policies for adults).
     network_params : dict
         Graph configuration passed to network construction utilities
         (e.g., kind, density, preferential attachment settings).
@@ -64,13 +64,13 @@ class Population:
 
     Behavior
     --------
-    - ``build_learners(adoption_params, lexupd_params)``: creates learners with
-      blank morphologies structurally matching their anchors.
+    - ``build_learners(...)``: creates learners with blank morphologies structurally
+      matching their anchors (optionally with their own compression cadence).
     - ``assign_mentors(mode, k, require_anchor, seed)``: assigns mentors per
       learner constrained by connected components; modes include ``connected``,
       ``random``, and ``one_to_one``.
     - ``deliver_to_learners(utterances)``: mentors produce samples; learners hear,
-      adopt, and extend their morphologies.
+      adopt, and compress their morphologies.
     - ``turnover(persistence, rebuild_type, seed)``: replaces adults with learners
       (anchored when persistent). In non-persistent mode, rewires edges within
       existing components and recomputes component labels.
@@ -188,7 +188,9 @@ class Population:
     def build_learners(
         self,
         adoption_params: dict,
-        lexupd_params: dict,
+        compression_params: dict,
+        compression_interval: int = 1,
+        compression_start: int = 0,
     ) -> None:
         """Instantiate a cohort of learners (off-graph) with blank morphologies.
 
@@ -205,7 +207,9 @@ class Population:
                 morphology=m_blank,
                 utterance_length=self.utterance_length,
                 adoption_params=adoption_params,
-                lexicon_update_params=lexupd_params,
+                compression_params=compression_params,
+                compression_interval=compression_interval,
+                compression_start=compression_start,
             )
             # Apply learner function: by default copies parent's morphology
             self.learner(parent=adult, child=learner)
@@ -277,9 +281,24 @@ class Population:
 
     def add_learners(self) -> None:
         learner_params = self.ilm_params["learners"]
+        compression_cfg = learner_params.get("compression_policy") or learner_params.get(
+            "compression_params"
+        )
+        if compression_cfg is None:
+            compression_cfg = self.agent_params.get("compression_params", {})
+        compression_interval = learner_params.get(
+            "compression_interval",
+            self.agent_params.get("compression_interval", 1),
+        )
+        compression_start = learner_params.get(
+            "compression_start",
+            self.agent_params.get("compression_start", 0),
+        )
         self.build_learners(
             adoption_params=learner_params["adoption_policy"],
-            lexupd_params=learner_params["lexicon_update"],
+            compression_params=compression_cfg,
+            compression_interval=compression_interval,
+            compression_start=compression_start,
         )
         self.assign_mentors(**self.ilm_params["mentorship"])
         # Ensure learners receive semantics if enabled
@@ -306,7 +325,7 @@ class Population:
                         form=str(form),
                     )
             learner.adopt_heard()
-            learner.extend_morphology()
+            learner.compress()
 
     def turnover(
         self,

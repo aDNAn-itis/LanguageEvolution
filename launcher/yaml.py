@@ -32,8 +32,7 @@ CASCADE_AGENT_SELECTION = [
   "degree_high",
   "degree_low",
 ]
-COMPRESSION = [False, True]
-COMPRESSION_START = 30
+COMPRESSION = ["drastic"]
 ALLOW_ALL_INITIAL_RULES = True
 NUMBER_OF_STEMS = 500
 NUMBER_OF_AFFIXES = 6
@@ -45,8 +44,9 @@ CREATE_DENDROGRAMS = True
 PRODUCTIVITY = "NA"
 COMPRESSION_THRESH = 0.6
 COMPRESSION_WEIGHTED = False
-COMPRESSION_METHOD = "drastic"
 COMPRESSION_PARADIGM_THRESH = 0.0
+COMPRESSION_INTERVAL = 1
+COMPRESSION_START = 0
 # If positive, split the population in twain at this step.
 SPLIT_STEP = -1
 
@@ -78,30 +78,16 @@ agent:
     affix_form_is_target: false
     p: {{ adoption_prob }}
 
-  lexicon_update:
-    steps:
-      - induction:
-          method: tree
-          params:
-            prob: 0.00003
-            criterion: log_loss
-      - compression:
-          method: {{ compression_method }}
-          params:
+  compression_policy:
+    method: {{ compression_method }}
 {% if compression_method == "snap_to_shape" %}
-            r: 0.2
+    r: 0.2
 {% endif %}
-            thresh: {{ compression_thresh }}
-            weighted: {{ compression_weighted }}
-            paradigm_thresh: {{ compression_paradigm_thresh }}
-    schedule:
-      k: {{ compression_start }}
-      repeat: false  # switch once after k
-      stages:
-        - run: ["induction"]
-{% if compression %}
-        - run: ["compression"]
-{% endif %}
+    thresh: {{ compression_thresh }}
+    weighted: {{ compression_weighted }}
+    paradigm_thresh: {{ compression_paradigm_thresh }}
+  compression_interval: {{ compression_interval }}
+  compression_start: {{ compression_start }}
 
 population:
   num_agents: {{ number_of_agents }}
@@ -278,9 +264,8 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
               data_dir = f"{data_dir}/utterance_length.{UTTERANCE_LENGTH}"
               data_dir = f"{data_dir}/form_is_target.{form_is_target}"
               comp = (
-                f"compression.{compression}_{COMPRESSION_THRESH}_"
-                f"{COMPRESSION_WEIGHTED}_{COMPRESSION_START}_"
-                f"{COMPRESSION_METHOD}_{COMPRESSION_PARADIGM_THRESH}"
+                f"compression_policy.{compression}_{COMPRESSION_THRESH}_"
+                f"{COMPRESSION_WEIGHTED}_{COMPRESSION_PARADIGM_THRESH}"
               )
               data_dir = f"{data_dir}/{comp}"
               data_dir = f"{data_dir}/rule_type.{rule_type}"
@@ -304,12 +289,12 @@ def construct_yamls_and_scripts(idx: int=0) -> Tuple[Sequence[str], str]:
                 adoption_policy=adoption_policy,
                 adoption_prob=ADOPTION_PROB,
                 form_is_target=str(form_is_target).lower(),
-                compression=compression,
-                compression_start=COMPRESSION_START,
                 compression_thresh=COMPRESSION_THRESH,
                 compression_weighted=COMPRESSION_WEIGHTED,
                 compression_paradigm_thresh=COMPRESSION_PARADIGM_THRESH,
-                compression_method=COMPRESSION_METHOD,
+                compression_interval=COMPRESSION_INTERVAL,
+                compression_start=COMPRESSION_START,
+                compression_method=compression,
                 cascade_events=cascade_events,
                 data_dir=data_dir,
                 cache_dir=f"{data_dir}/cache",
