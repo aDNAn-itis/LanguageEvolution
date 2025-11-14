@@ -231,4 +231,4 @@ def client() -> LLMClient:
         return genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
     elif "gpt" in MODEL.value:  # GPT
-        return OpenAI(api_key=os.getenv(api_key=os.getenv("OPEN_AI_API_KEY")))
+        return OpenAI(api_key=os.getenv("OPEN_AI_API_KEY"))
