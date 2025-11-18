@@ -15,6 +15,7 @@ from google import genai # for Gemini models
 from time import sleep
 from typing import Union, Optional
 from vllm import LLM, SamplingParams
+from anthropic import Anthropic
 
 CLAUDE_WAIT_TIME = flags.DEFINE_integer(
     "claude_wait_time",
@@ -36,7 +37,8 @@ MODEL = flags.DEFINE_enum(
         "qwen",
         "llama",
         "gemini-2.5-flash", # 0.30/1M input, $2.50/1M output
-        "gemini-2.5-pro"
+        "gemini-2.5-pro",
+        "claude-direct",
     ],
     "Model to use for eval",
 )
@@ -47,7 +49,7 @@ QWEN_PATH = "Qwen/Qwen2.5-72B-Instruct-GPTQ-Int4"
 
 LLAMA_PATH = "unsloth/Llama-3.3-70B-Instruct-bnb-4bit"
 
-LLMClient = Union[LLM, OpenAI, botocore.client.BaseClient]
+LLMClient = Union[LLM, OpenAI, botocore.client.BaseClient, Anthropic]
 
 model_names = {
     "gpt5nano": "gpt-5-nano-2025-08-07",
@@ -199,6 +201,41 @@ def llm_predict(
                 presence_penalty=0,
             )
             return response.choices[0].message.content
+    elif model_name == "claude-direct":
+        # Use Anthropic's direct API
+        def wrap_claude_direct_call():
+            while True:
+                try:
+                    response = client.messages.create(
+                        model="claude-sonnet-4-20250514",
+                        max_tokens=max_tokens,
+                        temperature=TEMPERATURE.value,
+                        system=system_instructions,
+                        messages=[
+                            {
+                                "role": "user",
+                                "content": user_prompt,
+                            }
+                        ],
+                    )
+                    # response.content is a list of TextBlock objects
+                    # Each TextBlock has a .text attribute
+                    if response.content and len(response.content) > 0:
+                        return response.content[0].text
+                    return ""
+                except Exception as e:
+                    logging.info(
+                        f"ERROR: Can't invoke Claude direct API. Reason: {e}",
+                    )
+                    if "rate_limit" in str(e).lower() or "429" in str(e):
+                        logging.info(
+                            f"Rate limited. Retrying in {CLAUDE_WAIT_TIME.value}",
+                        )
+                        sleep(CLAUDE_WAIT_TIME.value)
+                    else:
+                        return "**ERROR**"
+        
+        return wrap_claude_direct_call()
 
     else:
         raise ValueError(f"Unknown model name: {model_name}. Please check the model name.")
@@ -232,3 +269,8 @@ def client() -> LLMClient:
 
     elif "gpt" in MODEL.value:  # GPT
         return OpenAI(api_key=os.getenv("OPEN_AI_API_KEY"))
+    elif MODEL.value == "claude-direct":
+        api_key = os.getenv("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise ValueError("ANTHROPIC_API_KEY environment variable must be set for Claude direct API")
+        return Anthropic(api_key=api_key)
