@@ -63,6 +63,8 @@ def run_analysis():
       max_tokens=4096,
       reasoning_effort=REASONING_EFFORT.value,
     )
+    if not previous_evaluation:
+      break
     if "NO FURTHER WORK NEEDED" in previous_evaluation:
       break
     previous_evaluation = previous_evaluation.strip()
