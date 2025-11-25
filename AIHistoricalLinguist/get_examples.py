@@ -43,7 +43,6 @@ def build_example_set(
   for idx, elt in enumerate(component_lexicon):
     signature = elt["signature"]
     endings = elt["endings"]
-    signature = elt["signature"]
     if items:
       if idx not in items:
         continue
