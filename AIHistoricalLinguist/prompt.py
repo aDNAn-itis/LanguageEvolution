@@ -57,11 +57,13 @@ proportion that share the same inflectional paradigm pattern.
 
 {{ examples_1 }}
 
+{% if examples_2 != "" %}
 This is for one dialect. Corresponding examples from a second dialect are as
 follows:
 
 {{ examples_2 }}
 
+{% endif %}
 In addition to your verbal evaluation, please give a rating of this system as a
 plausible instance of a naturally evolved set of dialects on a scale from 1 to
 5, where 1 is "very implausible" and 5 is "very plausible". Place your numerical
