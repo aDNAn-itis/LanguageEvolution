@@ -7,6 +7,7 @@ import get_examples as ge
 import jsonlines
 import llm
 import prompt
+import real_data
 
 from absl import app
 from absl import flags
@@ -38,13 +39,18 @@ OUTPUT = flags.DEFINE_string(
 def run_analysis():
   if os.path.isfile(OUTPUT.value):
     os.remove(OUTPUT.value)
-  component_lexicons = ge.get_dialect_centroid_lexicons()
+  if real_data.LEXICON.value:
+    examples_1, nslots = real_data.create_examples()
+    examples_2 = ""
+  else:
+    flags.mark_flag_as_required("lexicons")
+    component_lexicons = ge.get_dialect_centroid_lexicons()
+    examples_1, items = ge.build_example_set(component_lexicons[0])
+    examples_2, _ = ge.build_example_set(component_lexicons[1], items=items)
+    nslots = len(component_lexicons[0][0]["forms"].split())
+  rating = -1
   client = llm.client()
   previous_evaluation = ""
-  rating = -1
-  examples_1, items = ge.build_example_set(component_lexicons[0])
-  examples_2, _ = ge.build_example_set(component_lexicons[1], items=items)
-  nslots = len(component_lexicons[0][0]["forms"].split())
   for rnd in range(MAX_ROUNDS.value):
     logging.info(f"Round {rnd}")
     user_prompt = prompt.build_user_prompt(
@@ -84,6 +90,5 @@ def main(unused_argv):
 
 
 if __name__ == "__main__":
-  flags.mark_flag_as_required("lexicons")
   flags.mark_flag_as_required("output")
   app.run(main)
