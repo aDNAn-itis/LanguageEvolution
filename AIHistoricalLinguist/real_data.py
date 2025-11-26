@@ -3,8 +3,8 @@ import os
 
 sys.path.append(os.path.abspath("analysis"))
 
-import csv
 import AIHistoricalLinguist.get_examples as ge
+import csv
 import random
 
 from absl import app
