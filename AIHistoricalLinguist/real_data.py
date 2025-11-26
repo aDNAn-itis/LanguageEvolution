@@ -7,7 +7,6 @@ import AIHistoricalLinguist.get_examples as ge
 import csv
 import random
 
-from absl import app
 from absl import flags
 from collections import defaultdict
 from typing import Dict, Sequence, Tuple, Union
@@ -23,7 +22,7 @@ NUM_SLOTS = flags.DEFINE_integer(
   -1,
   "Use first n slots for each set of forms",
 )
-
+DISGUISE = flags.DEFINE_bool("disguise", False, "Disguise the forms")
 
 Entries = Sequence[Dict[str, Union[str, Sequence[str]]]]
 
@@ -62,9 +61,34 @@ def load_data(path: str) -> Entries:
     return entries, num_slots
 
 
+def create_disguise_table() -> Dict[str, str]:
+  consonants = "bcdfghjklmnpqrstvwxz"
+  vowels = "aeiouy"
+  consonant_list = list(consonants)
+  random.shuffle(consonant_list)
+  vowel_list = list(vowels)
+  random.shuffle(vowel_list)
+  table = {}
+  for i, o in zip(list(consonants), consonant_list):
+    table[i] = o
+  for i, o in zip(list(vowels), vowel_list):
+    table[i] = o
+  return table
+
+
+def disguise(form: str, table: Dict[str, str]) -> str:
+  output = [table[c] if c in table else c for c in form]
+  return "".join(output)
+
+
 def create_examples():
   entries, num_slots = load_data(LEXICON.value)
   random.seed(len(entries))
   random.shuffle(entries)
+  if DISGUISE.value:
+    table = create_disguise_table()
+    for elt in entries:
+      elt["endings"] = disguise(elt["endings"], table)
+      elt["forms"] = disguise(elt["forms"], table)
   examples, _ = ge.build_example_set(entries)
   return examples, num_slots
