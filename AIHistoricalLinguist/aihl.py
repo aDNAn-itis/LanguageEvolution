@@ -3,7 +3,7 @@ import os
 
 sys.path.append(os.path.abspath("./analysis"))
 
-import get_examples as ge
+import AIHistoricalLinguist.get_examples as ge
 import jsonlines
 import llm
 import prompt

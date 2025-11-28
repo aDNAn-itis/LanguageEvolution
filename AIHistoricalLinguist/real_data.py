@@ -11,7 +11,6 @@ from absl import flags
 from collections import defaultdict
 from typing import Dict, Sequence, Tuple, Union
 
-
 LEXICON = flags.DEFINE_string(
   "lexicon",
   None,

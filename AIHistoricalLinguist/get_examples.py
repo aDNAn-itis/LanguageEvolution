@@ -4,7 +4,14 @@ from collections import defaultdict
 import analysis.component_differences as cd
 import glob
 
+from absl import flags
 from typing import Dict, Sequence, Tuple
+
+MIN_COUNT = flags.DEFINE_integer(
+  "min_count",
+  -1,
+  "Minimum count for a pattern --- helps remove bogus analyses",
+)
 
 
 def get_dialect_centroid_lexicons() -> Sequence[Dict[str, str]]:
@@ -43,6 +50,10 @@ def build_example_set(
   for idx, elt in enumerate(component_lexicon):
     signature = elt["signature"]
     endings = elt["endings"]
+    if signature_stats[signature] < MIN_COUNT.value:
+      continue
+    if ending_stats[endings] < MIN_COUNT.value:
+      continue
     if items:
       if idx not in items:
         continue
