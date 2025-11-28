@@ -91,3 +91,14 @@ def create_examples():
       elt["forms"] = disguise(elt["forms"], table)
   examples, _ = ge.build_example_set(entries)
   return examples, num_slots
+
+
+def main(unused_argv):
+  examples, _ = create_examples()
+  for e in examples:
+    print(e)
+
+
+if __name__ == "__main__":
+  from absl import app
+  app.run(main)
