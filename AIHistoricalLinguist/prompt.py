@@ -20,16 +20,18 @@ view answering the following questions:
 {% else %}
 In a previous task you were asked to apply your knowledge of historical change
 and language variation to evaluate a morphological system and its variation
-within a population with a view answering the following questions:
+within a population with a view answering the following question(s):
 {% endif %}
 <QUESTIONS>
 1) Does this system look plausible as the kind of system that might have evolved
    naturally in a language community? If not, why not? If possible and where
    relevant give some examples of actual language examples.
 
+{% if examples_2 != "" %}
 2) Does the presented variation between speakers in the forms they use seem
    plausible to you? If not, why not? Again, if possible and where relevant
    give some examples of actual language examples.
+{% endif %}
 </QUESTIONS>
 
 The given examples may contain instances of the following attested phenomena:
@@ -41,8 +43,10 @@ The given examples may contain instances of the following attested phenomena:
 2) Paradigmatic variation, where the same slots in a paradigm may have different
    endings depending on which lexemes they are associated with.
 
+{% if examples_2 != "" %}
 3) Interdialect variation in inflection, where different groups of speakers may
    use different forms.
+{% endif %}
 </PHENOMENA>
 
 Details of the language you are to evaluate follow:
@@ -63,11 +67,17 @@ follows:
 
 {{ examples_2 }}
 
-{% endif %}
 In addition to your verbal evaluation, please give a rating of this system as a
 plausible instance of a naturally evolved set of dialects on a scale from 1 to
 5, where 1 is "very implausible" and 5 is "very plausible". Place your numerical
 rating within a <RATING></RATING> tag.
+{% else %}
+In addition to your verbal evaluation, please give a rating of this system as a
+plausible instance of a naturally evolved language on a scale from 1 to
+5, where 1 is "very implausible" and 5 is "very plausible". Place your numerical
+rating within a <RATING></RATING> tag.
+
+{% endif %}
 {% if rnd > 0 %}
 On the previous round you evaluated the system as follows:
 
