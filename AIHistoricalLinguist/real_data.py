@@ -61,17 +61,33 @@ def load_data(path: str) -> Entries:
 
 
 def create_disguise_table() -> Dict[str, str]:
-  consonants = "bcdfghjklmnpqrstvwxz"
-  vowels = "aeiouy"
-  consonant_list = list(consonants)
-  random.shuffle(consonant_list)
-  vowel_list = list(vowels)
-  random.shuffle(vowel_list)
-  table = {}
-  for i, o in zip(list(consonants), consonant_list):
-    table[i] = o
-  for i, o in zip(list(vowels), vowel_list):
-    table[i] = o
+  table = {
+    "b": "p",
+    "c": "j",
+    "d": "t",
+    "f": "v",
+    "g": "k",
+    "h": "h",
+    "j": "c",
+    "k": "g",
+    "l": "r",
+    "m": "m",
+    "n": "n",
+    "p": "b",
+    "q": "q",
+    "r": "l",
+    "s": "z",
+    "t": "d",
+    "vwxz": "f",
+    "w": "w",
+    "xz": "x",
+    "z": "s",
+    "a": "a",
+    "e": "o",
+    "i": "u",
+    "u": "i",
+    "o": "e",
+  }
   return table
 
 
