@@ -1,8 +1,9 @@
 import matplotlib.pyplot as plt
+import pynini as py
 
 from core.forms.form_classifier import classify_form, MATCHERS
 from sklearn.tree import DecisionTreeClassifier, plot_tree
-from typing import Optional, Sequence
+from typing import Callable, Dict, Optional, Sequence
 
 
 class EnvironmentClassifier:
@@ -13,12 +14,14 @@ class EnvironmentClassifier:
       criterion: str = "log_loss",
       max_depth: Optional[int] = None,
       sample_weights: Optional[Sequence[float]] = None,
+      matchers: Dict[str, py.FstLike] = MATCHERS,
+      classifier: Callable[str, Dict[str, bool]] = classify_form,
   ):
     assert len(environments) == len(targets)
     self.environments = environments
-    self.X_labels = list(MATCHERS.keys())
+    self.X_labels = list(matchers.keys())
     self.X = [
-      [int(t) for t in classify_form(e).values()] for e in self.environments
+      [int(t) for t in classifier(e).values()] for e in self.environments
     ]
     self.targets = targets
     self.target_labels = {t: i for i, t in enumerate(set(self.targets))}

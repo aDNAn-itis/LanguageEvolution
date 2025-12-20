@@ -32,12 +32,14 @@ class ClassifyEnvironmentsTester(absltest.TestCase):
 
   def test_harder_classification(self) -> None:
     random.seed(10)
-    stems =  ["n'a", "n'o", "b\"eg'o", "g'ab\"od", "b'id", "b\"eg'ok"]
-    affixes = ["ka", "ka", "i", "i", "i", "i"]
+    stems =  [
+      "n'a", "n'o", "b\"eg'o", "\"ak'o", "g'ab\"od", "b'id", "b\"eg'ok"
+    ]
+    affixes = ["ka", "ka", "ka", "ka", "i", "i", "i"]
     ec = ce.EnvironmentClassifier(stems, affixes)
     if PLOT.value:
       ec.plot()
-    self.assertEqual(ec.predict("kenp\"o"), "ka")
+    self.assertEqual(ec.predict("m\"ak'o"), "ka")
     self.assertEqual(ec.predict("d\"og'ok"), "i")
 
   def test_harder_classification_limit_depth(self) -> None:
