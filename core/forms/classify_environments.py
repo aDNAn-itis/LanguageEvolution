@@ -35,6 +35,7 @@ class EnvironmentClassifier:
     )
     self.sample_weights = sample_weights
     self._train()
+    self.classifier = classifier
 
   def _train(self):
     self.tree.fit(self.X, self.Y, sample_weight=self.sample_weights)
@@ -58,6 +59,6 @@ class EnvironmentClassifier:
     )
 
   def predict(self, e: str):
-    X = [[int(t) for t in classify_form(e).values()]]
+    X = [[int(t) for t in self.classifier(e).values()]]
     [Y] = self.tree.predict(X)
     return self.Y_labels[Y]
