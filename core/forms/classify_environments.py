@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import pynini as py
 
 from core.forms.form_classifier import classify_form, MATCHERS
-from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.tree import DecisionTreeClassifier, export_text, plot_tree
 from typing import Callable, Dict, Optional, Sequence
 
 
@@ -39,14 +39,23 @@ class EnvironmentClassifier:
   def _train(self):
     self.tree.fit(self.X, self.Y, sample_weight=self.sample_weights)
 
-  def plot(self, show=True) -> None:
+  def plot(self, show=True, title: str=None) -> None:
     plot_tree(
       self.tree,
       feature_names=self.X_labels,
       class_names=self.Y_labels,
     )
+    if title:
+      plt.title(title)
     if show:
       plt.show()
+
+  def get_rules(self):
+    return export_text(
+      self.tree,
+      feature_names=self.X_labels,
+      class_names=self.Y_labels,
+    )
 
   def predict(self, e: str):
     X = [[int(t) for t in classify_form(e).values()]]
