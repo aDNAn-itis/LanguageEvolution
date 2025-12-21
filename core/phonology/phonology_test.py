@@ -28,6 +28,20 @@ class PhonologyTester(absltest.TestCase):
         rule = phonrules.Rule(tau, vowels, vowels)
         self.assertEqual(rule.tostring("ata"), "ada")
 
+    def test_change(self) -> None:
+        """Tester for rule change."""
+        logging.info("test_phonrules()")
+        tau = py.union(
+            *[py.cross("t", "d"), py.cross("p", "b"), py.cross("k", "g")],
+        )
+        vowels = py.union("a", "e", "i", "o", "u")
+        rule = phonrules.Rule(tau, vowels, vowels)
+        self.assertEqual(rule.change(), [('k', 'g'), ('p', 'b'), ('t', 'd')])
+        tau = py.cross("t", "d").closure()
+        rule = phonrules.Rule(tau, vowels, vowels)
+        with self.assertRaises(py.FstOpError):
+            rule.change()
+
     def test_rule_library(self) -> None:
         """Tester for phonological rule library."""
         logging.info("test_rule_library()")

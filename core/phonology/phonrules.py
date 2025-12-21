@@ -3,7 +3,7 @@
 TODO(rws): We should merge this with what we are doing for ConLang.
 """
 
-from typing import Optional, Sequence
+from typing import Optional, Sequence, Tuple
 
 import core.phonology.phonemes as ph
 import pynini as py
@@ -84,6 +84,8 @@ class Rule(RuleSchema):
         self.name = name
         if self.name != "":
             RULES[self.name] = self
+        self.tau = tau
+        self._change = None
 
     def __repr__(self):
         return f"<RULE '{self.name}'>"
@@ -91,6 +93,17 @@ class Rule(RuleSchema):
     @property
     def rule(self) -> py.FstLike:
         return self._rule
+
+    # NB: This will raise an error if tau is cyclic.
+    def change(self) -> Sequence[Tuple[str]]:
+        if self._change is None:
+            self._change = []
+            for i in self.tau.paths().istrings():
+                output = (i @ self.tau).optimize()
+                for o in output.paths().ostrings():
+                    self._change.append((i, o))
+            self._change.sort()
+        return self._change
 
     def _apply(self, string: str) -> py.FstLike:
         return string @ self._rule
