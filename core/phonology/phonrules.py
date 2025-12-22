@@ -113,6 +113,51 @@ class Rule(RuleSchema):
         return list(output.paths().ostrings())
 
 
+class TreeRule(RuleSchema):
+    """Rule schema based on decision trees."""
+    def __init__(
+            self,
+            classifier: ce.EnvironmentClassifier,
+            changes: Dict[str, Sequence[str]],
+            trigger: Sequence[str],
+            splitter: Callable = lambda x: x.split("#"),
+            assembler: Callable = lambda x, y: f"{x}#{y}",
+            name: str = "",
+            fix_braces: bool = True,
+    ):
+        self.classifier = classifier
+        self.changes = changes
+        self.trigger = trigger
+        self.splitter = splitter
+        self.assembler = assembler
+        self.name = name
+        self.fix_braces = fix_braces
+
+    def change(self):
+        result = []
+        for i in self.changes:
+            for o in  self.changes[i]:
+                result.append((i, o))
+        return result
+
+    def _apply(self, string: str) -> Sequence[str]:
+        env, tar = self.splitter(string)
+        clas = self.classifier.predict(env)
+        seq = []
+        if clas in self.trigger:
+            for i in self.changes:
+                if tar.startswith(i):
+                    for o in self.changes[i]:
+                        seq.append(self.assembler(env, f"{o}{tar[len(i):]}"))
+        if not seq:
+            seq.append(self.assembler(env, tar))
+        seq = py.union(*seq)
+        return seq
+
+    def _list_maker(self, output: Any) -> Sequence[str]:
+        return list(output.paths().ostrings())
+
+
 class Cascade(RuleSchema):
     """Cascade of rules."""
 
@@ -135,46 +180,3 @@ class Cascade(RuleSchema):
 
     def _list_maker(self, output: Any) -> Sequence[str]:
         return self._rules[-1]._list_maker(output)
-
-
-class TreeRule(RuleSchema):
-    """Rule schema based on decision trees."""
-    def __init__(
-            self,
-            classifier: ce.EnvironmentClassifier,
-            changes: Dict[str, Sequence[str]],
-            trigger: Sequence[str],
-            splitter: Callable = lambda x: x.split("#"),
-            assembler: Callable = lambda x, y: f"{x}#{y}",
-    ):
-        self.classifier = classifier
-        self.changes = changes
-        self.trigger = trigger
-        self.splitter = splitter
-        self.assembler = assembler
-
-    def change(self):
-        result = []
-        for i in self.changes:
-            for o in  self.changes[i]:
-                result.append((i, o))
-        return result
-
-    def _apply(self, string: str) -> Sequence[str]:
-        env, tar = self.splitter(string)
-        clas = self.classifier.predict(env)
-        seq = []
-        if clas in self.trigger:
-            for i in self.changes:
-                if tar.startswith(i):
-                    for o in self.changes[i]:
-                        seq.append(self.assembler(env, f"{o}{tar[len(i):]}"))
-        if not seq:
-            seq.append(self.assembler(env, tar))
-        return seq
-
-    def _list_maker(self, output: Any) -> Sequence[str]:
-        return output
-
-    def tostring(self, s: str) -> str:
-        return self.tolist(s)[0]
