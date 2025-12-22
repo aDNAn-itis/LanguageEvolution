@@ -11,8 +11,16 @@ def delete(expr: py.FstLike) -> py.FstLike:
     return py.cross(expr, "")
 
 
+def d(expr: py.FstLike) -> py.FstLike:
+    return delete(expr)
+
+
 def insert(expr: py.FstLike) -> py.FstLike:
     return py.cross("", expr)
+
+
+def i(expr: py.FstLike) -> py.FstLike:
+    return insert(expr)
 
 
 def a(expr: py.FstLike) -> py.FstLike:
@@ -21,6 +29,14 @@ def a(expr: py.FstLike) -> py.FstLike:
 
 def t(expr1: py.FstLike, expr2: py.FstLike) -> py.FstLike:
     return py.cross(expr1, expr2)
+
+
+def u(*args: list[py.FstLike]) -> py.FstLike:
+  return py.union(*args)
+
+
+def I(expr: py.FstLike) -> py.FstLike:
+  return py.invert(t)
 
 
 _SIGMA = phonemes.SIGMA
