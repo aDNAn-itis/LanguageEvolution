@@ -45,6 +45,17 @@ class MutationsTester(absltest.TestCase):
       classifier=cm.classifier,
     )
 
+  def test_rule_chain(self) -> None:
+    inp = f"sind+a{FEM_SG}#kat+a{FEM_SG}#modon+a{FEM_SG}"
+    inp = cm.PROTO_CELTIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#kat+a{FEM_SG}#moðon+a{FEM_SG}")
+    inp = cm.INSULAR_CELTIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#kat+a{FEM_SG}#ṽoðon+a{FEM_SG}")
+    inp = cm.BRYTHONIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#gad+a{FEM_SG}#ṽoðon+a{FEM_SG}")
+    inp = cm.APOCOPE.tostring(inp)
+    self.assertEqual(inp, f"sind+{FEM_SG}#gad+{FEM_SG}#ṽoðon+{FEM_SG}")
+
   def test_proto(self) -> None:
     name = "Proto-Celtic"
     results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)

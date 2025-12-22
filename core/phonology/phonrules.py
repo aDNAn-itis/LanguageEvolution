@@ -113,6 +113,32 @@ class Rule(RuleSchema):
         return list(output.paths().ostrings())
 
 
+def _replace_prefix(
+        env: str,
+        tar: str,
+        i: str,
+        changes: Sequence[str],
+        seq: Sequence[str],
+        assembler: Callable[str, str],
+) -> None:
+    if tar.startswith(i):
+        for o in changes:
+            seq.append(assembler(env, f"{o}{tar[len(i):]}"))
+
+
+def _replace_suffix(
+        env: str,
+        tar: str,
+        i: str,
+        changes: Sequence[str],
+        seq: Sequence[str],
+        assembler: Callable[str, str],
+) -> None:
+    if tar.endswith(i):
+        for o in changes:
+            seq.append(assembler(env, f"{tar[:-len(i)]}{o}"))
+
+
 class TreeRule(RuleSchema):
     """Rule schema based on decision trees."""
     def __init__(
@@ -122,6 +148,7 @@ class TreeRule(RuleSchema):
             trigger: Sequence[str],
             splitter: Callable = lambda x: x.split("#"),
             assembler: Callable = lambda x, y: f"{x}#{y}",
+            replacer: Callable = _replace_prefix,
             name: str = "",
             fix_braces: bool = True,
     ):
@@ -146,9 +173,14 @@ class TreeRule(RuleSchema):
         seq = []
         if clas in self.trigger:
             for i in self.changes:
-                if tar.startswith(i):
-                    for o in self.changes[i]:
-                        seq.append(self.assembler(env, f"{o}{tar[len(i):]}"))
+                _replace_prefix(
+                    env,
+                    tar,
+                    i,
+                    self.changes[i],
+                    seq,
+                    self.assembler,
+                )
         if not seq:
             seq.append(self.assembler(env, tar))
         seq = py.union(*seq)
