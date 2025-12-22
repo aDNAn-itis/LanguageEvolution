@@ -36,7 +36,7 @@ def u(*args: list[py.FstLike]) -> py.FstLike:
 
 
 def I(expr: py.FstLike) -> py.FstLike:
-  return py.invert(t)
+  return py.invert(expr)
 
 
 _SIGMA = phonemes.SIGMA
