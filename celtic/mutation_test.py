@@ -1,0 +1,191 @@
+"""Test for Celtic Mutation."""
+
+import celtic.mutation as cm
+import celtic.utils as cu
+import core.forms.classify_environments as ce
+import core.forms.form_classifier as fc
+import core.phonology.phonrules as ph
+import pynini as py
+
+from absl import flags
+from absl.testing import absltest
+from celtic.morphosyntax import FEM_SG, FEM_PL, MAS_SG, MAS_PL
+from celtic.utils import MUTATE
+from core.phonology.phonrules import Cascade
+from typing import Sequence, Tuple
+
+PLOT = flags.DEFINE_bool("plot", False, "Plot trees")
+
+
+class MutationsTester(absltest.TestCase):
+
+  @classmethod
+  def setUpClass(cls):
+    cls.nps = cu.construct_lexicon(n=5_000)
+    cls.nps2 = cu.construct_lexicon(
+      n=5_000,
+      a_prop=0.1,
+      o_prop=0.1,
+      c_prop=0.8,
+    )
+
+  def construct_data(
+      self,
+      cascade: Cascade,
+      stage: str,
+      nps: Sequence[Tuple[str]],
+  ):
+    return [(cascade.tostring(a), cascade.tostring(an)) for (a, an) in nps]
+
+  def collect_training(self, results, changes):
+    return cu.collect_training(
+      results,
+      changes=changes,
+      matchers=cm.MATCHERS,
+      classifier=cm.classifier,
+    )
+
+  def test_proto(self) -> None:
+    name = "Proto-Celtic"
+    results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)
+    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+
+  def test_insular(self) -> None:
+    name = "Insular"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC),
+      name,
+      self.nps,
+    )
+    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+
+  def test_brythonic(self) -> None:
+    name = "Brythonic"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC, cm.BRYTHONIC),
+      name,
+      self.nps,
+    )
+    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    if PLOT.value:
+      classifier.plot(title=name)
+
+  def test_late_brythonic(self) -> None:
+    name = "Late Brythonic"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC, cm.BRYTHONIC, cm.APOCOPE),
+      name,
+      self.nps,
+    )
+    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    if PLOT.value:
+      classifier.plot(title=name)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.BRYTHONIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    cascade = Cascade(mutation, cm.DELFEATS)
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
+      f"kat+#gol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_PL}#kol+{FEM_PL}"),
+      "kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_SG}#kol+{MAS_SG}"),
+      f"kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_PL}#kol+{MAS_PL}"),
+      f"kat+#gol+",
+    )
+
+  def test_goidelic(self) -> None:
+    name = "Goidelic"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC, cm.GOIDELIC),
+      name,
+      self.nps,
+    )
+    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    if PLOT.value:
+      classifier.plot(title=name)
+
+  def test_late_goidelic(self) -> None:
+    name = "Late Goidelic"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC, cm.GOIDELIC, cm.APOCOPE),
+      name,
+      self.nps,
+    )
+    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    if PLOT.value:
+      classifier.plot(title=name)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.GOIDELIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    cascade = Cascade(mutation, cm.DELFEATS)
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
+      f"kat+#xol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_PL}#kol+{FEM_PL}"),
+      "kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_SG}#kol+{MAS_SG}"),
+      f"kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_PL}#kol+{MAS_PL}"),
+      f"kat+#xol+",
+    )
+
+  # Here we have too many consonant stems, so the mutation is lost. Once you
+  # remove the endings and base the predictions on morphosyntactic features
+  # alone, the best prediction is never to mutate.
+  def test_late_goidelic2(self) -> None:
+    name = "Late Goidelic, Heavy C-stems"
+    results = self.construct_data(
+      Cascade(cm.PROTO_CELTIC, cm.INSULAR_CELTIC, cm.GOIDELIC, cm.APOCOPE),
+      name,
+      self.nps2,
+    )
+    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    if PLOT.value:
+      classifier.plot(title=name)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.GOIDELIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    cascade = Cascade(mutation, cm.DELFEATS)
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
+      f"kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{FEM_PL}#kol+{FEM_PL}"),
+      "kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_SG}#kol+{MAS_SG}"),
+      f"kat+#kol+",
+    )
+    self.assertEqual(
+      cascade.tostring(f"kat+{MAS_PL}#kol+{MAS_PL}"),
+      f"kat+#kol+",
+    )
+
+
+if __name__ == "__main__":
+  absltest.main()

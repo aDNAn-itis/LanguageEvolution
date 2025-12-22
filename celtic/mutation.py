@@ -1,0 +1,173 @@
+# Description of Celtic lenition (Irish "séimhiú", Welsh "treiglad meddal")
+# following
+#
+# Jaskuła, Krzysztof, 2006, Ancient Sound Changes and Old Irish Phonology,
+# Wydawnictwo KUL, Lublin.
+#
+# Here is the issue.
+#
+# Proto-Celtic is assumed to have word-internal frication of voiced stops. So at
+# that stage we would have
+#
+# esjo # gwidija:
+#
+# as
+#
+# esjo # gwiðija:
+#
+# Now we assume that the word "gwidija" is "gwiðija" in all cases, with the original
+# "tegos" gone.
+#
+# Then in Proto-Insular we get this extending to word-initial positions after
+# vowels:
+#
+# esjo # ɣwiðija:
+#
+# But here we have an alternation since in non-vowel cases we still have
+# gwiðija.
+#
+# The question is once the phonetic environment was lost, assuming the rule was
+# initially phonetic, why did the rule not cease to operate? Why was it retained
+# and reanalyzed rather than simply dying out---or alternately spreading to
+# cases where the preceding word became vowel final due to sound changes?
+# Presumably with some non-zero probability, that could have indeed happened.
+#
+# Extension to consonant stems, e.g. an nathair mhór, an chathair mhór for /r/
+# stems.
+import core.phonology.phonemes as phonemes
+import pynini as py
+
+from collections import defaultdict
+from core.phonology.phonrules import Cascade, Rule
+from core.phonology.rule_library import d, i, a, t, u, I
+from celtic.morphosyntax import FEATS, FEM_SG, FEM_PL, MAS_SG, MAS_PL
+from typing import Dict, Sequence
+
+SIG = phonemes.SIGMA
+SIGSTAR = py.closure(SIG)
+V = phonemes.VOWELS
+MB = a(phonemes.MORPH_BOUNDARY)
+WB = a(phonemes.WORD_BOUNDARY)
+C = u(*(phonemes.CONSONANT_LIST + ["ṽ", "L", "r", "R", "N"]))
+SON = u(a("l"), "r", "w", "j")
+VSTOP_LENITION = u(t("b", "v"), t("m", "ṽ"), t("d", "ð"), t("g", "ɣ"))
+S_LENITION = t("s", "h")
+P_FRICATION = t("p", "f")
+# Note that /p/ was not part of Q-Celtic until it was reintroduced via borrowing
+# from Latin, but we assume that the statement of unvoiced stop frication would
+# have been at the feature level so that once /p/ was borrowed, it would
+# automatically be treated like other unvoiced stops.
+USTOP_FRICATION = u(t("t", "θ"), t("k", "x"), t("w", ""), P_FRICATION)
+USTOP_VOICING = u(t("p", "b"), t("t", "d"), t("k", "g"))
+FORTITION = u(t("l", "L"), t("r", "R"), t("n", "N"))
+PC_ENV = V + MB.ques, MB.ques + u(V, SON)
+
+## PROTO CELTIC
+PROTO_CELTIC = Rule(
+  VSTOP_LENITION,
+  PC_ENV[0],
+  PC_ENV[1],
+  SIGSTAR,
+  "Proto-Celtic",
+)
+
+## INSULAR CELTIC
+# Generalizations in Insular Celtic:
+#
+# Added lenition of /s/ -> /h/
+# De-fortition of /L/ -> /l/, /R/ -> /r/ and /N/ -> /n/
+# Application across word boundaries
+IC_CHANGE = u(VSTOP_LENITION, S_LENITION, I(FORTITION))
+IC_ENV = V + FEATS.ques + (u(MB, WB)).ques, MB.ques + u(V, SON)
+INSULAR_CELTIC = Rule(
+  IC_CHANGE,
+  IC_ENV[0],
+  IC_ENV[1],
+  SIGSTAR,
+  "Insular-Celtic",
+)
+
+## GOIDELIC BRANCH
+GOIDELIC = Rule(
+  u(USTOP_FRICATION),
+  IC_ENV[0],
+  IC_ENV[1],
+  SIGSTAR,
+  "Goidelic",
+)
+
+## BRYTHONIC BRANCH
+BRYTHONIC = Rule(
+  u(USTOP_VOICING),
+  IC_ENV[0],
+  IC_ENV[1],
+  SIGSTAR,
+  "Brythonic",
+)
+
+OSTEM_SG = "+os"
+OSTEM_PL = "+i"
+ASTEM_SG = "+a"
+ASTEM_PL = "+as"
+CSTEM_SG = "+"
+CSTEM_PL = "+es"
+
+ENDINGS = u(OSTEM_SG, ASTEM_SG, OSTEM_PL, ASTEM_PL, CSTEM_PL)
+
+## Apocope rule in late Celtic
+APOCOPE = Rule(
+  t(ENDINGS, "+"),
+  "",
+  FEATS.ques + (WB | "[EOS]"),
+  SIGSTAR,
+  "Apocope",
+)
+
+DELFEATS = Rule(d(FEATS), "", "", SIGSTAR, "DelFeats")
+
+## Features for matching for decision tree
+MATCHERS = {
+  "VOWEL_FINAL": SIGSTAR + V + FEATS.ques,
+  "CONSONANT_FINAL": SIGSTAR + C + FEATS.ques,
+  "FemSg" : SIGSTAR + FEM_SG,
+  "MasSg" : SIGSTAR + MAS_SG,
+  "FemPl" : SIGSTAR + FEM_PL,
+  "MasPl" : SIGSTAR + MAS_PL,
+}
+
+
+def classifier(form: str) -> Dict[str, bool]:
+
+  def _match(form, template):
+    if (form @ template).num_states():
+      return True
+    return False
+
+  return {m: _match(form, MATCHERS[m]) for m in MATCHERS}
+
+
+def _make_changes(*rules):
+  changes = []
+  for r in rules:
+    changes += r.change()
+  changes = set(changes)
+  table = defaultdict(list)
+  for i, o in changes:
+    table[i].append(o)
+  return table
+
+
+BRYTHONIC_CHANGES = _make_changes(PROTO_CELTIC, INSULAR_CELTIC, BRYTHONIC)
+
+GOIDELIC_CHANGES = _make_changes(PROTO_CELTIC, INSULAR_CELTIC, GOIDELIC)
+
+## Mock phonology
+
+PRIMARY_CONSONANTS = list("pbtdkgfmnhjwl")
+
+C = u(*PRIMARY_CONSONANTS)
+
+PRIMARY_VOWELS = ["a", "e", "i", "o", "u"]
+V = u(*PRIMARY_VOWELS)
+
+CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
