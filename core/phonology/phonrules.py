@@ -3,8 +3,9 @@
 TODO(rws): We should merge this with what we are doing for ConLang.
 """
 
-from typing import Optional, Sequence, Tuple
+from typing import Callable, Dict, Optional, Sequence, Tuple
 
+import core.forms.classify_environments as ce
 import core.phonology.phonemes as ph
 import pynini as py
 
@@ -134,3 +135,46 @@ class Cascade(RuleSchema):
 
     def _list_maker(self, output: Any) -> Sequence[str]:
         return self._rules[-1]._list_maker(output)
+
+
+class TreeRule(RuleSchema):
+    """Rule schema based on decision trees."""
+    def __init__(
+            self,
+            classifier: ce.EnvironmentClassifier,
+            changes: Dict[str, Sequence[str]],
+            trigger: Sequence[str],
+            splitter: Callable = lambda x: x.split("#"),
+            assembler: Callable = lambda x, y: f"{x}#{y}",
+    ):
+        self.classifier = classifier
+        self.changes = changes
+        self.trigger = trigger
+        self.splitter = splitter
+        self.assembler = assembler
+
+    def change(self):
+        result = []
+        for i in self.changes:
+            for o in  self.changes[i]:
+                result.append((i, o))
+        return result
+
+    def _apply(self, string: str) -> Sequence[str]:
+        env, tar = self.splitter(string)
+        clas = self.classifier.predict(env)
+        seq = []
+        if clas in self.trigger:
+            for i in self.changes:
+                if tar.startswith(i):
+                    for o in self.changes[i]:
+                        seq.append(self.assembler(env, f"{o}{tar[len(i):]}"))
+        if not seq:
+            seq.append(self.assembler(env, tar))
+        return seq
+
+    def _list_maker(self, output: Any) -> Sequence[str]:
+        return output
+
+    def tostring(self, s: str) -> str:
+        return self.tolist(s)[0]
