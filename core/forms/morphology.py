@@ -65,6 +65,7 @@ class Morphology:
       cascade: A phonrules.Cascade of phonological rewrite rules.
       slot_frequences: Frequencies associated with each affix slot.
       origin_dialect_idx: Index of origin dialect.
+      seed: Random seed.
     """
 
     def __init__(
