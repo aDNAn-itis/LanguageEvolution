@@ -4,6 +4,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import core.phonology.rule_library as rl
 import core.phonology.phonrules as phonrules
+from core.phonology.phonemes import MORPH_BOUNDARY
 from core.phonology.phonrules import RULES
 from core.lexicon.lexicon import Lexicon, gen_relative_frequencies
 from core.lexicon.templates import TEMPLATES
@@ -52,7 +53,8 @@ def make_lexicon_params(num_agents: int, language_params: dict):
         rule_list = [RULES[name] for name in rules_cfg]
         rule_bundles = [rule_list]
 
-    return stems, affixes, rule_bundles, stem_list, affix_list
+    boundary = language_params.get("boundary", MORPH_BOUNDARY)
+    return stems, affixes, rule_bundles, stem_list, affix_list, boundary
 
 
 def maybe_split_affixes(
@@ -137,6 +139,7 @@ def make_blank_morphology_like(src: Morphology) -> Morphology:
         cascade=src.cascade,
         slot_frequencies=list(src.slot_probabilities),
         origin_dialect_idx=src.origin_dialect_idx,
+        boundary=src.boundary,
     )
     # Set all forms to empty variants preserving structure
     for stem in m.stem_list:
@@ -179,9 +182,14 @@ def build_morphologies_with_cache(
             if payloads:
                 return [Morphology.from_serializable(p) for p in payloads]
 
-    stems, affixes, rule_bundles, stem_list, affix_list = make_lexicon_params(
-        num_agents, language_params
-    )
+    (
+        stems,
+        affixes,
+        rule_bundles,
+        stem_list,
+        affix_list,
+        boundary,
+    ) = make_lexicon_params(num_agents, language_params)
 
     if stem_list and language_params["stems"]["count"] != len(stem_list):
         raise ValueError("Stem list must be the same length as the stem count.")
@@ -226,6 +234,7 @@ def build_morphologies_with_cache(
             slot_frequencies=gen_relative_frequencies(affs),
             origin_dialect_idx=int(d_idx),
             seed=seed,
+            boundary=boundary,
         )
         morphs.append(morph)
 
