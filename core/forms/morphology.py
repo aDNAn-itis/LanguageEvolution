@@ -121,6 +121,7 @@ class Morphology:
                 forms=forms,
                 cascade=self.cascade,
                 cumulative=cumulative,
+                boundary=self.boundary,
             )
 
     def _compute_signatures_and_paradigms(self):
@@ -761,6 +762,7 @@ class Morphology:
                 stem_prob=float(stem_prob),
                 affix_probs=obj.slot_probabilities,
                 cascade=obj.cascade,
+                boundary=obj.boundary,
             )
             obj.word_forms[stem] = wf
 

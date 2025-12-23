@@ -1,6 +1,7 @@
 import core.phonology.phonrules as phonrules
 import core.forms.synonyms as synonyms
 from .utils import rem_accent, stem_and_affix, make_form
+from core.phonology.phonemes import MORPH_BOUNDARY
 
 from typing import Sequence, Tuple
 
@@ -36,15 +37,17 @@ class WordForms:
     """Class for holding inflected forms of one stem."""
 
     def __init__(
-        self,
-        stem: str,
-        affixes: Sequence[str],
-        stem_prob: float,
-        forms: Sequence[str],
-        affix_probs: Sequence[float],
-        cascade: phonrules.Cascade = None,
-        cumulative: bool = False,
+            self,
+            stem: str,
+            affixes: Sequence[str],
+            stem_prob: float,
+            forms: Sequence[str],
+            affix_probs: Sequence[float],
+            cascade: phonrules.Cascade = None,
+            cumulative: bool = False,
+            boundary: str = MORPH_BOUNDARY,
     ):
+        self.boundary = boundary
         self.nslots = len(affixes)
         assert self.nslots == len(affix_probs)
         tot = sum(affix_probs)
@@ -71,7 +74,7 @@ class WordForms:
             if cumulative:
                 form = self.forms[idx]
             else:
-                form = make_form(self.urstem, affix)
+                form = make_form(self.urstem, affix, boundary=self.boundary)
             if self.cascade and self.cascade.num_rules:
                 form = self.cascade.tostring(form)
             if set_forms:
@@ -80,11 +83,11 @@ class WordForms:
         return forms
 
     def _reset_sa_signature_and_paradigm_pattern(self):
-        stems_and_affixes = [stem_and_affix(s) for s in self.forms]
+        stems_and_affixes = [stem_and_affix(s, boundary=self.boundary) for s in self.forms]
         self.paradigm_pattern = tuple([s[1] for s in stems_and_affixes])
         self.stem_alternation_signature = tuple(
             strings_to_signature(
-                [rem_accent(stem_and_affix(s)[0]) for s in self.forms],
+                [rem_accent(stem_and_affix(s, boundary=self.boundary)[0]) for s in self.forms],
             )
         )
 
@@ -120,13 +123,14 @@ class WordForms:
 
     @classmethod
     def from_data(
-        cls,
-        stem: str,
-        affixes: Sequence[str],
-        forms: Sequence[str],
-        stem_prob: float,
-        affix_probs: Sequence[float],
-        cascade: phonrules.Cascade = None,
+            cls,
+            stem: str,
+            affixes: Sequence[str],
+            forms: Sequence[str],
+            stem_prob: float,
+            affix_probs: Sequence[float],
+            cascade: phonrules.Cascade = None,
+            boundary: str = MORPH_BOUNDARY,
     ) -> "WordForms":
         """Construct a WordForms instance without recomputing forms.
 
@@ -134,6 +138,7 @@ class WordForms:
         the realized forms.
         """
         obj = cls.__new__(cls)
+        obj.boundary = boundary
         obj.nslots = len(affixes)
         assert obj.nslots == len(affix_probs)
         tot = sum(affix_probs)
