@@ -64,6 +64,7 @@ class Morphology:
       affix_list: A sequence of affixes.
       cascade: A phonrules.Cascade of phonological rewrite rules.
       slot_frequences: Frequencies associated with each affix slot.
+      origin_dialect_idx: Index of origin dialect.
     """
 
     def __init__(
@@ -819,7 +820,7 @@ class Morphology:
         return statistics
 
     def compute_signature_statistics(self) -> Dict[str, float]:
-        """For each distinct signature compute the propoertion of the lexicon it comprises."""
+        """For each distinct signature compute the proportion of the lexicon it comprises."""
         signature_stats = defaultdict(int)
         for signature in self.signatures:
             signature_stats[signature] += 1
