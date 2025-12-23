@@ -51,6 +51,7 @@ def make_nouns(
     a_prop: float = 0.25,
     o_prop: float = 0.25,
     c_prop: float = 0.2,
+    path: str = None,
 ) -> Sequence[str]:
   lexicon = Lexicon(template=CVCVC)
   nouns = lexicon.random(n)
@@ -68,6 +69,10 @@ def make_nouns(
   cstems += [f"{n}{CSTEM_PL}{MAS_PL}" for n in nouns[cstems_end1:cstems_end2]]
   nouns = astems + ostems + cstems
   random.shuffle(nouns)
+  if path is not None:
+    with open(path, "w") as stream:
+      for noun in nouns:
+        stream.write(f"{noun}\n")
   return nouns, lexicon
 
 
