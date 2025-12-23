@@ -56,10 +56,20 @@ class MutationsTester(absltest.TestCase):
     inp = cm.APOCOPE.tostring(inp)
     self.assertEqual(inp, f"sind+{FEM_SG}#gad+{FEM_SG}#ṽoðon+{FEM_SG}")
 
-  def test_proto(self) -> None:
+  def test_no_op(self) -> None:
     name = "Proto-Celtic"
     results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)
     training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.BRYTHONIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    self.assertEqual(
+      mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
+      "lakuf+a/fem-sg#beað+a/fem-sg",
+    )
 
   def test_insular(self) -> None:
     name = "Insular"

@@ -35,6 +35,8 @@ def collect_training(
       if inp != out and out in changes[inp]:
         changed = change
       training.append((i, o, changed))
+  if not training:
+    return [], None
   environments = [t[1].split("#")[0] for t in training]
   targets = [t[2] for t in training]
   classifier = EnvironmentClassifier(
