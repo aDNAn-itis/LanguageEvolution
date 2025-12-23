@@ -46,14 +46,12 @@ def collect_training(
   return training, classifier
 
 
-def construct_lexicon(
+def make_nouns(
     n: int = 1000,
     a_prop: float = 0.25,
     o_prop: float = 0.25,
     c_prop: float = 0.2,
-    seed: int = 101,
-):
-  random.seed(seed)
+) -> Sequence[str]:
   lexicon = Lexicon(template=CVCVC)
   nouns = lexicon.random(n)
   astems_end = int(n * a_prop)
@@ -70,6 +68,18 @@ def construct_lexicon(
   cstems += [f"{n}{CSTEM_PL}{MAS_PL}" for n in nouns[cstems_end1:cstems_end2]]
   nouns = astems + ostems + cstems
   random.shuffle(nouns)
+  return nouns, lexicon
+
+
+def construct_lexicon(
+    n: int = 1000,
+    a_prop: float = 0.25,
+    o_prop: float = 0.25,
+    c_prop: float = 0.2,
+    seed: int = 101,
+):
+  random.seed(seed)
+  nouns, lexicon = make_nouns(n, a_prop, o_prop, c_prop)
   adjectives = lexicon.random(100)
 
   def get_modifier(n):
