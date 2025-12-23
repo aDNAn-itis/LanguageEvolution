@@ -713,6 +713,7 @@ class Morphology:
             "origin_dialect_idx": self.origin_dialect_idx,
             "forms": forms,
             "seed": self.seed,
+            "boundary": self.boundary,
         }
 
     @classmethod
@@ -725,6 +726,7 @@ class Morphology:
         rule_names = list(payload.get("cascade_rules", []) or [])
         origin_dialect_idx = int(payload.get("origin_dialect_idx", 0))
         seed = int(payload.get("seed", 0))
+        boundary = payload.get("boundary", MORPH_BOUNDARY)
 
         if rule_names:
             rules = [phonrules.RULES[name] for name in rule_names]
@@ -733,6 +735,7 @@ class Morphology:
             cascade = phonrules.Cascade(*[])
 
         obj = cls.__new__(cls)
+        obj.boundary = boundary
         obj.affix_list = list(affixes)
         obj.stem_list = list(stems)
         obj.cascade = cascade

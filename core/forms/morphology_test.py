@@ -190,12 +190,14 @@ class MorphologyTester(absltest.TestCase):
             slot_frequencies=slot_frequencies,
             cascade=cascade,
             seed=666,
+            boundary="#",
         )
         serialized = morphology.to_serializable()
         new_obj = morph.Morphology.from_serializable(serialized)
         lexicon = morphology.dump_lexicon()
         new_lexicon = new_obj.dump_lexicon()
         self.assertEqual(lexicon, new_lexicon)
+        self.assertEqual(new_obj.boundary, "#")
 
     def test_circumfixation(self) -> None:
         stem_list = ["ab'a", "k'ebo", "kib'i", "'ilba", "k'en"]
