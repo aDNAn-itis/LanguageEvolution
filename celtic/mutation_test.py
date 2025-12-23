@@ -79,6 +79,16 @@ class MutationsTester(absltest.TestCase):
       self.nps,
     )
     training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.BRYTHONIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    self.assertEqual(
+      mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
+      "lakuf+a/fem-sg#veað+a/fem-sg",
+    )
 
   def test_brythonic(self) -> None:
     name = "Brythonic"
@@ -88,6 +98,16 @@ class MutationsTester(absltest.TestCase):
       self.nps,
     )
     training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    mutation = ph.TreeRule(
+      classifier=classifier,
+      changes=cm.BRYTHONIC_CHANGES,
+      trigger=[MUTATE],
+      name="Lenition",
+    )
+    self.assertEqual(
+      mutation.tostring("lakuf+a/fem-sg#peað+a/fem-sg"),
+      "lakuf+a/fem-sg#beað+a/fem-sg",
+    )
     if PLOT.value:
       classifier.plot(title=name)
 
