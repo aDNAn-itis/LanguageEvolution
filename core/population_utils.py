@@ -17,6 +17,8 @@ from core.cache import (
     save_json_gz,
 )
 
+from absl import logging
+
 
 def make_lexicon_params(num_agents: int, language_params: dict):
     stems = Lexicon(
@@ -36,6 +38,15 @@ def make_lexicon_params(num_agents: int, language_params: dict):
     base_alist = language_params["affixes"].get("explicit_list", None)
     affix_list = base_alist * num_agents if base_alist else None
 
+    additional_rules = language_params["phonology"].get(
+        "additional_rules",
+        None,
+    )
+    if additional_rules:
+        if "celtic":
+            import celtic.mutation
+        else:
+            logging.warning(f"No such rule set {additional_rules}")
     # Honor explicit empty list [] in YAML: build an empty cascade, do not fallback
     # to preset bundles. Only when the key is missing or None do we use presets.
     rules_cfg = language_params["phonology"].get("rules", None)
