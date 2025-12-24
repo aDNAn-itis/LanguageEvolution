@@ -4,6 +4,13 @@ Tools for assigning morphological patterns to paradigms and stem alternants.
 """
 
 import core.phonology.phonrules as phonrules
+# TODO(rws):
+#
+# The following is a temporary bandaid to address the issue that we can't
+# deserialize a morphology that has been stored with rules that are NOT defined
+# in core.phonology.phonrules. We need to figure out a clean solution for how to
+# deal with additional rule sets.
+import celtic.mutation
 
 import numpy as np
 import math
