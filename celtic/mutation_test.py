@@ -51,12 +51,12 @@ class MutationsTester(absltest.TestCase):
       inputs=inputs,
       outputs=outputs,
       environments=environments,
-      changes=changes,
-      matchers=cm.MATCHERS,
-      classifier=cm.classifier,
       change_detector=ph.TreeRule.changed_initial,
       nochange="-Mutate",
       change=MUTATE,
+      changes=changes,
+      matchers=cm.MATCHERS,
+      classifier=cm.classifier,
     )
 
   def test_rule_chain(self) -> None:
