@@ -211,10 +211,10 @@ class TreeRule(RuleSchema):
             environments: Sequence[str],
             change: str,
             nochange: str,
+            name: str,
             accessor: Callable[str, str],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
-            name: str,
     ) -> Tuple[Sequence[Tuple[str]], ce.EnvironmentClassifier]:
         """Construct training data and classifier
 

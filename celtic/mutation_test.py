@@ -53,10 +53,10 @@ class MutationsTester(absltest.TestCase):
       environments=environments,
       change=MUTATE,
       nochange="-Mutate",
+      name=name,
       accessor=lambda s: s[0],
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
-      name=name,
     )
 
   def test_rule_chain(self) -> None:
