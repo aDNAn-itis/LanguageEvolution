@@ -59,7 +59,7 @@ class MutationsTester(absltest.TestCase):
       classifier=cm.classifier,
     )
 
-  def test_rule_chain(self) -> None:
+  def test_rule_chain_brythonic(self) -> None:
     inp = f"sind+a{FEM_SG}#kat+a{FEM_SG}#modon+a{FEM_SG}"
     inp = cm.PROTO_CELTIC.tostring(inp)
     self.assertEqual(inp, f"sind+a{FEM_SG}#kat+a{FEM_SG}#moðon+a{FEM_SG}")
@@ -69,6 +69,17 @@ class MutationsTester(absltest.TestCase):
     self.assertEqual(inp, f"sind+a{FEM_SG}#gad+a{FEM_SG}#ṽoðon+a{FEM_SG}")
     inp = cm.APOCOPE.tostring(inp)
     self.assertEqual(inp, f"sind+{FEM_SG}#gad+{FEM_SG}#ṽoðon+{FEM_SG}")
+
+  def test_rule_chain_goidelic(self) -> None:
+    inp = f"sind+a{FEM_SG}#kat+a{FEM_SG}#modon+a{FEM_SG}"
+    inp = cm.PROTO_CELTIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#kat+a{FEM_SG}#moðon+a{FEM_SG}")
+    inp = cm.INSULAR_CELTIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#kat+a{FEM_SG}#ṽoðon+a{FEM_SG}")
+    inp = cm.GOIDELIC.tostring(inp)
+    self.assertEqual(inp, f"sind+a{FEM_SG}#xaθ+a{FEM_SG}#ṽoðon+a{FEM_SG}")
+    inp = cm.APOCOPE.tostring(inp)
+    self.assertEqual(inp, f"sind+{FEM_SG}#xaθ+{FEM_SG}#ṽoðon+{FEM_SG}")
 
   def test_no_op(self) -> None:
     name = "Proto-Celtic"
