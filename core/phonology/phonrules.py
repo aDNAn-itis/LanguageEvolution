@@ -3,6 +3,7 @@
 TODO(rws): We should merge this with what we are doing for ConLang.
 """
 
+from collections import defaultdict
 from typing import Callable, Dict, Optional, Sequence, Tuple
 
 import core.forms.classify_environments as ce
@@ -175,6 +176,8 @@ class TreeRule(RuleSchema):
         return result
 
     def _apply(self, string: str) -> Sequence[str]:
+        if self.classifier is None:
+            return py.accep(string)
         env, tar = self.splitter(string)
         clas = self.classifier.predict(env)
         seq = []
@@ -206,13 +209,11 @@ class TreeRule(RuleSchema):
             inputs: Sequence[str],
             outputs: Sequence[str],
             environments: Sequence[str],
-            changes: Dict[str, Sequence[str]],
+            change: str,
+            nochange: str,
+            accessor: Callable[str, str],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
-            change_detector:
-            Callable[[str, str, Dict[str, Sequence[str]]], int],
-            nochange: str,
-            change: str,
     ) -> Tuple[Sequence[Tuple[str]], ce.EnvironmentClassifier]:
         """Construct training data and classifier
 
@@ -224,6 +225,18 @@ class TreeRule(RuleSchema):
         assert len(inputs) == len(outputs) == len(environments)
         training = []
         pared_environments = []
+        changes = defaultdict(set)
+
+        def change_detector(i, o, changes):
+            if accessor(i) not in changes:
+                return TreeRule.Change.SKIP
+            if accessor(o) in changes[accessor(i)]:
+                return TreeRule.Change.CHANGE
+            return TreeRule.Change.NOCHANGE
+
+        for i, o in zip(inputs, outputs):
+            if accessor(i) != accessor(o):
+                changes[accessor(i)].add(accessor(o))
         for i, o, e in zip(inputs, outputs, environments):
             changed = change_detector(i, o, changes)
             if changed == TreeRule.Change.SKIP:
@@ -232,26 +245,15 @@ class TreeRule(RuleSchema):
             training.append((i, o, changed))
             pared_environments.append(e)
         targets = [t[2] for t in training]
+        if not training:
+            return training, None, changes
         classifier = ce.EnvironmentClassifier(
             environments=pared_environments,
             targets=targets,
             matchers=matchers,
             classifier=classifier,
         )
-        return training, classifier
-
-    # This is very ad-hoc, targeting only the initial segment.
-    @staticmethod
-    def changed_initial(
-            inp: str,
-            out: str,
-            changes: Dict[str, Sequence[str]],
-    ) -> int:
-        if inp[0] not in changes:
-            return TreeRule.Change.SKIP
-        if out[0] in changes[inp[0]]:
-            return TreeRule.Change.CHANGE
-        return TreeRule.Change.NOCHANGE
+        return training, classifier, changes
 
 
 class Cascade(RuleSchema):

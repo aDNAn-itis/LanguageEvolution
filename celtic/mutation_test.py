@@ -39,7 +39,7 @@ class MutationsTester(absltest.TestCase):
   ):
     return [(cascade.tostring(a), cascade.tostring(an)) for (a, an) in nps]
 
-  def collect_training(self, results, changes):
+  def collect_training(self, results):
     inputs = []
     outputs = []
     environments = []
@@ -51,10 +51,9 @@ class MutationsTester(absltest.TestCase):
       inputs=inputs,
       outputs=outputs,
       environments=environments,
-      change_detector=ph.TreeRule.changed_initial,
-      nochange="-Mutate",
       change=MUTATE,
-      changes=changes,
+      nochange="-Mutate",
+      accessor=lambda s: s[0],
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
     )
@@ -73,10 +72,10 @@ class MutationsTester(absltest.TestCase):
   def test_no_op(self) -> None:
     name = "Proto-Celtic"
     results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)
-    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.BRYTHONIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )
@@ -92,10 +91,10 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.BRYTHONIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )
@@ -111,10 +110,10 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.BRYTHONIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )
@@ -132,12 +131,12 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    training, classifier = self.collect_training(results, cm.BRYTHONIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     if PLOT.value:
       classifier.plot(title=name)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.BRYTHONIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )
@@ -166,7 +165,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    _, classifier, _ = self.collect_training(results)
     if PLOT.value:
       classifier.plot(title=name)
 
@@ -177,12 +176,12 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     if PLOT.value:
       classifier.plot(title=name)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.GOIDELIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )
@@ -214,12 +213,12 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps2,
     )
-    training, classifier = self.collect_training(results, cm.GOIDELIC_CHANGES)
+    _, classifier, changes = self.collect_training(results)
     if PLOT.value:
       classifier.plot(title=name)
     mutation = ph.TreeRule(
       classifier=classifier,
-      changes=cm.GOIDELIC_CHANGES,
+      changes=changes,
       trigger=[MUTATE],
       name="Lenition",
     )

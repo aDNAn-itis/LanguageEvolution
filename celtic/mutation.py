@@ -146,21 +146,6 @@ def classifier(form: str) -> Dict[str, bool]:
   return {m: _match(form, MATCHERS[m]) for m in MATCHERS}
 
 
-def _make_changes(*rules):
-  changes = []
-  for r in rules:
-    changes += r.change()
-  changes = set(changes)
-  table = defaultdict(list)
-  for i, o in changes:
-    table[i].append(o)
-  return table
-
-
-BRYTHONIC_CHANGES = _make_changes(PROTO_CELTIC, INSULAR_CELTIC, BRYTHONIC)
-
-GOIDELIC_CHANGES = _make_changes(PROTO_CELTIC, INSULAR_CELTIC, GOIDELIC)
-
 ## Mock phonology
 
 PRIMARY_CONSONANTS = list("pbtdkgfmnhjwl")
