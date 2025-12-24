@@ -214,6 +214,7 @@ class TreeRule(RuleSchema):
             accessor: Callable[str, str],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
+            name: str,
     ) -> Tuple[Sequence[Tuple[str]], ce.EnvironmentClassifier]:
         """Construct training data and classifier
 
@@ -246,14 +247,21 @@ class TreeRule(RuleSchema):
             pared_environments.append(e)
         targets = [t[2] for t in training]
         if not training:
-            return training, None, changes
-        classifier = ce.EnvironmentClassifier(
-            environments=pared_environments,
-            targets=targets,
-            matchers=matchers,
+            classifier = None
+        else:
+            classifier = ce.EnvironmentClassifier(
+                environments=pared_environments,
+                targets=targets,
+                matchers=matchers,
+                classifier=classifier,
+            )
+        rule = TreeRule(
             classifier=classifier,
+            changes=changes,
+            trigger=[change],
+            name=name,
         )
-        return training, classifier, changes
+        return training, classifier, rule
 
 
 class Cascade(RuleSchema):

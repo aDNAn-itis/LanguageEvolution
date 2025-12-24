@@ -39,7 +39,7 @@ class MutationsTester(absltest.TestCase):
   ):
     return [(cascade.tostring(a), cascade.tostring(an)) for (a, an) in nps]
 
-  def collect_training(self, results):
+  def collect_training(self, results, name):
     inputs = []
     outputs = []
     environments = []
@@ -56,6 +56,7 @@ class MutationsTester(absltest.TestCase):
       accessor=lambda s: s[0],
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
+      name=name,
     )
 
   def test_rule_chain(self) -> None:
@@ -72,13 +73,7 @@ class MutationsTester(absltest.TestCase):
   def test_no_op(self) -> None:
     name = "Proto-Celtic"
     results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)
-    _, classifier, changes = self.collect_training(results)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
+    _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
       "lakuf+a/fem-sg#beað+a/fem-sg",
@@ -91,13 +86,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, changes = self.collect_training(results)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
+    _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
       "lakuf+a/fem-sg#veað+a/fem-sg",
@@ -110,13 +99,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, changes = self.collect_training(results)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
+    _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#peað+a/fem-sg"),
       "lakuf+a/fem-sg#beað+a/fem-sg",
@@ -131,15 +114,9 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, changes = self.collect_training(results)
+    _, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
     cascade = Cascade(mutation, cm.DELFEATS)
     self.assertEqual(
       cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
@@ -165,7 +142,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, _ = self.collect_training(results)
+    _, classifier, _ = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
 
@@ -176,15 +153,9 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, changes = self.collect_training(results)
+    _, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
     cascade = Cascade(mutation, cm.DELFEATS)
     self.assertEqual(
       cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
@@ -213,15 +184,9 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps2,
     )
-    _, classifier, changes = self.collect_training(results)
+    _, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
-    mutation = ph.TreeRule(
-      classifier=classifier,
-      changes=changes,
-      trigger=[MUTATE],
-      name="Lenition",
-    )
     cascade = Cascade(mutation, cm.DELFEATS)
     self.assertEqual(
       cascade.tostring(f"kat+{FEM_SG}#kol+{FEM_SG}"),
