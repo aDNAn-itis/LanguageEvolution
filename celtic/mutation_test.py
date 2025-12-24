@@ -38,8 +38,17 @@ class MutationsTester(absltest.TestCase):
     return [(cascade.tostring(a), cascade.tostring(an)) for (a, an) in nps]
 
   def collect_training(self, results, changes):
+    inputs = []
+    outputs = []
+    environments = []
+    for i, o in results:
+      inputs.append(i.split("#")[1])
+      outputs.append(o.split("#")[1])
+      environments.append(o.split("#")[0])
     return cu.collect_training(
-      results,
+      inputs=inputs,
+      outputs=outputs,
+      environments=environments,
       changes=changes,
       matchers=cm.MATCHERS,
       classifier=cm.classifier,

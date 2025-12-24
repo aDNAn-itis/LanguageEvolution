@@ -5,40 +5,62 @@ from celtic.mutation import OSTEM_SG, ASTEM_SG, OSTEM_PL, ASTEM_PL
 from celtic.mutation import CSTEM_SG, CSTEM_PL, CVCVC
 from core.forms.classify_environments import EnvironmentClassifier
 from core.lexicon.lexicon import Lexicon
+from enum import Enum
 from typing import Any, Callable, Dict, Sequence, Tuple
 
 NO_MUTATE = "-Mutate"
 MUTATE = "+Mutate"
 
 
+class Change(Enum):
+  SKIP = 1
+  CHANGE = 2
+  NOCHANGE = 3
+
+
+# This is very ad-hoc, targeting only the initial segment.
+def changed_initial(
+    inp: str,
+    out: str,
+    changes: Dict[str, Sequence[str]],
+) -> int:
+  if inp[0] not in changes:
+    return Change.SKIP
+  if out[0] in changes[inp[0]]:
+    return Change.CHANGE
+  return Change.NOCHANGE
+
+
 def collect_training(
-    a_na: Sequence[Tuple[str]],
+    inputs: Sequence[str],
+    outputs: Sequence[str],
+    environments: Sequence[str],
     changes: Dict[str, Sequence[str]],
     matchers: Dict[str, Any],
     classifier: Callable[str, Dict[str, bool]],
-    bound: str = "#",
     nochange: str = NO_MUTATE,
     change: str = MUTATE,
 ) -> Tuple[Sequence[Tuple[str]], EnvironmentClassifier]:
   """Construct training data and classifier
 
-  Input of the form:
+  Inputs: sequence of strings.
+  Outputs: sequence of possibly changed strings.
+  Environments: environments in which the strings find themselves.
 
-  (#adj, noun#adj)
   """
+  assert len(inputs) == len(outputs) == len(environments)
   training = []
-  for i, o in a_na:
-    if i.split(bound)[1][0] in list(changes.keys()):
-      changed = nochange
-      inp = i.split(bound)[1][0]
-      out = o.split(bound)[1][0]
-      if inp != out and out in changes[inp]:
-        changed = change
-      training.append((i, o, changed))
-  environments = [t[1].split("#")[0] for t in training]
+  pared_environments = []
+  for i, o, e in zip(inputs, outputs, environments):
+    changed = changed_initial(i, o, changes)
+    if changed == Change.SKIP:
+      continue
+    changed = change if changed == Change.CHANGE else nochange
+    training.append((i, o, changed))
+    pared_environments.append(e)
   targets = [t[2] for t in training]
   classifier = EnvironmentClassifier(
-    environments=environments,
+    environments=pared_environments,
     targets=targets,
     matchers=matchers,
     classifier=classifier,
