@@ -9,6 +9,7 @@ import core.forms.classify_environments as ce
 import core.phonology.phonemes as ph
 import pynini as py
 
+from enum import Enum
 from pynini.lib import byte
 from pynini.lib import rewrite
 from typing import Any
@@ -139,6 +140,12 @@ def _replace_suffix(
             seq.append(assembler(env, f"{tar[:-len(i)]}{o}"))
 
 
+class _Change(Enum):
+  SKIP = 1
+  CHANGE = 2
+  NOCHANGE = 3
+
+
 class TreeRule(RuleSchema):
     """Rule schema based on decision trees."""
     def __init__(
@@ -188,6 +195,63 @@ class TreeRule(RuleSchema):
 
     def _list_maker(self, output: Any) -> Sequence[str]:
         return list(output.paths().ostrings())
+
+    class Change(Enum):
+        SKIP = 1
+        CHANGE = 2
+        NOCHANGE = 3
+
+    @staticmethod
+    def collect_training(
+            inputs: Sequence[str],
+            outputs: Sequence[str],
+            environments: Sequence[str],
+            changes: Dict[str, Sequence[str]],
+            matchers: Dict[str, Any],
+            classifier: Callable[str, Dict[str, bool]],
+            change_detector:
+            Callable[[str, str, Dict[str, Sequence[str]]], int],
+            nochange: str,
+            change: str,
+    ) -> Tuple[Sequence[Tuple[str]], ce.EnvironmentClassifier]:
+        """Construct training data and classifier
+
+        Inputs: sequence of strings.
+        Outputs: sequence of possibly changed strings.
+        Environments: environments in which the strings find themselves.
+
+        """
+        assert len(inputs) == len(outputs) == len(environments)
+        training = []
+        pared_environments = []
+        for i, o, e in zip(inputs, outputs, environments):
+            changed = change_detector(i, o, changes)
+            if changed == TreeRule.Change.SKIP:
+                continue
+            changed = change if changed == TreeRule.Change.CHANGE else nochange
+            training.append((i, o, changed))
+            pared_environments.append(e)
+        targets = [t[2] for t in training]
+        classifier = ce.EnvironmentClassifier(
+            environments=pared_environments,
+            targets=targets,
+            matchers=matchers,
+            classifier=classifier,
+        )
+        return training, classifier
+
+    # This is very ad-hoc, targeting only the initial segment.
+    @staticmethod
+    def changed_initial(
+            inp: str,
+            out: str,
+            changes: Dict[str, Sequence[str]],
+    ) -> int:
+        if inp[0] not in changes:
+            return TreeRule.Change.SKIP
+        if out[0] in changes[inp[0]]:
+            return TreeRule.Change.CHANGE
+        return TreeRule.Change.NOCHANGE
 
 
 class Cascade(RuleSchema):

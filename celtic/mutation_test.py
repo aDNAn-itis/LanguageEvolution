@@ -47,14 +47,14 @@ class MutationsTester(absltest.TestCase):
       inputs.append(i.split("#")[1])
       outputs.append(o.split("#")[1])
       environments.append(o.split("#")[0])
-    return cu.collect_training(
+    return ph.TreeRule.collect_training(
       inputs=inputs,
       outputs=outputs,
       environments=environments,
       changes=changes,
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
-      change_detector=cu.changed_initial,
+      change_detector=ph.TreeRule.changed_initial,
       nochange="-Mutate",
       change=MUTATE,
     )

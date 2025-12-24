@@ -9,63 +9,6 @@ from enum import Enum
 from typing import Any, Callable, Dict, Sequence, Tuple
 
 
-class Change(Enum):
-  SKIP = 1
-  CHANGE = 2
-  NOCHANGE = 3
-
-
-# This is very ad-hoc, targeting only the initial segment.
-def changed_initial(
-    inp: str,
-    out: str,
-    changes: Dict[str, Sequence[str]],
-) -> int:
-  if inp[0] not in changes:
-    return Change.SKIP
-  if out[0] in changes[inp[0]]:
-    return Change.CHANGE
-  return Change.NOCHANGE
-
-
-def collect_training(
-    inputs: Sequence[str],
-    outputs: Sequence[str],
-    environments: Sequence[str],
-    changes: Dict[str, Sequence[str]],
-    matchers: Dict[str, Any],
-    classifier: Callable[str, Dict[str, bool]],
-    change_detector: Callable[[str, str, Dict[str, Sequence[str]]], int],
-    nochange: str,
-    change: str,
-) -> Tuple[Sequence[Tuple[str]], EnvironmentClassifier]:
-  """Construct training data and classifier
-
-  Inputs: sequence of strings.
-  Outputs: sequence of possibly changed strings.
-  Environments: environments in which the strings find themselves.
-
-  """
-  assert len(inputs) == len(outputs) == len(environments)
-  training = []
-  pared_environments = []
-  for i, o, e in zip(inputs, outputs, environments):
-    changed = change_detector(i, o, changes)
-    if changed == Change.SKIP:
-      continue
-    changed = change if changed == Change.CHANGE else nochange
-    training.append((i, o, changed))
-    pared_environments.append(e)
-  targets = [t[2] for t in training]
-  classifier = EnvironmentClassifier(
-    environments=pared_environments,
-    targets=targets,
-    matchers=matchers,
-    classifier=classifier,
-  )
-  return training, classifier
-
-
 def make_nouns(
     n: int = 1000,
     a_prop: float = 0.25,
