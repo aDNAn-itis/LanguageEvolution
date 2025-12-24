@@ -47,7 +47,7 @@ class MutationsTester(absltest.TestCase):
       inputs.append(i.split("#")[1])
       outputs.append(o.split("#")[1])
       environments.append(o.split("#")[0])
-    return ph.TreeRule.collect_training(
+    return ph.TreeRule.create_training_and_classifier(
       inputs=inputs,
       outputs=outputs,
       environments=environments,

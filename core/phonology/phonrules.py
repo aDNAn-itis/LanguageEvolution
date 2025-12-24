@@ -202,7 +202,7 @@ class TreeRule(RuleSchema):
         NOCHANGE = 3
 
     @staticmethod
-    def collect_training(
+    def create_training_and_classifier(
             inputs: Sequence[str],
             outputs: Sequence[str],
             environments: Sequence[str],
