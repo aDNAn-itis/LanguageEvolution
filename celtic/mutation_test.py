@@ -10,11 +10,13 @@ import pynini as py
 from absl import flags
 from absl.testing import absltest
 from celtic.morphosyntax import FEM_SG, FEM_PL, MAS_SG, MAS_PL
-from celtic.utils import MUTATE
 from core.phonology.phonrules import Cascade
 from typing import Sequence, Tuple
 
 PLOT = flags.DEFINE_bool("plot", False, "Plot trees")
+
+
+MUTATE = "+Mutate"
 
 
 class MutationsTester(absltest.TestCase):
@@ -52,6 +54,9 @@ class MutationsTester(absltest.TestCase):
       changes=changes,
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
+      change_detector=cu.changed_initial,
+      nochange="-Mutate",
+      change=MUTATE,
     )
 
   def test_rule_chain(self) -> None:

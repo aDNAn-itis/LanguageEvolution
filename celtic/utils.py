@@ -8,9 +8,6 @@ from core.lexicon.lexicon import Lexicon
 from enum import Enum
 from typing import Any, Callable, Dict, Sequence, Tuple
 
-NO_MUTATE = "-Mutate"
-MUTATE = "+Mutate"
-
 
 class Change(Enum):
   SKIP = 1
@@ -38,8 +35,9 @@ def collect_training(
     changes: Dict[str, Sequence[str]],
     matchers: Dict[str, Any],
     classifier: Callable[str, Dict[str, bool]],
-    nochange: str = NO_MUTATE,
-    change: str = MUTATE,
+    change_detector: Callable[[str, str, Dict[str, Sequence[str]]], int],
+    nochange: str,
+    change: str,
 ) -> Tuple[Sequence[Tuple[str]], EnvironmentClassifier]:
   """Construct training data and classifier
 
@@ -52,7 +50,7 @@ def collect_training(
   training = []
   pared_environments = []
   for i, o, e in zip(inputs, outputs, environments):
-    changed = changed_initial(i, o, changes)
+    changed = change_detector(i, o, changes)
     if changed == Change.SKIP:
       continue
     changed = change if changed == Change.CHANGE else nochange
