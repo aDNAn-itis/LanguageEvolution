@@ -282,12 +282,12 @@ class DecisionTreeSimplify(CompressionPolicy):
         environments = []
         for stem in m.word_forms:
             for a1, form in zip(m.affix_list, m.word_forms[stem].forms):
-                env, a2 = stem_and_affix(form, m.boundary)
+                env, a2 = stem_and_affix(form, boundary=m.boundary)
                 inputs.append(a1)
                 outputs.append(a2)
                 environments.append(env)
         (
-            _,
+            training,
             change_indices,
             classifier,
             rule,
