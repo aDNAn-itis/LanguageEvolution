@@ -376,8 +376,9 @@ class Population:
         ----------
         cascade_rules : list[str]
             List of rule names from rule_library to include in the new cascade
-        agent_selection : str, default "random"
-            How to select agents: "random", "component", "all", "degree_high", "degree_low"
+        agent_selection : str, default "all"
+            How to select agents: "random", "component", "all", "degree_high",
+            "degree_low", "random_within_component"
         selection_params : dict, optional
             Parameters for agent selection (e.g., fraction, component_id, etc.)
         cumulative : bool, default True
@@ -472,6 +473,21 @@ class Population:
             fraction = params.get("fraction", 0.2)
             num_select = max(1, int(fraction * num_agents))
             return [i for i, _ in degrees[:num_select]]
+
+        elif strategy == "random_within_component":
+            # Randomly select a fraction of agents within a specific component
+            component_id = params.get("component_id", 0)
+            fraction = params.get("fraction", 0.5)
+            comp_map = self._component_map()
+            if component_id in comp_map:
+                agents_in_component = comp_map[component_id]
+                num_select = max(1, int(fraction * len(agents_in_component)))
+                return rng.sample(agents_in_component, min(num_select, len(agents_in_component)))
+            else:
+                print(
+                    f"\tWarning: Component {component_id} not found, selecting random agents"
+                )
+                return self._select_agents_for_cascade("random", params, seed)
 
         else:
             print(
