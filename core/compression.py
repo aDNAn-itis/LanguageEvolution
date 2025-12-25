@@ -1,8 +1,14 @@
+import importlib
+import inspect
+import os
+
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import Optional
+from typing import Any, Callable, Dict, Optional, Union
 
 from core.forms import morphology as morph
+from core.forms.utils import stem_and_affix
+from core.phonology.phonrules import TreeRule
 from copy import deepcopy
 from math import sqrt
 
@@ -14,6 +20,7 @@ class CompressionPolicy(ABC):
     def __call__(
         self,
         m: morph.Morphology,
+        tick: Optional[int] = None,
     ) -> bool:
         pass
 
@@ -26,12 +33,14 @@ class DrasticSimplify(CompressionPolicy):
             weighted: bool = False,  # Weight signatures by stem probability.
             paradigm_thresh: float = 0.0,
             seed: Optional[int] = None,
+            agent_idx: Optional[int] = None,
     ):
         self.thresh = thresh
         self.weighted = weighted
         self.paradigm_thresh = paradigm_thresh
+        self.agent_idx = agent_idx
 
-    def __call__(self, m: morph.Morphology) -> bool:
+    def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
             m,
             self.thresh,
@@ -115,13 +124,15 @@ class SnapToShapeSimplify(CompressionPolicy):
         weighted: bool = False,
         paradigm_thresh: float = 0.0,
         seed: Optional[int] = None,
+        agent_idx: Optional[int] = None,
     ):
         self.r = r
         self.thresh = thresh
         self.weighted = weighted
         self.paradigm_thresh = paradigm_thresh
+        self.agent_idx = agent_idx
 
-    def __call__(self, m: morph.Morphology) -> bool:
+    def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
             m,
             self.r,
@@ -209,10 +220,110 @@ class SnapToShapeSimplify(CompressionPolicy):
         return False
 
 
+class DecisionTreeSimplify(CompressionPolicy):
+    def __init__(
+            self,
+            *,
+            change_name: str,
+            name: str,
+            pdfs: str,
+            agent_idx: Optional[int] = None,
+            accessor: Union[Callable[str, str], str],
+            matchers: Union[Dict[str, Any], str],
+            classifier: Union[Callable[str, Dict[str, bool]], str],
+    ):
+        self.change_name = change_name
+        self.name = name
+        self.pdfs = pdfs
+        self.agent_idx = agent_idx
+        # accessor, matchers, and classifier likely come in as strings via
+        # YAML. If so then we need to convert them.
+        def _st(s):
+            return isinstance(s, str)
+
+        def _comp(module):
+            parts = module.split(".")
+            module, component = parts[:-1], parts[-1]
+            module = importlib.import_module(module)
+            return getattr(module, component)
+
+        self.accessor = _comp(accessor) if _st(accessor) else accessor
+        self.matchers = _comp(matchers) if _st(matchers) else matchers
+        self.classifier = _comp(classifier) if _st(classifier) else classifier
+
+
+    def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
+        return self._simplify(
+            m=m,
+            change_name=self.change_name,
+            name=self.name,
+            pdfs=self.pdfs,
+            agent_idx=self.agent_idx,
+            accessor=self.accessor,
+            matchers=self.matchers,
+            classifier=self.classifier,
+            tick=tick,
+        )
+
+    @staticmethod
+    def _simplify(
+            m: morph.Morphology,
+            change_name: str,
+            name: str,
+            pdfs: str,
+            agent_idx: int,
+            accessor: Callable[str, str],
+            matchers: Dict[str, Any],
+            classifier: Callable[str, Dict[str, bool]],
+            tick: int,
+    ) -> bool:
+        inputs = []
+        outputs = []
+        environments = []
+        for stem in m.word_forms:
+            for a1, form in zip(m.affix_list, m.word_forms[stem]):
+                env, a2 = stem_and_affix(form, m.boundary)
+                inputs.append(a1)
+                outputs.append(a2)
+                environments.append(env)
+        (
+            _,
+            change_indices,
+            classifier,
+            rule,
+        ) = TreeRule.create_training_and_classifier(
+            inputs=inputs,
+            outputs=outputs,
+            environments=environments,
+            change=f"+{change_name}",
+            nochange=f"-{change_name}",
+            name=name,
+            accessor=accessor,
+            matchers=matchers,
+            classifier=classifier,
+        )
+        mutated = False
+        change_indices = set(change_indices)
+        idx = 0
+        for stem in m.word_forms:
+            for ai, form in enumerate(m.word_forms[stem]):
+                if idx not in change_indices:
+                    new_form = rule.tostring(form)
+                    if new_form != form:
+                        m.word_forms[stem].set_form(ai, new_form, reset_signature=True)
+                        mutated = True
+                idx += 1
+        if pdfs is not None:
+            os.makedirs(pdfs, exist_ok=True)
+            path = f"{pdfs}/{name}_agent_{agent_idx}_{tick}.png"
+            classifier.plot(title=name, path=path, show=False)
+        return mutated
+
 
 _POLICY_REGISTRY: dict[str, type[CompressionPolicy]] = {
     "drastic": DrasticSimplify,
     "snap_to_shape": SnapToShapeSimplify,
+    "decision_tree": DecisionTreeSimplify,
 }
 
 
@@ -230,4 +341,6 @@ def make_policy(cfg: dict) -> CompressionPolicy:
             f"Unknown extension policy '{method}'. "
             f"Available: {list(_POLICY_REGISTRY)}"
         ) from e
+    params = inspect.signature(cls).parameters.keys()
+    cfg = {c: cfg[c] for c in cfg if c in params}
     return cls(**cfg)

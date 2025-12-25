@@ -89,6 +89,7 @@ class Agent:
         self.other_agents = []
         self.utterance_length = utterance_length
         self.adoption_policy = make_adoption(adoption_params)
+        compression_params["agent_idx"] = self.idx
         self.compression_policy = make_compress(compression_params)
         self.compression_interval = max(1, int(compression_interval or 1))
         self.compression_start = max(0, int(compression_start or 0))
@@ -169,7 +170,7 @@ class Agent:
         bool
             True if *any* change was made to the morphology.
         """
-        return self.compression_policy(self.morphology)
+        return self.compression_policy(self.morphology, self._compression_tick)
 
     def _compression_due(self) -> bool:
         if self._compression_tick < self.compression_start:
