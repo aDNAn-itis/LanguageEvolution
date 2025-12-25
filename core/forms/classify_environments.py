@@ -41,10 +41,13 @@ class EnvironmentClassifier:
     self.tree.fit(self.X, self.Y, sample_weight=self.sample_weights)
 
   def plot(self, show=True, title: str=None, path: str=None) -> None:
+    fig, ax = plt.subplots(figsize=(15, 7.5))
     plot_tree(
       self.tree,
+      ax=ax,
       feature_names=self.X_labels,
       class_names=self.Y_labels,
+      fontsize=10,
     )
     if title:
       plt.title(title)
