@@ -243,7 +243,7 @@ class DecisionTreeSimplify(CompressionPolicy):
 
         def _comp(module):
             parts = module.split(".")
-            module, component = parts[:-1], parts[-1]
+            module, component = ".".join(parts[:-1]), parts[-1]
             module = importlib.import_module(module)
             return getattr(module, component)
 
@@ -281,7 +281,7 @@ class DecisionTreeSimplify(CompressionPolicy):
         outputs = []
         environments = []
         for stem in m.word_forms:
-            for a1, form in zip(m.affix_list, m.word_forms[stem]):
+            for a1, form in zip(m.affix_list, m.word_forms[stem].forms):
                 env, a2 = stem_and_affix(form, m.boundary)
                 inputs.append(a1)
                 outputs.append(a2)
@@ -306,16 +306,16 @@ class DecisionTreeSimplify(CompressionPolicy):
         change_indices = set(change_indices)
         idx = 0
         for stem in m.word_forms:
-            for ai, form in enumerate(m.word_forms[stem]):
+            for ai, form in enumerate(m.word_forms[stem].forms):
                 if idx not in change_indices:
                     new_form = rule.tostring(form)
                     if new_form != form:
                         m.word_forms[stem].set_form(ai, new_form, reset_signature=True)
                         mutated = True
                 idx += 1
-        if pdfs is not None:
+        if pdfs is not None and classifier is not None:
             os.makedirs(pdfs, exist_ok=True)
-            path = f"{pdfs}/{name}_agent_{agent_idx}_{tick}.png"
+            path = f"{pdfs}/{name}_agent_{agent_idx:03d}_tick_{tick:03d}.png"
             classifier.plot(title=name, path=path, show=False)
         return mutated
 
