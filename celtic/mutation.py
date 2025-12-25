@@ -156,3 +156,9 @@ PRIMARY_VOWELS = ["a", "e", "i", "o", "u"]
 V = u(*PRIMARY_VOWELS)
 
 CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
+
+
+## Needed for YAML and DecisionTreeSimplify compression class
+
+def firstchar(x):
+  return x[0]
