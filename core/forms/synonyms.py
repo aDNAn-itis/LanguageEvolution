@@ -45,6 +45,7 @@ For this set of cases the signatures would be:
 A SynonymySystem is a collection of SynonymySets.
 """
 
+import math
 import numpy as np
 
 from absl import logging
@@ -176,7 +177,12 @@ COLORS = [
 
 # Helper function for summary image. The darker the more probable.
 def _prob_to_gray(prob: float):
-    assert 0 <= prob <= 1
+
+    def lte(a, b):
+        return a <= b or math.isclose(a, b, abs_tol=0.00001)
+
+    assert lte(0.0, prob)
+    assert lte(prob, 1.0)
     # Boost the brightness since probabilities will rarely be above 0.5 and if
     # they are it doesn't matter since these will be well supported
     dark = int(prob * 255) * 2
