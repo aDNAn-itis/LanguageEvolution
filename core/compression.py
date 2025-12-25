@@ -315,7 +315,7 @@ class DecisionTreeSimplify(CompressionPolicy):
                 idx += 1
         if pdfs is not None and classifier is not None:
             os.makedirs(pdfs, exist_ok=True)
-            path = f"{pdfs}/{name}_agent_{agent_idx:03d}_tick_{tick:03d}.png"
+            path = f"{pdfs}/{name}_tick_{tick:03d}_agent_{agent_idx:03d}.png"
             classifier.plot(title=name, path=path, show=False)
         return mutated
 
