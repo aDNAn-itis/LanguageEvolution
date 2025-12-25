@@ -84,7 +84,7 @@ class MutationsTester(absltest.TestCase):
   def test_no_op(self) -> None:
     name = "Proto-Celtic"
     results = self.construct_data(Cascade(cm.PROTO_CELTIC), name, self.nps)
-    _, classifier, mutation = self.collect_training(results, name)
+    _, _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
       "lakuf+a/fem-sg#beað+a/fem-sg",
@@ -97,7 +97,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, mutation = self.collect_training(results, name)
+    _, _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#beað+a/fem-sg"),
       "lakuf+a/fem-sg#veað+a/fem-sg",
@@ -110,7 +110,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, mutation = self.collect_training(results, name)
+    _, _, classifier, mutation = self.collect_training(results, name)
     self.assertEqual(
       mutation.tostring("lakuf+a/fem-sg#peað+a/fem-sg"),
       "lakuf+a/fem-sg#beað+a/fem-sg",
@@ -125,7 +125,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, mutation = self.collect_training(results, name)
+    _, _, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
     cascade = Cascade(mutation, cm.DELFEATS)
@@ -153,7 +153,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, _ = self.collect_training(results, name)
+    _, _, classifier, _ = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
 
@@ -164,7 +164,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps,
     )
-    _, classifier, mutation = self.collect_training(results, name)
+    _, _, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
     cascade = Cascade(mutation, cm.DELFEATS)
@@ -195,7 +195,7 @@ class MutationsTester(absltest.TestCase):
       name,
       self.nps2,
     )
-    _, classifier, mutation = self.collect_training(results, name)
+    _, changes, classifier, mutation = self.collect_training(results, name)
     if PLOT.value:
       classifier.plot(title=name)
     cascade = Cascade(mutation, cm.DELFEATS)
@@ -215,6 +215,7 @@ class MutationsTester(absltest.TestCase):
       cascade.tostring(f"kat+{MAS_PL}#kol+{MAS_PL}"),
       f"kat+#kol+",
     )
+    self.assertIn(8, changes)
 
 
 if __name__ == "__main__":

@@ -238,13 +238,16 @@ class TreeRule(RuleSchema):
         for i, o in zip(inputs, outputs):
             if accessor(i) != accessor(o):
                 changes[accessor(i)].add(accessor(o))
-        for i, o, e in zip(inputs, outputs, environments):
+        changed_indices = []
+        for idx, (i, o, e) in enumerate(zip(inputs, outputs, environments)):
             changed = change_detector(i, o, changes)
             if changed == TreeRule.Change.SKIP:
                 continue
             changed = change if changed == TreeRule.Change.CHANGE else nochange
             training.append((i, o, changed))
             pared_environments.append(e)
+            if changed == change:
+                changed_indices.append(idx)
         targets = [t[2] for t in training]
         if not training:
             classifier = None
@@ -261,7 +264,7 @@ class TreeRule(RuleSchema):
             trigger=[change],
             name=name,
         )
-        return training, classifier, rule
+        return training, changed_indices, classifier, rule
 
 
 class Cascade(RuleSchema):
