@@ -288,7 +288,7 @@ class DecisionTreeSimplify(CompressionPolicy):
                 environments.append(env)
         (
             training,
-            change_indices,
+            changed_indices,
             classifier,
             rule,
         ) = TreeRule.create_training_and_classifier(
@@ -303,11 +303,11 @@ class DecisionTreeSimplify(CompressionPolicy):
             classifier=classifier,
         )
         mutated = False
-        change_indices = set(change_indices)
+        changed_indices = set(changed_indices)
         idx = 0
         for stem in m.word_forms:
             for ai, form in enumerate(m.word_forms[stem].forms):
-                if idx not in change_indices:
+                if idx not in changed_indices:
                     new_form = rule.tostring(form)
                     if new_form != form:
                         m.word_forms[stem].set_form(ai, new_form, reset_signature=True)
