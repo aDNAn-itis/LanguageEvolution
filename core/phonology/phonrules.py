@@ -215,7 +215,12 @@ class TreeRule(RuleSchema):
             accessor: Callable[str, str],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
-    ) -> Tuple[Sequence[Tuple[str]], ce.EnvironmentClassifier]:
+    ) -> Tuple[
+        Sequence[Tuple[str]],
+        Sequence[int],
+        ce.EnvironmentClassifier,
+        "TreeRule",
+    ]:
         """Construct training data and classifier
 
         Inputs: sequence of strings.

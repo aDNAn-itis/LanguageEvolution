@@ -40,7 +40,7 @@ class EnvironmentClassifier:
   def _train(self):
     self.tree.fit(self.X, self.Y, sample_weight=self.sample_weights)
 
-  def plot(self, show=True, title: str=None) -> None:
+  def plot(self, show=True, title: str=None, path: str=None) -> None:
     plot_tree(
       self.tree,
       feature_names=self.X_labels,
@@ -50,6 +50,8 @@ class EnvironmentClassifier:
       plt.title(title)
     if show:
       plt.show()
+    if path:
+      plt.savefig(path)
 
   def get_rules(self):
     return export_text(
