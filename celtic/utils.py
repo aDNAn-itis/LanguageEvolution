@@ -1,3 +1,5 @@
+"""Constructs dummy lexicon for Celtic.
+"""
 import random
 
 from celtic.morphosyntax import FEM_SG, FEM_PL, MAS_SG, MAS_PL

@@ -217,6 +217,21 @@ class MutationsTester(absltest.TestCase):
     )
     self.assertIn(8, changes)
 
+  def test_fish(self) -> None:
+    cascade = Cascade(
+      cm.PROTO_CELTIC,
+      cm.INSULAR_CELTIC,
+      cm.GOIDELIC_CHANGES,
+      cm.GOIDELIC,
+      cm.APOCOPE,
+      cm.DELFEATS,
+    )
+    self.assertEqual(
+      cascade.tostring(f"ɸeisk+oi{MAS_PL}#mār+oi{MAS_PL}"),
+      "eisk+#ṽār+",
+    )
+
+
 
 if __name__ == "__main__":
   absltest.main()

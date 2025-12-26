@@ -45,10 +45,11 @@ from typing import Dict, Sequence
 
 SIG = phonemes.SIGMA
 SIGSTAR = py.closure(SIG)
-V = phonemes.VOWELS
+
+V = u(phonemes.VOWELS, "ī", "ū", "ē", "ā")
 MB = a(phonemes.MORPH_BOUNDARY)
 WB = a(phonemes.WORD_BOUNDARY)
-C = u(*(phonemes.CONSONANT_LIST + ["ṽ", "L", "r", "R", "N"]))
+C = u(*(phonemes.CONSONANT_LIST + ["ṽ", "L", "r", "R", "N", "ɸ", "ʷ"]))
 SON = u(a("l"), "r", "w", "j")
 VSTOP_LENITION = u(t("b", "v"), t("m", "ṽ"), t("d", "ð"), t("g", "ɣ"))
 S_LENITION = t("s", "h")
@@ -112,7 +113,25 @@ ASTEM_PL = "+as"
 CSTEM_SG = "+"
 CSTEM_PL = "+es"
 
-ENDINGS = u(OSTEM_SG, ASTEM_SG, OSTEM_PL, ASTEM_PL, CSTEM_PL)
+REAL_ENDINGS = u(
+  *[
+    "+is",
+    "+oi",
+    "+us",
+    "+os",
+    "+ūs",
+    "+īs",
+    "+ī",
+    "+ās",
+    "+ā",
+    "+s",
+    "+ū",
+    "+es",
+  ]
+)
+
+ENDINGS = u(OSTEM_SG, ASTEM_SG, OSTEM_PL, ASTEM_PL, CSTEM_PL, REAL_ENDINGS)
+
 
 ## Apocope rule in late Celtic
 APOCOPE = Rule(
@@ -156,6 +175,24 @@ PRIMARY_VOWELS = ["a", "e", "i", "o", "u"]
 V = u(*PRIMARY_VOWELS)
 
 CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
+
+## Other rules needed for the transformations to the daughter languages.
+
+BRYTHONIC_CHANGES = Rule(
+  u(t("kʷ", "p"), t("gʷ", "b"), t("w", "gw"), d("ɸ")),
+  "",
+  "",
+  SIGSTAR,
+  "Brythonic changes",
+)
+
+GOIDELIC_CHANGES = Rule(
+  u(t("w", "f"), d("ɸ")),
+  "",
+  "",
+  SIGSTAR,
+  "Goidelic changes",
+)
 
 
 ## Needed for YAML and DecisionTreeSimplify compression class
