@@ -102,7 +102,7 @@ GOIDELIC_GENERIC = Rule(
   "",
   "",
   SIGSTAR,
-  "Goidelic changes",
+  "Goidelic-Generic",
 )
 
 GOIDELIC = Rule(
@@ -120,7 +120,7 @@ BRYTHONIC_GENERIC = Rule(
   "",
   "",
   SIGSTAR,
-  "Brythonic changes",
+  "Brythonic-Generic",
 )
 
 BRYTHONIC = Rule(
