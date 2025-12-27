@@ -5,6 +5,7 @@ import celtic.utils as cu
 import core.forms.classify_environments as ce
 import core.forms.form_classifier as fc
 import core.phonology.phonrules as ph
+import pathlib
 import pynini as py
 
 from absl import flags
@@ -30,6 +31,16 @@ class MutationsTester(absltest.TestCase):
       o_prop=0.1,
       c_prop=0.8,
     )
+    base = pathlib.Path(__file__).parent.resolve()
+    with open(f"{base}/nouns_biased.txt") as stream:
+      cls.nouns = [n.strip() for n in stream]
+    with open(f"{base}/adjectives.txt") as stream:
+      cls.adjectives = [n.strip() for n in stream]
+    with open(f"{base}/real_brythonic.txt") as stream:
+      cls.brythonic_golden = [n.strip() for n in stream]
+    with open(f"{base}/real_goidelic.txt") as stream:
+      cls.goidelic_golden = [n.strip() for n in stream]
+
 
   def construct_data(
       self,
@@ -217,11 +228,11 @@ class MutationsTester(absltest.TestCase):
     )
     self.assertIn(8, changes)
 
-  def test_fish(self) -> None:
+  def test_gaelic_fish(self) -> None:
     cascade = Cascade(
       cm.PROTO_CELTIC,
       cm.INSULAR_CELTIC,
-      cm.GOIDELIC_CHANGES,
+      cm.GOIDELIC_GENERIC,
       cm.GOIDELIC,
       cm.APOCOPE,
       cm.DELFEATS,
@@ -231,6 +242,53 @@ class MutationsTester(absltest.TestCase):
       "eisk+#ṽār+",
     )
 
+  def test_brythonic_fish(self) -> None:
+    cascade = Cascade(
+      cm.PROTO_CELTIC,
+      cm.INSULAR_CELTIC,
+      cm.BRYTHONIC_GENERIC,
+      cm.BRYTHONIC,
+      cm.APOCOPE,
+      cm.DELFEATS,
+    )
+    self.assertEqual(
+      cascade.tostring(f"ɸeisk+oi{MAS_PL}#mār+oi{MAS_PL}"),
+      "eisk+#ṽār+",
+    )
+
+  def test_real_stems_brythonic(self) -> None:
+    cascade = Cascade(
+      cm.PROTO_CELTIC,
+      cm.BRYTHONIC_GENERIC, # Order in this way so that /gw/ gets mutated
+      cm.INSULAR_CELTIC,
+      cm.BRYTHONIC,
+      cm.APOCOPE,
+      cm.DELFEATS,
+    )
+    i = 0
+    for noun in self.nouns:
+      for adj in self.adjectives:
+        inp = f"{noun}#{adj}"
+        out = cascade.tostring(inp)
+        self.assertEqual(out, self.brythonic_golden[i])
+        i += 1
+
+  def test_real_stems_goidelic(self) -> None:
+    cascade = Cascade(
+      cm.PROTO_CELTIC,
+      cm.GOIDELIC_GENERIC, # Order in this way so that /f/ gets mutated
+      cm.INSULAR_CELTIC,
+      cm.GOIDELIC,
+      cm.APOCOPE,
+      cm.DELFEATS,
+    )
+    i = 0
+    for noun in self.nouns:
+      for adj in self.adjectives:
+        inp = f"{noun}#{adj}"
+        out = cascade.tostring(inp)
+        self.assertEqual(out, self.goidelic_golden[i])
+        i += 1
 
 
 if __name__ == "__main__":

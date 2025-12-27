@@ -1,0 +1,779 @@
+A	active	adj	0	wergos/nom_sin	wergoi/nom_plu	wergā/nom_sin	wergās/nom_plu	wergom/nom_sin	wergā/nom_plu
+A	amiable	adj	0	sukaros/nom_sin	sukaroi/nom_plu	sukarā/nom_sin	sukarās/nom_plu	sukarom/nom_sin	sukarā/nom_plu
+A	bad	adj	0	drukos/nom_sin	drukoi/nom_plu	drukā/nom_sin	drukās/nom_plu	drukom/nom_sin	drukā/nom_plu
+A	bare	adj	0	luxsmos/nom_sin	luxsmoi/nom_plu	luxsmā/nom_sin	luxsmās/nom_plu	luxsmom/nom_sin	luxsmā/nom_plu
+A	beautiful	adj	0	kounos/nom_sin	kounoi/nom_plu	kounā/nom_sin	kounās/nom_plu	kounom/nom_sin	kounā/nom_plu
+A	beautiful	adj	0	winkʷos/nom_sin	winkʷoi/nom_plu	winkʷā/nom_sin	winkʷās/nom_plu	winkʷom/nom_sin	winkʷā/nom_plu
+A	bent	adj	0	ankos/nom_sin	ankoi/nom_plu	ankā/nom_sin	ankās/nom_plu	ankom/nom_sin	ankā/nom_plu
+A	bent	adj	0	krumbos/nom_sin	krumboi/nom_plu	krumbā/nom_sin	krumbās/nom_plu	krumbom/nom_sin	krumbā/nom_plu
+A	big	adj	0	māros/nom_sin	māroi/nom_plu	mārā/nom_sin	mārās/nom_plu	mārom/nom_sin	mārā/nom_plu
+A	bitter	adj	0	swerwos/nom_sin	swerwoi/nom_plu	swerwā/nom_sin	swerwās/nom_plu	swerwom/nom_sin	swerwā/nom_plu
+A	black	adj	2310	dubus/nom_sin	dubowes/nom_plu	dubu/nom_sin	dubwā/nom_plu
+A	blind	adj	0	dallos/nom_sin	dalloi/nom_plu	dallā/nom_sin	dallās/nom_plu	dallom/nom_sin	dallā/nom_plu
+A	born into a social group (e.g. a family	adj	0	enigenos/nom_sin	enigenoi/nom_plu	enigenā/nom_sin	enigenās/nom_plu	enigenom/nom_sin	enigenā/nom_plu
+A	bought	adj	0	kʷrītos/nom_sin	kʷrītoi/nom_plu	kʷrītā/nom_sin	kʷrītās/nom_plu	kʷrītom/nom_sin	kʷrītā/nom_plu
+A	brave	adj	0	sitros/nom_sin	sitroi/nom_plu	sitrā/nom_sin	sitrās/nom_plu	sitrom/nom_sin	sitrā/nom_plu
+A	bright	adj	0	berxtos/nom_sin	berxtoi/nom_plu	berxtā/nom_sin	berxtās/nom_plu	berxtom/nom_sin	berxtā/nom_plu
+A	bright	adj	0	gelos/nom_sin	geloi/nom_plu	gelā/nom_sin	gelās/nom_plu	gelom/nom_sin	gelā/nom_plu
+A	bright	adj	0	gleistos/nom_sin	gleistoi/nom_plu	gleistā/nom_sin	gleistās/nom_plu	gleistom/nom_sin	gleistā/nom_plu
+A	brittle	adj	0	briskos/nom_sin	briskoi/nom_plu	briskā/nom_sin	briskās/nom_plu	briskom/nom_sin	briskā/nom_plu
+A	broad	adj	0	ɸlitanos/nom_sin	ɸlitanoi/nom_plu	ɸlitanā/nom_sin	ɸlitanās/nom_plu	ɸlitanom/nom_sin	ɸlitanā/nom_plu
+A	calm	adj	962	aramos/nom_sin	aramoi/nom_plu	aramā/nom_sin	aramās/nom_plu	aramom/nom_sin	aramā/nom_plu
+A	calm	adj	962	sāmos/nom_sin	sāmoi/nom_plu	sāmā/nom_sin	sāmās/nom_plu	sāmom/nom_sin	sāmā/nom_plu
+A	chief	adj	4307	towissākos/nom_sin	towissākoi/nom_plu	towissākā/nom_sin	towissākās/nom_plu	towissākom/nom_sin	towissākā/nom_plu
+A	coarse	adj	0	garwos/nom_sin	garwoi/nom_plu	garwā/nom_sin	garwās/nom_plu	garwom/nom_sin	garwā/nom_plu
+A	cold	adj	3371	ougros/nom_sin	ougroi/nom_plu	ougrā/nom_sin	ougrās/nom_plu	ougrom/nom_sin	ougrā/nom_plu
+A	consecrated	adj	0	sakros/nom_sin	sakroi/nom_plu	sakrā/nom_sin	sakrās/nom_plu	sakrom/nom_sin	sakrā/nom_plu
+A	cooked	adj	0	kʷoxtos/nom_sin	kʷoxtoi/nom_plu	kʷoxtā/nom_sin	kʷoxtās/nom_plu	kʷoxtom/nom_sin	kʷoxtā/nom_plu
+A	courageous	adj	0	kʷekyos/nom_sin	kʷekyoi/nom_plu	kʷekyā/nom_sin	kʷekyās/nom_plu	kʷekyom/nom_sin	kʷekyā/nom_plu
+A	crippled	adj	0	loskos/nom_sin	loskoi/nom_plu	loskā/nom_sin	loskās/nom_plu	loskom/nom_sin	loskā/nom_plu
+A	crooked	adj	0	weiros/nom_sin	weiroi/nom_plu	weirā/nom_sin	weirās/nom_plu	weirom/nom_sin	weirā/nom_plu
+A	curly	adj	0	kassos/nom_sin	kassoi/nom_plu	kassā/nom_sin	kassās/nom_plu	kassom/nom_sin	kassā/nom_plu
+A	curved	adj	0	ankatos/nom_sin	ankatoi/nom_plu	ankatā/nom_sin	ankatās/nom_plu	ankatom/nom_sin	ankatā/nom_plu
+A	dark	adj	3706	dusnos/nom_sin	dusnoi/nom_plu	dusnā/nom_sin	dusnās/nom_plu	dusnom/nom_sin	dusnā/nom_plu
+A	dead	adj	0	marwos/nom_sin	marwoi/nom_plu	marwā/nom_sin	marwās/nom_plu	marwom/nom_sin	marwā/nom_plu
+A	deaf	adj	0	bodaros/nom_sin	bodaroi/nom_plu	bodarā/nom_sin	bodarās/nom_plu	bodarom/nom_sin	bodarā/nom_plu
+A	deaf	adj	0	tawsos/nom_sin	tawsoi/nom_plu	tawsā/nom_sin	tawsās/nom_plu	tawsom/nom_sin	tawsā/nom_plu
+A	dear	adj	2351	koimos/nom_sin	koimoi/nom_plu	koimā/nom_sin	koimās/nom_plu	koimom/nom_sin	koimā/nom_plu
+A	different	adj	0	sanis/nom_sin	sanīs/nom_plu	sani/nom_sin	sanyā/nom_plu
+A	diligent	adj	0	leiris/nom_sin	leirīs/nom_plu	leiri/nom_sin	leiryā/nom_plu
+A	dry	adj	0	siskʷos/nom_sin	siskʷoi/nom_plu	siskʷā/nom_sin	siskʷās/nom_plu	siskʷom/nom_sin	siskʷā/nom_plu
+A	dumb	adj	0	amɸlabros/nom_sin	amɸlabroi/nom_plu	amɸlabrā/nom_sin	amɸlabrās/nom_plu	amɸlabrom/nom_sin	amɸlabrā/nom_plu
+A	dun	adj	0	gurmos/nom_sin	gurmoi/nom_plu	gurmā/nom_sin	gurmās/nom_plu	gurmom/nom_sin	gurmā/nom_plu
+A	eighth	adj	0	oxtūmetos/nom_sin	oxtūmetoi/nom_plu	oxtūmetā/nom_sin	oxtūmetās/nom_plu	oxtūmetom/nom_sin	oxtūmetā/nom_plu
+A	elder	adj	935	senisteros/nom_sin	senisteroi/nom_plu	senisterā/nom_sin	senisterās/nom_plu	senisterom/nom_sin	senisterā/nom_plu
+A	empty	adj	0	wāstos/nom_sin	wāstoi/nom_plu	wāstā/nom_sin	wāstās/nom_plu	wāstom/nom_sin	wāstā/nom_plu
+A	excellent	adj	0	wesus/nom_sin	wesowes/nom_plu	wesu/nom_sin	weswā/nom_plu
+A	fair	adj	1116	tekos/nom_sin	tekoi/nom_plu	tekā/nom_sin	tekās/nom_plu	tekom/nom_sin	tekā/nom_plu
+A	far	adj	0	kʷelsos/nom_sin	kʷelsoi/nom_plu	kʷelsā/nom_sin	kʷelsās/nom_plu	kʷelsom/nom_sin	kʷelsā/nom_plu
+A	fast	adj	0	rinnos/nom_sin	rinnoi/nom_plu	rinnā/nom_sin	rinnās/nom_plu	rinnom/nom_sin	rinnā/nom_plu
+A	fat	adj	2192	remros/nom_sin	remroi/nom_plu	remrā/nom_sin	remrās/nom_plu	remrom/nom_sin	remrā/nom_plu
+A	fearless	adj	0	exsobnos/nom_sin	exsobnoi/nom_plu	exsobnā/nom_sin	exsobnās/nom_plu	exsobnom/nom_sin	exsobnā/nom_plu
+A	fifth	adj	0	kʷenkʷetos/nom_sin	kʷenkʷetoi/nom_plu	kʷenkʷetā/nom_sin	kʷenkʷetās/nom_plu	kʷenkʷetom/nom_sin	kʷenkʷetā/nom_plu
+A	fifth (5th)	adj	0	kʷenxtos/nom_sin	kʷenxtoi/nom_plu	kʷenxtā/nom_sin	kʷenxtās/nom_plu	kʷenxtom/nom_sin	kʷenxtā/nom_plu
+A	first	adj	0	kentus/nom_sin	kentowes/nom_plu	kentu/nom_sin	kentwā/nom_plu
+A	fitting	adj	1290	tanxtyos/nom_sin	tanxtyoi/nom_plu	tanxtyā/nom_sin	tanxtyās/nom_plu	tanxtyom/nom_sin	tanxtyā/nom_plu
+A	flowing	adj	0	ɸloutos/nom_sin	ɸloutoi/nom_plu	ɸloutā/nom_sin	ɸloutās/nom_plu	ɸloutom/nom_sin	ɸloutā/nom_plu
+A	fortunate	adj	0	tonketākos/nom_sin	tonketākoi/nom_plu	tonketākā/nom_sin	tonketākās/nom_plu	tonketākom/nom_sin	tonketākā/nom_plu
+A	found	adj	0	wrītos/nom_sin	wrītoi/nom_plu	wrītā/nom_sin	wrītās/nom_plu	wrītom/nom_sin	wrītā/nom_plu
+A	fourth	adj	0	kʷetwariyos/nom_sin	kʷetwariyoi/nom_plu	kʷetwariyā/nom_sin	kʷetwariyās/nom_plu	kʷetwariyom/nom_sin	kʷetwariyā/nom_plu
+A	fourth (4th)	adj	0	kʷetrutos/nom_sin	kʷetrutoi/nom_plu	kʷetrutā/nom_sin	kʷetrutās/nom_plu	kʷetrutom/nom_sin	kʷetrutā/nom_plu
+A	free	adj	0	ɸriyos/nom_sin	ɸriyoi/nom_plu	ɸriyā/nom_sin	ɸriyās/nom_plu	ɸriyom/nom_sin	ɸriyā/nom_plu
+A	frequent	adj	0	menekkis/nom_sin	menekkīs/nom_plu	menekki/nom_sin	menekkyā/nom_plu
+A	fresh	adj	0	ɸūros/nom_sin	ɸūroi/nom_plu	ɸūrā/nom_sin	ɸūrās/nom_plu	ɸūrom/nom_sin	ɸūrā/nom_plu
+A	friendly	adj	0	karantodyos/nom_sin	karantodyoi/nom_plu	karantodyā/nom_sin	karantodyās/nom_plu	karantodyom/nom_sin	karantodyā/nom_plu
+A	full	adj	0	ɸlānos/nom_sin	ɸlānoi/nom_plu	ɸlānā/nom_sin	ɸlānās/nom_plu	ɸlānom/nom_sin	ɸlānā/nom_plu
+A	full of nits	adj	0	snidākos/nom_sin	snidākoi/nom_plu	snidākā/nom_sin	snidākās/nom_plu	snidākom/nom_sin	snidākā/nom_plu
+A	gone	adj	0	itos/nom_sin	itoi/nom_plu	itā/nom_sin	itās/nom_plu	itom/nom_sin	itā/nom_plu
+A	good	adj	10451	dagos/nom_sin	dagoi/nom_plu	dagā/nom_sin	dagās/nom_plu	dagom/nom_sin	dagā/nom_plu
+A	good	adj	10451	esus/nom_sin	esowes/nom_plu	esu/nom_sin	eswā/nom_plu
+A	good	adj	10451	matis/nom_sin	matīs/nom_plu	mati/nom_sin	matyā/nom_plu
+A	great	adj	0	brassos/nom_sin	brassoi/nom_plu	brassā/nom_sin	brassās/nom_plu	brassom/nom_sin	brassā/nom_plu
+A	great	adj	0	magyos/nom_sin	magyoi/nom_plu	magyā/nom_sin	magyās/nom_plu	magyom/nom_sin	magyā/nom_plu
+A	great in size	adj	0	ɸolnos/nom_sin	ɸolnoi/nom_plu	ɸolnā/nom_sin	ɸolnās/nom_plu	ɸolnom/nom_sin	ɸolnā/nom_plu
+A	green	adj	3170	glastos/nom_sin	glastoi/nom_plu	glastā/nom_sin	glastās/nom_plu	glastom/nom_sin	glastā/nom_plu
+A	grey	adj	0	blāros/nom_sin	blāroi/nom_plu	blārā/nom_sin	blārās/nom_plu	blārom/nom_sin	blārā/nom_plu
+A	grey	adj	0	ɸleitos/nom_sin	ɸleitoi/nom_plu	ɸleitā/nom_sin	ɸleitās/nom_plu	ɸleitom/nom_sin	ɸleitā/nom_plu
+A	hairy	adj	0	woltākos/nom_sin	woltākoi/nom_plu	woltākā/nom_sin	woltākās/nom_plu	woltākom/nom_sin	woltākā/nom_plu
+A	hard	adj	0	kaletos/nom_sin	kaletoi/nom_plu	kaletā/nom_sin	kaletās/nom_plu	kaletom/nom_sin	kaletā/nom_plu
+A	having great feasts	adj	0	wlidāmāros/nom_sin	wlidāmāroi/nom_plu	wlidāmārā/nom_sin	wlidāmārās/nom_plu	wlidāmārom/nom_sin	wlidāmārā/nom_plu
+A	having many goods or possessions	adj	0	textomāros/nom_sin	textomāroi/nom_plu	textomārā/nom_sin	textomārās/nom_plu	textomārom/nom_sin	textomārā/nom_plu
+A	having nails	adj	0	angʷīnākos/nom_sin	angʷīnākoi/nom_plu	angʷīnākā/nom_sin	angʷīnākās/nom_plu	angʷīnākom/nom_sin	angʷīnākā/nom_plu
+A	healthy	adj	0	yakkos/nom_sin	yakkoi/nom_plu	yakkā/nom_sin	yakkās/nom_plu	yakkom/nom_sin	yakkā/nom_plu
+A	heavy	adj	0	trummos/nom_sin	trummoi/nom_plu	trummā/nom_sin	trummās/nom_plu	trummom/nom_sin	trummā/nom_plu
+A	high	adj	0	akros/nom_sin	akroi/nom_plu	akrā/nom_sin	akrās/nom_plu	akrom/nom_sin	akrā/nom_plu
+A	high	adj	0	ardwos/nom_sin	ardwoi/nom_plu	ardwā/nom_sin	ardwās/nom_plu	ardwom/nom_sin	ardwā/nom_plu
+A	high	adj	0	bergus/nom_sin	bergowes/nom_plu	bergu/nom_sin	bergwā/nom_plu
+A	high	adj	0	ouxselos/nom_sin	ouxseloi/nom_plu	ouxselā/nom_sin	ouxselās/nom_plu	ouxselom/nom_sin	ouxselā/nom_plu
+A	hollow	adj	0	kawyos/nom_sin	kawyoi/nom_plu	kawyā/nom_sin	kawyās/nom_plu	kawyom/nom_sin	kawyā/nom_plu
+A	holy	adj	0	noibos/nom_sin	noiboi/nom_plu	noibā/nom_sin	noibās/nom_plu	noibom/nom_sin	noibā/nom_plu
+A	hot	adj	0	teɸsmos/nom_sin	teɸesmos/nom_sin	teɸsmoi/nom_plu	teɸesmoi/nom_plu	teɸsmā/nom_sin	teɸesmā/nom_sin	teɸsmās/nom_plu	teɸesmās/nom_plu	teɸsmom/nom_sin	teɸesmom/nom_sin	teɸsmā/nom_plu	teɸesmā/nom_plu
+A	hundredth	adj	0	kantometos/nom_sin	kantometoi/nom_plu	kantometā/nom_sin	kantometās/nom_plu	kantometom/nom_sin	kantometā/nom_plu
+A	jealous	adj	0	yantumāros/nom_sin	yantumāroi/nom_plu	yantumārā/nom_sin	yantumārās/nom_plu	yantumārom/nom_sin	yantumārā/nom_plu
+A	just	adj	0	kowwaris/nom_sin	kowwarīs/nom_plu	kowwari/nom_sin	kowwaryā/nom_plu
+A	known	adj	0	gnātos/nom_sin	gnātoi/nom_plu	gnātā/nom_sin	gnātās/nom_plu	gnātom/nom_sin	gnātā/nom_plu
+A	known	adj	0	wissos/nom_sin	wissoi/nom_plu	wissā/nom_sin	wissās/nom_plu	wissom/nom_sin	wissā/nom_plu
+A	lame-footed	adj	0	glastos/nom_sin	glastoi/nom_plu	glastā/nom_sin	glastās/nom_plu	glastom/nom_sin	glastā/nom_plu
+A	last	adj	0	tigus/nom_sin	tigowes/nom_plu	tigu/nom_sin	tigwā/nom_plu
+A	lasting	adj	0	bounos/nom_sin	bounoi/nom_plu	bounā/nom_sin	bounās/nom_plu	bounom/nom_sin	bounā/nom_plu
+A	lazy	adj	0	dīākus/nom_sin	dīākowes/nom_plu	dīāku/nom_sin	dīākwā/nom_plu
+A	leading	adj	0	ɸarekʷennīkos/nom_sin	ɸarekʷennīkoi/nom_plu	ɸarekʷennīkā/nom_sin	ɸarekʷennīkās/nom_plu	ɸarekʷennīkom/nom_sin	ɸarekʷennīkā/nom_plu
+A	left	adj	2141	kliyos/nom_sin	kliyoi/nom_plu	kliyā/nom_sin	kliyās/nom_plu	kliyom/nom_sin	kliyā/nom_plu
+A	left	adj	2141	souyos/nom_sin	souyoi/nom_plu	souyā/nom_sin	souyās/nom_plu	souyom/nom_sin	souyā/nom_plu
+A	left	adj	2141	toutos/nom_sin	toutoi/nom_plu	toutā/nom_sin	toutās/nom_plu	toutom/nom_sin	toutā/nom_plu
+A	leprous	adj	0	trudskos/nom_sin	trudskoi/nom_plu	trudskā/nom_sin	trudskās/nom_plu	trudskom/nom_sin	trudskā/nom_plu
+A	light (not heavy)	adj	0	skamos/nom_sin	skamoi/nom_plu	skamā/nom_sin	skamās/nom_plu	skamom/nom_sin	skamā/nom_plu
+A	long	adj	0	sīros/nom_sin	sīroi/nom_plu	sīrā/nom_sin	sīrās/nom_plu	sīrom/nom_sin	sīrā/nom_plu
+A	long (of time)	adj	0	keinos/nom_sin	keinoi/nom_plu	keinā/nom_sin	keinās/nom_plu	keinom/nom_sin	keinā/nom_plu
+A	lordly	adj	0	tigernākos/nom_sin	tigernākoi/nom_plu	tigernākā/nom_sin	tigernākās/nom_plu	tigernākom/nom_sin	tigernākā/nom_plu
+A	low	adj	0	ɸīsselos/nom_sin	ɸīsseloi/nom_plu	ɸīsselā/nom_sin	ɸīsselās/nom_plu	ɸīsselom/nom_sin	ɸīsselā/nom_plu
+A	melodious	adj	0	bandis/nom_sin	bandīs/nom_plu	bandi/nom_sin	bandyā/nom_plu
+A	merciful	adj	0	trougokaros/nom_sin	trougokaroi/nom_plu	trougokarā/nom_sin	trougokarās/nom_plu	trougokarom/nom_sin	trougokarā/nom_plu
+A	merry	adj	0	lowenos/nom_sin	lowenoi/nom_plu	lowenā/nom_sin	lowenās/nom_plu	lowenom/nom_sin	lowenā/nom_plu
+A	middle	adj	6363	medyos/nom_sin	medyoi/nom_plu	medyā/nom_sin	medyās/nom_plu	medyom/nom_sin	medyā/nom_plu
+A	milch	adj	0	mlixtis/nom_sin	mlixtīs/nom_plu	mlixti/nom_sin	mlixtyā/nom_plu
+A	modest	adj	0	weilos/nom_sin	weiloi/nom_plu	weilā/nom_sin	weilās/nom_plu	weilom/nom_sin	weilā/nom_plu
+A	moist	adj	0	deltos/nom_sin	deltoi/nom_plu	deltā/nom_sin	deltās/nom_plu	deltom/nom_sin	deltā/nom_plu
+A	most inquisitive? most audacious?	adj	0	sāgisamos/nom_sin	sāgisamoi/nom_plu	sāgisamā/nom_sin	sāgisamās/nom_plu	sāgisamom/nom_sin	sāgisamā/nom_plu
+A	much	adj	0	ɸelus/nom_sin	ɸelowes/nom_plu	ɸelu/nom_sin	ɸelwā/nom_plu
+A	naked	adj	0	noxtos/nom_sin	noxtoi/nom_plu	noxtā/nom_sin	noxtās/nom_plu	noxtom/nom_sin	noxtā/nom_plu
+A	narrow	adj	0	angus/nom_sin	angowes/nom_plu	angu/nom_sin	angwā/nom_plu
+A	narrow	adj	0	komangus/nom_sin	komangowes/nom_plu	komangu/nom_sin	komangwā/nom_plu
+A	near	adj	0	adgostus/nom_sin	adgostowes/nom_plu	adgostu/nom_sin	adgostwā/nom_plu
+A	new	adj	0	nowiyos/nom_sin	nowiyoi/nom_plu	nowiyā/nom_sin	nowiyās/nom_plu	nowiyom/nom_sin	nowiyā/nom_plu
+A	nice	adj	0	kanis/nom_sin	kanīs/nom_plu	kani/nom_sin	kanyā/nom_plu
+A	ninth	adj	0	nawametos/nom_sin	nawametoi/nom_plu	nawametā/nom_sin	nawametās/nom_plu	nawametom/nom_sin	nawametā/nom_plu
+A	oaken	adj	0	derwos/nom_sin	derwoi/nom_plu	derwā/nom_sin	derwās/nom_plu	derwom/nom_sin	derwā/nom_plu
+A	old	adj	0	kottos/nom_sin	kottoi/nom_plu	kottā/nom_sin	kottās/nom_plu	kottom/nom_sin	kottā/nom_plu
+A	old	adj	0	senos/nom_sin	senoi/nom_plu	senā/nom_sin	senās/nom_plu	senom/nom_sin	senā/nom_plu
+A	old	adj	0	strutis/nom_sin	strutīs/nom_plu	struti/nom_sin	strutyā/nom_plu
+A	one-eyed	adj	0	kaykos/nom_sin	kaykoi/nom_plu	kaykā/nom_sin	kaykās/nom_plu	kaykom/nom_sin	kaykā/nom_plu
+A	other	adj	35164	alyos/nom_sin	alyoi/nom_plu	alyā/nom_sin	alyās/nom_plu	alyom/nom_sin	alyā/nom_plu
+A	painted	adj	0	mrixtos/nom_sin	mrixtoi/nom_plu	mrixtā/nom_sin	mrixtās/nom_plu	mrixtom/nom_sin	mrixtā/nom_plu
+A	paternal	adj	0	ɸatriyos/nom_sin	ɸatriyoi/nom_plu	ɸatriyā/nom_sin	ɸatriyās/nom_plu	ɸatriyom/nom_sin	ɸatriyā/nom_plu
+A	pertaining to or associated with mead	adj	0	medwos/nom_sin	medwoi/nom_plu	medwā/nom_sin	medwās/nom_plu	medwom/nom_sin	medwā/nom_plu
+A	pierced through	adj	0	treitullos/nom_sin	treitulloi/nom_plu	treitullā/nom_sin	treitullās/nom_plu	treitullom/nom_sin	treitullā/nom_plu
+A	pointed	adj	0	kurros/nom_sin	kurroi/nom_plu	kurrā/nom_sin	kurrās/nom_plu	kurrom/nom_sin	kurrā/nom_plu
+A	pregnant	adj	0	torrākos/nom_sin	torrākoi/nom_plu	torrākā/nom_sin	torrākās/nom_plu	torrākom/nom_sin	torrākā/nom_plu
+A	proper	adj	0	nityos/nom_sin	nityoi/nom_plu	nityā/nom_sin	nityās/nom_plu	nityom/nom_sin	nityā/nom_plu
+A	raw	adj	0	omos/nom_sin	omoi/nom_plu	omā/nom_sin	omās/nom_plu	omom/nom_sin	omā/nom_plu
+A	red	adj	1808	dergos/nom_sin	dergoi/nom_plu	dergā/nom_sin	dergās/nom_plu	dergom/nom_sin	dergā/nom_plu
+A	red	adj	1808	roudos/nom_sin	roudoi/nom_plu	roudā/nom_sin	roudās/nom_plu	roudom/nom_sin	roudā/nom_plu
+A	red (as in a face that is blushed over something shameful)	adj	0	rukkos/nom_sin	rukkoi/nom_plu	rukkā/nom_sin	rukkās/nom_plu	rukkom/nom_sin	rukkā/nom_plu
+A	ritual	adj	1399	dīsyosos/nom_sin	dīsyosoi/nom_plu	dīsyosā/nom_sin	dīsyosās/nom_plu	dīsyosom/nom_sin	dīsyosā/nom_plu
+A	rotten	adj	0	bragnos/nom_sin	bragnoi/nom_plu	bragnā/nom_sin	bragnās/nom_plu	bragnom/nom_sin	bragnā/nom_plu
+A	rough	adj	0	gargos/nom_sin	gargoi/nom_plu	gargā/nom_sin	gargās/nom_plu	gargom/nom_sin	gargā/nom_plu
+A	round	adj	3672	krundis/nom_sin	krundīs/nom_plu	krundi/nom_sin	krundyā/nom_plu
+A	ruddy	adj	0	rudyos/nom_sin	rudyoi/nom_plu	rudyā/nom_sin	rudyās/nom_plu	rudyom/nom_sin	rudyā/nom_plu
+A	secret	adj	3986	komrūnos/nom_sin	komrūnoi/nom_plu	komrūnā/nom_sin	komrūnās/nom_plu	komrūnom/nom_sin	komrūnā/nom_plu
+A	seventh	adj	0	sextametos/nom_sin	sextametoi/nom_plu	sextametā/nom_sin	sextametās/nom_plu	sextametom/nom_sin	sextametā/nom_plu
+A	shining	adj	0	gleiwos/nom_sin	gleiwoi/nom_plu	gleiwā/nom_sin	gleiwās/nom_plu	gleiwom/nom_sin	gleiwā/nom_plu
+A	shining	adj	0	laxsaros/nom_sin	laxsaroi/nom_plu	laxsarā/nom_sin	laxsarās/nom_plu	laxsarom/nom_sin	laxsarā/nom_plu
+A	short	adj	813	birros/nom_sin	birroi/nom_plu	birrā/nom_sin	birrās/nom_plu	birrom/nom_sin	birrā/nom_plu
+A	sixth	adj	0	swexsos/nom_sin	swexsoi/nom_plu	swexsā/nom_sin	swexsās/nom_plu	swexsom/nom_sin	swexsā/nom_plu
+A	skilled	adj	0	kalmiyos/nom_sin	kalmiyoi/nom_plu	kalmiyā/nom_sin	kalmiyās/nom_plu	kalmiyom/nom_sin	kalmiyā/nom_plu
+A	small	adj	0	biggos/nom_sin	biggoi/nom_plu	biggā/nom_sin	biggās/nom_plu	biggom/nom_sin	biggā/nom_plu
+A	small	adj	0	legus/nom_sin	legowes/nom_plu	legu/nom_sin	legwā/nom_plu
+A	small	adj	0	menus/nom_sin	menowes/nom_plu	menu/nom_sin	menwā/nom_plu
+A	small	adj	0	menwīkos/nom_sin	menwīkoi/nom_plu	menwīkā/nom_sin	menwīkās/nom_plu	menwīkom/nom_sin	menwīkā/nom_plu
+A	soft	adj	0	buggos/nom_sin	buggoi/nom_plu	buggā/nom_sin	buggās/nom_plu	buggom/nom_sin	buggā/nom_plu
+A	soft	adj	0	meitos/nom_sin	meitoi/nom_plu	meitā/nom_sin	meitās/nom_plu	meitom/nom_sin	meitā/nom_plu
+A	speckled	adj	0	brikkos/nom_sin	brikkoi/nom_plu	brikkā/nom_sin	brikkās/nom_plu	brikkom/nom_sin	brikkā/nom_plu
+A	speckled	adj	0	ɸerkos/nom_sin	ɸerkoi/nom_plu	ɸerkā/nom_sin	ɸerkās/nom_plu	ɸerkom/nom_sin	ɸerkā/nom_plu
+A	strong	adj	0	balkos/nom_sin	balkoi/nom_plu	balkā/nom_sin	balkās/nom_plu	balkom/nom_sin	balkā/nom_plu
+A	strong	adj	0	nertomāros/nom_sin	nertomāroi/nom_plu	nertomārā/nom_sin	nertomārās/nom_plu	nertomārom/nom_sin	nertomārā/nom_plu
+A	strong	adj	0	trexsnos/nom_sin	trexsnoi/nom_plu	trexsnā/nom_sin	trexsnās/nom_plu	trexsnom/nom_sin	trexsnā/nom_plu
+A	stupefied	adj	0	sumrVtanos/nom_sin	stumrVtanos/nom_sin	sumrVtanoi/nom_plu	stumrVtanoi/nom_plu	sumrVtanā/nom_sin	stumrVtanā/nom_sin	sumrVtanās/nom_plu	stumrVtanās/nom_plu	sumrVtanom/nom_sin	stumrVtanom/nom_sin	sumrVtanā/nom_plu	stumrVtanā/nom_plu
+A	suitable	adj	0	adastos/nom_sin	adastoi/nom_plu	adastā/nom_sin	adastās/nom_plu	adastom/nom_sin	adastā/nom_plu
+A	suitable	adj	0	komadastos/nom_sin	komadastoi/nom_plu	komadastā/nom_sin	komadastās/nom_plu	komadastom/nom_sin	komadastā/nom_plu
+A	superlative degree of *legus (“small”): smallest	adj	0	lagisamos/nom_sin	lagisamoi/nom_plu	lagisamā/nom_sin	lagisamās/nom_plu	lagisamom/nom_sin	lagisamā/nom_plu
+A	sweet	adj	827	melissos/nom_sin	melissoi/nom_plu	melissā/nom_sin	melissās/nom_plu	melissom/nom_sin	melissā/nom_plu
+A	sweet	adj	827	swādus/nom_sin	swādowes/nom_plu	swādu/nom_sin	swādwā/nom_plu
+A	talkative	adj	0	ɸlabros/nom_sin	ɸlabroi/nom_plu	ɸlabrā/nom_sin	ɸlabrās/nom_plu	ɸlabrom/nom_sin	ɸlabrā/nom_plu
+A	tender	adj	0	meinos/nom_sin	meinoi/nom_plu	meinā/nom_sin	meinās/nom_plu	meinom/nom_sin	meinā/nom_plu
+A	tender	adj	0	mlātis/nom_sin	mlātīs/nom_plu	mlāti/nom_sin	mlātyā/nom_plu
+A	tenth	adj	0	dekametos/nom_sin	dekametoi/nom_plu	dekametā/nom_sin	dekametās/nom_plu	dekametom/nom_sin	dekametā/nom_plu
+A	thick	adj	0	tegus/nom_sin	tegowes/nom_plu	tegu/nom_sin	tegwā/nom_plu
+A	thin	adj	0	koilos/nom_sin	koiloi/nom_plu	koilā/nom_sin	koilās/nom_plu	koilom/nom_sin	koilā/nom_plu
+A	thin	adj	0	sɸeimis/nom_sin	sɸeimīs/nom_plu	sɸeimi/nom_sin	sɸeimyā/nom_plu
+A	thin	adj	0	tanauyos/nom_sin	tanauyoi/nom_plu	tanauyā/nom_sin	tanauyās/nom_plu	tanauyom/nom_sin	tanauyā/nom_plu
+A	third	adj	0	tritiyos/nom_sin	tritiyoi/nom_plu	tritiyā/nom_sin	tritiyās/nom_plu	tritiyom/nom_sin	tritiyā/nom_plu
+A	true	adj	0	wīros/nom_sin	wīroi/nom_plu	wīrā/nom_sin	wīrās/nom_plu	wīrom/nom_sin	wīrā/nom_plu
+A	twisted	adj	0	kambos/nom_sin	kamboi/nom_plu	kambā/nom_sin	kambās/nom_plu	kambom/nom_sin	kambā/nom_plu
+A	undutiful	adj	0	angʷaros/nom_sin	angʷaroi/nom_plu	angʷarā/nom_sin	angʷarās/nom_plu	angʷarom/nom_sin	angʷarā/nom_plu
+A	unknown	adj	0	angnātos/nom_sin	angnātoi/nom_plu	angnātā/nom_sin	angnātās/nom_plu	angnātom/nom_sin	angnātā/nom_plu
+A	upper	adj	0	ouxteros/nom_sin	ouxteroi/nom_plu	ouxterā/nom_sin	ouxterās/nom_plu	ouxterom/nom_sin	ouxterā/nom_plu
+A	upper	adj	0	uxsedyos/nom_sin	uxsedyoi/nom_plu	uxsedyā/nom_sin	uxsedyās/nom_plu	uxsedyom/nom_sin	uxsedyā/nom_plu
+A	uppermost	adj	0	uɸertamos/nom_sin	uɸertamoi/nom_plu	uɸertamā/nom_sin	uɸertamās/nom_plu	uɸertamom/nom_sin	uɸertamā/nom_plu
+A	vain	adj	0	auberos/nom_sin	auberoi/nom_plu	auberā/nom_sin	auberās/nom_plu	auberom/nom_sin	auberā/nom_plu
+A	valorous	adj	0	agomāros/nom_sin	agomāroi/nom_plu	agomārā/nom_sin	agomārās/nom_plu	agomārom/nom_sin	agomārā/nom_plu
+A	very kingly	adj	0	rīgisamos/nom_sin	rīgisamoi/nom_plu	rīgisamā/nom_sin	rīgisamās/nom_plu	rīgisamom/nom_sin	rīgisamā/nom_plu
+A	very rough	adj	0	adgarwos/nom_sin	adgarwoi/nom_plu	adgarwā/nom_sin	adgarwās/nom_plu	adgarwom/nom_sin	adgarwā/nom_plu
+A	very strong	adj	0	komnertos/nom_sin	komnertoi/nom_plu	komnertā/nom_sin	komnertās/nom_plu	komnertom/nom_sin	komnertā/nom_plu
+A	very strong	adj	0	uɸornertos/nom_sin	uɸornertoi/nom_plu	uɸornertā/nom_sin	uɸornertās/nom_plu	uɸornertom/nom_sin	uɸornertā/nom_plu
+A	victorious	adj	0	boudīkos/nom_sin	boudīkoi/nom_plu	boudīkā/nom_sin	boudīkās/nom_plu	boudīkom/nom_sin	boudīkā/nom_plu
+A	vigorous	adj	0	lūtumāros/nom_sin	lūtumāroi/nom_plu	lūtumārā/nom_sin	lūtumārās/nom_plu	lūtumārom/nom_sin	lūtumārā/nom_plu
+A	visible	adj	0	ɸarederkos/nom_sin	ɸarederkoi/nom_plu	ɸarederkā/nom_sin	ɸarederkās/nom_plu	ɸarederkom/nom_sin	ɸarederkā/nom_plu
+A	warm (in both temperature and friendliness)	adj	0	kontexstos/nom_sin	kontexstoi/nom_plu	kontexstā/nom_sin	kontexstās/nom_plu	kontexstom/nom_sin	kontexstā/nom_plu
+A	weak	adj	0	lubros/nom_sin	lubroi/nom_plu	lubrā/nom_sin	lubrās/nom_plu	lubrom/nom_sin	lubrā/nom_plu
+A	weak	adj	0	tlātis/nom_sin	tlātīs/nom_plu	tlāti/nom_sin	tlātyā/nom_plu
+A	weak	adj	0	trātos/nom_sin	trātoi/nom_plu	trātā/nom_sin	trātās/nom_plu	trātom/nom_sin	trātā/nom_plu
+A	weak	adj	0	wasnos/nom_sin	wasnoi/nom_plu	wasnā/nom_sin	wasnās/nom_plu	wasnom/nom_sin	wasnā/nom_plu
+A	weary	adj	0	skītos/nom_sin	skītoi/nom_plu	skītā/nom_sin	skītās/nom_plu	skītom/nom_sin	skītā/nom_plu
+A	wet	adj	0	wlikʷos/nom_sin	wlikʷoi/nom_plu	wlikʷā/nom_sin	wlikʷās/nom_plu	wlikʷom/nom_sin	wlikʷā/nom_plu
+A	white	adj	2047	argyos/nom_sin	argyoi/nom_plu	argyā/nom_sin	argyās/nom_plu	argyom/nom_sin	argyā/nom_plu
+A	white	adj	2047	bānos/nom_sin	bānoi/nom_plu	bānā/nom_sin	bānās/nom_plu	bānom/nom_sin	bānā/nom_plu
+A	white	adj	2047	lowkos/nom_sin	lowkoi/nom_plu	lowkā/nom_sin	lowkās/nom_plu	lowkom/nom_sin	lowkā/nom_plu
+A	white	adj	2047	windos/nom_sin	windoi/nom_plu	windā/nom_sin	windās/nom_plu	windom/nom_sin	windā/nom_plu
+A	white-headed	adj	0	kʷennowindos/nom_sin	kʷennowindoi/nom_plu	kʷennowindā/nom_sin	kʷennowindās/nom_plu	kʷennowindom/nom_sin	kʷennowindā/nom_plu
+A	wild	adj	0	weidus/nom_sin	weidowes/nom_plu	weidu/nom_sin	weidwā/nom_plu
+A	with a shiny reddish or rust-like colour	adj	0	ruteinos/nom_sin	ruteinoi/nom_plu	ruteinā/nom_sin	ruteinās/nom_plu	ruteinom/nom_sin	ruteinā/nom_plu
+A	with great fists or hands	adj	0	durnākos/nom_sin	durnākoi/nom_plu	durnākā/nom_sin	durnākās/nom_plu	durnākom/nom_sin	durnākā/nom_plu
+A	withered	adj	0	krīnos/nom_sin	krīnoi/nom_plu	krīnā/nom_sin	krīnās/nom_plu	krīnom/nom_sin	krīnā/nom_plu
+A	withered	adj	0	wiwos/nom_sin	wiwoi/nom_plu	wiwā/nom_sin	wiwās/nom_plu	wiwom/nom_sin	wiwā/nom_plu
+A	worst	adj	0	messamos/nom_sin	messamoi/nom_plu	messamā/nom_sin	messamās/nom_plu	messamom/nom_sin	messamā/nom_plu
+A	yellow	adj	0	blāwos/nom_sin	blāwoi/nom_plu	blāwā/nom_sin	blāwās/nom_plu	blāwom/nom_sin	blāwā/nom_plu
+A	yellow	adj	0	bodyos/nom_sin	bodyoi/nom_plu	bodyā/nom_sin	bodyās/nom_plu	bodyom/nom_sin	bodyā/nom_plu
+A	yellow	adj	0	gelos/nom_sin	geloi/nom_plu	gelā/nom_sin	gelās/nom_plu	gelom/nom_sin	gelā/nom_plu
+A	yellow; likened as the colour of honey	adj	0	melinos/nom_sin	melinoi/nom_plu	melinā/nom_sin	melinās/nom_plu	melinom/nom_sin	melinā/nom_plu
+A	young	adj	0	yuwankos/nom_sin	yuwankoi/nom_plu	yuwankā/nom_sin	yuwankās/nom_plu	yuwankom/nom_sin	yuwankā/nom_plu
+N-fem	A Celtic goddess of victory.	ā-stem	0	Brigantiyā/nom_sin	Brigantiyās/nom_plu
+N-fem	Brigantia	ī/yā-stem	0	brigantī/nom_sin	-/nom_plu
+N-fem	Ireland	n-stem	0	Φīweriyū/nom_sin	-/nom_plu
+N-fem	Name of a Celtic mother-goddess	ā-stem	0	Mātronā/nom_sin	Mātronās/nom_plu
+N-fem	Refers to a wide range of wooden objects	ā-stem	0	kʷresnogalā/nom_sin	kʷresnogalās/nom_plu
+N-fem	a band of reapers	ā-stem	0	metelā/nom_sin	metelās/nom_plu
+N-fem	a cover placed above something	ā-stem	0	uɸertogyā/nom_sin	uɸertogyās/nom_plu
+N-fem	a female given name	ā-stem	0	Bowdīkā/nom_sin	-/nom_plu
+N-fem	a female given name	ā-stem	0	Kartimandwā/nom_sin	-/nom_plu
+N-fem	a female given name	ā-stem	0	Kʷekyā/nom_sin	Kʷekyās/nom_plu
+N-fem	a female pig; sow	i-stem	0	wetsis/nom_sin	wetsīs/nom_plu
+N-fem	a hunt	ā-stem	0	selgā/nom_sin	selgās/nom_plu
+N-fem	a leaf	ā-stem	0	dolinyā/nom_sin	dolinyās/nom_plu
+N-fem	a skin condition that causes rashes or pustules; tetter	ā-stem	0	derweitā/nom_sin	derweitās/nom_plu
+N-fem	a stabbing weapon	ā-stem	0	kolgā/nom_sin	kolgās/nom_plu
+N-fem	act of carrying	i-stem	0	britis/nom_sin	britīs/nom_plu
+N-fem	alder	ā-stem	0	wernā/nom_sin	wernās/nom_plu
+N-fem	anger	c-stem	3291	barens/nom_sin	baranes/nom_plu
+N-fem	anger	ā-stem	3291	wergā/nom_sin	wergās/nom_plu
+N-fem	ant	i-stem	998	morwis/nom_sin	morwīs/nom_plu
+N-fem	apple tree	ā-stem	0	abalnā/nom_sin	abalnās/nom_plu
+N-fem	arable land	ā-stem	0	ɸolkā/nom_sin	ɸolkās/nom_plu
+N-fem	arm	c-stem	20089	dowsants/nom_sin	dowsantes/nom_plu
+N-fem	ash from a fire	u-stem	0	loutus/nom_sin	loutowes/nom_plu
+N-fem	assembly	i-stem	5847	samonis/nom_sin	samonīs/nom_plu
+N-fem	axe	ā-stem	0	tougā/nom_sin	tougās/nom_plu
+N-fem	band	ā-stem	9003	worīnā/nom_sin	worīnās/nom_plu
+N-fem	banquet	ā-stem	0	wlidā/nom_sin	wlidās/nom_plu
+N-fem	beaver colony	ā-stem	0	bebraktā/nom_sin	bebraktās/nom_plu
+N-fem	binding	ā-stem	0	reigā/nom_sin	reigās/nom_plu
+N-fem	birch tree	ā-stem	0	betuyā/nom_sin	betuyās/nom_plu
+N-fem	blemish	ī/yā-stem	0	anamī/nom_sin	anamiyās/nom_plu
+N-fem	boat	ā-stem	7373	longā/nom_sin	longās/nom_plu
+N-fem	body	c-stem	32231	krixs/nom_sin	kriɸes/nom_plu
+N-fem	body	ā-stem	32231	krittā/nom_sin	krittās/nom_plu
+N-fem	body	ī/yā-stem	32231	kolanis/nom_sin	kolanīs/nom_plu	kolanī/nom_sin	kolaniyās/nom_plu
+N-fem	branch	ā-stem	8456	kankā/nom_sin	kankās/nom_plu
+N-fem	breath	ā-stem	5347	anatlā/nom_sin	anatlās/nom_plu
+N-fem	briar	i-stem	0	dristis/nom_sin	dristīs/nom_plu
+N-fem	bridge	ā-stem	5367	briwā/nom_sin	briwās/nom_plu
+N-fem	burning	ā-stem	0	luxskā/nom_sin	luxskās/nom_plu
+N-fem	buttocks	ā-stem	0	tuknā/nom_sin	tuknās/nom_plu
+N-fem	cat	ā-stem	5377	kattā/nom_sin	kattās/nom_plu
+N-fem	child	i-stem	71008	gentis/nom_sin	gentīs/nom_plu
+N-fem	club	ā-stem	20113	lorgā/nom_sin	lorgās/nom_plu
+N-fem	country	ī/yā-stem	48177	ɸlitawī/nom_sin	ɸlitawiyās/nom_plu
+N-fem	cow	c-stem	2278	bāus/nom_sin	bowes/nom_plu
+N-fem	craft	ā-stem	2104	kerdā/nom_sin	kerdās/nom_plu
+N-fem	daughter	r-stem	11522	duxtīr/nom_sin	duxteres/nom_plu
+N-fem	daughter	ā-stem	11522	enigenā/nom_sin	enigenās/nom_plu
+N-fem	digging	ā-stem	0	kladyā/nom_sin	kladyās/nom_plu
+N-fem	dirt	ā-stem	963	lutā/nom_sin	lutās/nom_plu
+N-fem	dirt	ā-stem	963	salā/nom_sin	salās/nom_plu
+N-fem	distraint	ā-stem	0	atigabaglā/nom_sin	atigabaglās/nom_plu
+N-fem	doe	ī/yā-stem	0	elantī/nom_sin	elantiyās/nom_plu
+N-fem	doe	ī/yā-stem	0	elanī/nom_sin	elaniyās/nom_plu
+N-fem	driving	ā-stem	0	agnā/nom_sin	agnās/nom_plu
+N-fem	dwelling	ā-stem	1322	attrebā/nom_sin	attrebās/nom_plu
+N-fem	dwelling	ā-stem	1322	trebā/nom_sin	trebās/nom_plu
+N-fem	elbow	ā-stem	1626	olīnā/nom_sin	olīnās/nom_plu
+N-fem	elegy	u-stem	0	marwonatus/nom_sin	marwonatowes/nom_plu
+N-fem	face	i-stem	30624	gnūstis/nom_sin	gnūstīs/nom_plu
+N-fem	face	ā-stem	30624	drikā/nom_sin	drikās/nom_plu
+N-fem	face	ā-stem	30624	ɸaredrikā/nom_sin	ɸaredrikās/nom_plu
+N-fem	family	ā-stem	42773	wenyā/nom_sin	wenyās/nom_plu
+N-fem	female companion	ī/yā-stem	0	sentikī/nom_sin	sentikiyās/nom_plu
+N-fem	female servant	ā-stem	0	kamulā/nom_sin	kamulās/nom_plu
+N-fem	fern	i-stem	0	ɸratis/nom_sin	ɸratīs/nom_plu
+N-fem	field	ā-stem	19542	rowesyā/nom_sin	rowesyās/nom_plu
+N-fem	fight	ā-stem	3429	brestā/nom_sin	brestās/nom_plu
+N-fem	fight	ā-stem	3429	wīkā/nom_sin	wīkās/nom_plu
+N-fem	fleece	ī/yā-stem	0	knawī/nom_sin	knawiyās/nom_plu
+N-fem	fleet	ā-stem	1872	longestā/nom_sin	longestās/nom_plu
+N-fem	fly	i-stem	1725	kulis/nom_sin	kulīs/nom_plu
+N-fem	force	ā-stem	23785	weiyā/nom_sin	weiyās/nom_plu
+N-fem	foreigner	c-stem	1250	alnomroxs/nom_sin	alnomroges/nom_plu
+N-fem	fork	ā-stem	850	gablā/nom_sin	gablās/nom_plu
+N-fem	furnace	i-stem	0	ātis/nom_sin	ātīs/nom_plu
+N-fem	furrow	ā-stem	0	ɸrikā/nom_sin	ɸrikās/nom_plu
+N-fem	garlic	ā-stem	802	kasninā/nom_sin	kasninās/nom_plu
+N-fem	getting	ā-stem	0	kaglā/nom_sin	kaglās/nom_plu
+N-fem	girl	ā-stem	25366	merkā/nom_sin	merkās/nom_plu
+N-fem	going	ā-stem	0	tixtā/nom_sin	tixtās/nom_plu
+N-fem	goose	ā-stem	0	gezdā/nom_sin	gezdās/nom_plu
+N-fem	grass	ā-stem	4143	gʷeltā/nom_sin	gʷeltās/nom_plu
+N-fem	gravel	ā-stem	1183	grāwā/nom_sin	grāwās/nom_plu
+N-fem	grove	ī/yā-stem	0	kallī/nom_sin	kalliyās/nom_plu
+N-fem	hare	ī/yā-stem	0	kasnī/nom_sin	kasniyās/nom_plu
+N-fem	harrow	ā-stem	0	oketā/nom_sin	oketās/nom_plu
+N-fem	haste	i-stem	0	bristis/nom_sin	bristīs/nom_plu
+N-fem	hate	i-stem	0	kassis/nom_sin	kassīs/nom_plu
+N-fem	hawthorn	c-stem	0	skʷiyats/nom_sin	skʷiyates/nom_plu
+N-fem	healer	i-stem	0	leigis/nom_sin	leigīs/nom_plu
+N-fem	heap	i-stem	973	dastis/nom_sin	dastīs/nom_plu
+N-fem	heel	ā-stem	1780	stātlā/nom_sin	stātlās/nom_plu
+N-fem	heel	ā-stem	1780	sɸerā/nom_sin	sɸerās/nom_plu	sɸerets/nom_sin	sɸeretes/nom_plu
+N-fem	heifer	ī/yā-stem	0	samosiskʷī/nom_sin	samosiskʷiyās/nom_plu
+N-fem	hen	ā-stem	880	yarā/nom_sin	yarās/nom_plu
+N-fem	herb	ī/yā-stem	1119	lubī/nom_sin	lubiyās/nom_plu
+N-fem	hide	c-stem	0	sekets/nom_sin	seketes/nom_plu
+N-fem	hill	c-stem	5652	brixs/nom_sin	briges/nom_plu
+N-fem	hilt	ī/yā-stem	0	satī/nom_sin	satiyās/nom_plu
+N-fem	host	ā-stem	3158	budinā/nom_sin	budinās/nom_plu
+N-fem	hunger	ā-stem	1131	nāunyā/nom_sin	nāunyās/nom_plu
+N-fem	ice	i-stem	3856	yegis/nom_sin	yegīs/nom_plu
+N-fem	island	ī/yā-stem	7649	enistī/nom_sin	enistiyās/nom_plu
+N-fem	kidney	c-stem	819	ārū/nom_sin	arenes/nom_plu
+N-fem	killing	ā-stem	1441	orgenā/nom_sin	orgenās/nom_plu
+N-fem	land	ā-stem	20001	landā/nom_sin	landās/nom_plu
+N-fem	language	i-stem	22117	yextis/nom_sin	yextīs/nom_plu
+N-fem	leg	ā-stem	11858	koxsā/nom_sin	koxsās/nom_plu
+N-fem	lie	ā-stem	2211	gāwā/nom_sin	gāwās/nom_plu
+N-fem	louse	ā-stem	0	luwā/nom_sin	luwās/nom_plu
+N-fem	love	ā-stem	13921	sterkā/nom_sin	sterkās/nom_plu
+N-fem	mane	ā-stem	0	mongā/nom_sin	mongās/nom_plu
+N-fem	meaning unclear	ā-stem	0	gnāstā/nom_sin	gnāstās/nom_plu
+N-fem	medicinal herb	u-stem	0	lussus/nom_sin	lussowes/nom_plu
+N-fem	meeting	ā-stem	20544	datlā/nom_sin	datlās/nom_plu
+N-fem	mercy	ā-stem	1093	trougokariyā/nom_sin	trougokariyās/nom_plu
+N-fem	might	ā-stem	0	galā/nom_sin	galās/nom_plu
+N-fem	misery	ā-stem	1329	trougiyā/nom_sin	trougiyās/nom_plu
+N-fem	mistake	ā-stem	5045	kariyā/nom_sin	kariyās/nom_plu
+N-fem	modesty	ā-stem	0	weiliyā/nom_sin	weiliyās/nom_plu
+N-fem	mole (subterranean mammal)	ā-stem	0	wodā/nom_sin	wodwā/nom_sin	wodās/nom_plu	wodwās/nom_plu
+N-fem	mother	r-stem	27784	mātīr/nom_sin	māteres/nom_plu
+N-fem	mother	ā-stem	27784	mammā/nom_sin	mammās/nom_plu
+N-fem	mound	ā-stem	0	wertyā/nom_sin	wertyās/nom_plu
+N-fem	mouse	c-stem	2844	lukūts/nom_sin	lukotes/nom_plu
+N-fem	nail (thin	ā-stem	0	angʷīnā/nom_sin	angʷīnās/nom_plu
+N-fem	neck	i-stem	5958	monis/nom_sin	monīs/nom_plu
+N-fem	nettle	i-stem	0	ninatis/nom_sin	ninatīs/nom_plu
+N-fem	niece	ī/yā-stem	0	nextī/nom_sin	nextiyās/nom_plu
+N-fem	night	c-stem	39315	noxts/nom_sin	noxtes/nom_plu
+N-fem	nit	ā-stem	0	snidā/nom_sin	snidās/nom_plu
+N-fem	nose	ā-stem	4726	srognā/nom_sin	srognās/nom_plu
+N-fem	number	ā-stem	60607	rīmā/nom_sin	rīmās/nom_plu
+N-fem	nut	c-stem	1508	knūs/nom_sin	knuwes/nom_plu
+N-fem	palisade	ā-stem	0	kleitā/nom_sin	kleitās/nom_plu
+N-fem	palm	ā-stem	1544	bostā/nom_sin	bostās/nom_plu
+N-fem	palm	ā-stem	1544	ɸlāmā/nom_sin	ɸlāmās/nom_plu
+N-fem	palmful	ā-stem	0	ambostā/nom_sin	ambostās/nom_plu
+N-fem	part	i-stem	65773	astilis/nom_sin	astilīs/nom_plu
+N-fem	part	ā-stem	65773	ɸrasnā/nom_sin	ɸrasnās/nom_plu
+N-fem	path	ā-stem	7596	ɸontā/nom_sin	ɸontās/nom_plu
+N-fem	patience	ā-stem	1143	anmeniyā/nom_sin	anmeniyās/nom_plu
+N-fem	piece	i-stem	14873	kʷezdis/nom_sin	kʷezdīs/nom_plu
+N-fem	pig	u-stem	2149	mokkus/nom_sin	mokkowes/nom_plu
+N-fem	place	n-stem	51537	gdū/nom_sin	gdones/nom_plu
+N-fem	place	ā-stem	51537	wentā/nom_sin	wentās/nom_plu
+N-fem	plough handle	ā-stem	0	segetlā/nom_sin	segetlās/nom_plu
+N-fem	possession	ā-stem	3691	selwā/nom_sin	selwās/nom_plu
+N-fem	prow of a ship	ā-stem	0	branesā/nom_sin	branesās/nom_plu
+N-fem	pubic hair	ā-stem	0	ketorā/nom_sin	ketorās/nom_plu
+N-fem	queen	ī/yā-stem	4399	rīganī/nom_sin	rīganiyās/nom_plu
+N-fem	quern	n-stem	0	brāwū/nom_sin	brāwones/nom_plu
+N-fem	rampart	i-stem	0	rātis/nom_sin	rātīs/nom_plu
+N-fem	religion	ā-stem	4798	ɸerissā/nom_sin	ɸerissās/nom_plu
+N-fem	revenge	ā-stem	949	dīgalā/nom_sin	dīgalās/nom_plu
+N-fem	rim	ā-stem	0	kambitā/nom_sin	kambitās/nom_plu
+N-fem	river	n-stem	9300	abū/nom_sin	abones/nom_plu
+N-fem	robbery	ā-stem	929	bergā/nom_sin	bergās/nom_plu
+N-fem	root	ā-stem	4478	wridmā/nom_sin	wridmās/nom_plu
+N-fem	root	ī/yā-stem	4478	wradī/nom_sin	wradiyās/nom_plu
+N-fem	rope	ā-stem	2151	lomanā/nom_sin	lomanās/nom_plu
+N-fem	rudder	ī/yā-stem	0	ɸlowī/nom_sin	ɸlowiyās/nom_plu
+N-fem	rushes	ā-stem	0	sexskā/nom_sin	sexskās/nom_plu
+N-fem	seagull	ā-stem	0	wailannā/nom_sin	wailannās/nom_plu
+N-fem	seaweed	ā-stem	0	wimmonā/nom_sin	wimmonās/nom_plu
+N-fem	secret	ā-stem	3986	rūnā/nom_sin	rūnās/nom_plu
+N-fem	seeking	i-stem	0	sagyetis/nom_sin	sagyetīs/nom_plu
+N-fem	seeress	ā-stem	0	widlmā/nom_sin	widlmās/nom_plu
+N-fem	shame	ā-stem	1896	meblā/nom_sin	meblās/nom_plu
+N-fem	sheep	c-stem	3043	kaɸerūxs/nom_sin	kaɸerākes/nom_plu
+N-fem	sheep	i-stem	3043	owis/nom_sin	owīs/nom_plu
+N-fem	shoe	ā-stem	4746	arkennā/nom_sin	arkennās/nom_plu
+N-fem	shoulder	ā-stem	8800	skeidā/nom_sin	skeidās/nom_plu
+N-fem	shout	i-stem	877	waidis/nom_sin	waidīs/nom_plu
+N-fem	shout	ā-stem	877	waidā/nom_sin	waidās/nom_plu
+N-fem	sister	c-stem	8592	swesūr/nom_sin	swesres/nom_plu
+N-fem	sling	i-stem	0	telmis/nom_sin	telmīs/nom_plu
+N-fem	slope	ā-stem	2260	wagnā/nom_sin	wagnās/nom_plu
+N-fem	snake	c-stem	1005	natrixs/nom_sin	natrikes/nom_plu
+N-fem	soot	ā-stem	0	sūdyā/nom_sin	sūdyās/nom_plu
+N-fem	sovereignty	i-stem	1214	wlatis/nom_sin	wlatīs/nom_plu
+N-fem	sow	i-stem	0	wessis/nom_sin	wessīs/nom_plu
+N-fem	spark	ā-stem	0	oɸibelā/nom_sin	oɸibelās/nom_plu
+N-fem	spear	ā-stem	0	kʷarrā/nom_sin	kʷarrās/nom_plu
+N-fem	spell	ā-stem	1730	brixtā/nom_sin	brixtās/nom_plu
+N-fem	spleen	ā-stem	0	sɸelgā/nom_sin	sɸelgās/nom_plu
+N-fem	spoon	ā-stem	890	leigā/nom_sin	leigās/nom_plu
+N-fem	staff	ā-stem	22363	slattā/nom_sin	slattās/nom_plu
+N-fem	star	ā-stem	9088	sterā/nom_sin	sterās/nom_plu
+N-fem	stone	ā-stem	10076	klokā/nom_sin	klokās/nom_plu
+N-fem	stone	ā-stem	10076	ɸlikkā/nom_sin	ɸlikkās/nom_plu
+N-fem	strap	ā-stem	839	ɸariwessā/nom_sin	ɸariwessās/nom_plu
+N-fem	stream	ā-stem	3321	uɸoberā/nom_sin	uɸoberās/nom_plu
+N-fem	stream	ā-stem	3321	wetā/nom_sin	wetās/nom_plu
+N-fem	strewing	ā-stem	0	uɸosterā/nom_sin	uɸosterās/nom_plu
+N-fem	sufficiency	i-stem	0	sātis/nom_sin	sātīs/nom_plu
+N-fem	surface	ā-stem	10361	tondā/nom_sin	tondās/nom_plu
+N-fem	swallow (bird)	ā-stem	0	wesnālā/nom_sin	wesnālās/nom_plu
+N-fem	swan	i-stem	0	gansis/nom_sin	gansīs/nom_plu
+N-fem	tail	ā-stem	3046	lustā/nom_sin	lustās/nom_plu
+N-fem	taking	ā-stem	0	gabaglā/nom_sin	gabaglās/nom_plu
+N-fem	tallow	c-stem	0	gʷerets/nom_sin	-/nom_plu
+N-fem	theft	ā-stem	1623	serwā/nom_sin	serwās/nom_plu
+N-fem	thigh	ī/yā-stem	1407	slēxsantī/nom_sin	slēxsantiyās/nom_plu
+N-fem	thought	n-stem	14214	mentiyū/nom_sin	mentiyones/nom_plu
+N-fem	time	ā-stem	183427	tanā/nom_sin	tanās/nom_plu
+N-fem	tongue	c-stem	2723	tangʷāts/nom_sin	tangʷātes/nom_plu
+N-fem	trace	ā-stem	1887	ɸanssā/nom_sin	ɸanssās/nom_plu
+N-fem	treasure	i-stem	1260	moynis/nom_sin	moynīs/nom_plu
+N-fem	trench	ā-stem	893	krīkʷā/nom_sin	krīkʷās/nom_plu
+N-fem	trousers	ā-stem	0	brākā/nom_sin	brākās/nom_plu
+N-fem	valley	ā-stem	3716	kumbā/nom_sin	kumbās/nom_plu
+N-fem	vermin	c-stem	0	wrigants/nom_sin	wrigantes/nom_plu
+N-fem	wagon	ā-stem	862	wegnyā/nom_sin	wegnyās/nom_plu
+N-fem	wave	ā-stem	5821	tundā/nom_sin	tundās/nom_plu
+N-fem	weather	ā-stem	5873	sīnā/nom_sin	sīnās/nom_plu
+N-fem	web	ā-stem	0	wegyā/nom_sin	wegyās/nom_plu
+N-fem	wedding	ā-stem	3621	banowessā/nom_sin	banowessās/nom_plu
+N-fem	widow	ā-stem	2016	widwā/nom_sin	widwās/nom_plu
+N-fem	willow	c-stem	0	salixs/nom_sin	salikes/nom_plu
+N-fem	wind	ā-stem	8624	awelā/nom_sin	awelās/nom_plu
+N-fem	woman	ā-stem	63087	benā/nom_sin	bnās/nom_plu
+N-fem	wool	ā-stem	1809	wlanā/nom_sin	wlanās/nom_plu
+N-fem	word	ā-stem	43750	breitrā/nom_sin	breitrās/nom_plu
+N-fem	year	ī/yā-stem	163930	bleidanī/nom_sin	bleidaniyās/nom_plu
+N-fem	young girl	ā-stem	0	genetā/nom_sin	genetās/nom_plu
+N-fem	young woman	ā-stem	0	anderā/nom_sin	anderās/nom_plu
+N-fem	young woman	ā-stem	0	banonā/nom_sin	banonās/nom_plu
+N-mas	A Celtic god identified with Mercury.	u-stem	0	Lugus/nom_sin	-/nom_plu
+N-mas	Hercynia silva	o-stem	0	Φerkunyos/nom_sin	-/nom_plu
+N-mas	Ogmios	o-stem	0	Ogmiyos/nom_sin	Ogmiyoi/nom_plu
+N-mas	Segomo	c-stem	0	Segomū/nom_sin
+N-mas	a cast swarm; the second swarm of bees to leave the hive in a season	o-stem	0	tarwosatyos/nom_sin	tarwosatyoi/nom_plu
+N-mas	a cut off piece	o-stem	0	truxsos/nom_sin	truxsoi/nom_plu
+N-mas	a male given name	c-stem	0
+N-mas	a male given name	c-stem	0	Dagorīxs/nom_sin	-/nom_plu
+N-mas	a male given name	c-stem	0	Kengetorīxs/nom_sin	-/nom_plu
+N-mas	a male given name	c-stem	0	Kunorīxs/nom_sin	Kunorīges/nom_plu
+N-mas	a male given name	c-stem	0	Tankorīxs/nom_sin	-/nom_plu
+N-mas	a male given name	c-stem	0	Toutorīxs/nom_sin	-/nom_plu
+N-mas	a male given name	c-stem	0	Wirokū/nom_sin
+N-mas	a male given name	o-stem	0	Anawogenos/nom_sin	Anawogenoi/nom_plu
+N-mas	a male given name	o-stem	0	Awiganyos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Awikantos/nom_sin	Awikantoi/nom_plu
+N-mas	a male given name	o-stem	0	Bodwākos/nom_sin	Bodwākoi/nom_plu
+N-mas	a male given name	o-stem	0	Dubnowalos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Duβnogenos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Esugenos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Iwogenos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Karatākos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Katumāros/nom_sin	Katumāroi/nom_plu
+N-mas	a male given name	o-stem	0	Katutigernos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Katuwalos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Komgeistlos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Korobilyos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Kunowalos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Kʷennowindos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Maglokunos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Medugenos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Rextugenos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Tazgogʷonos/nom_sin	Tazgogʷonoi/nom_plu
+N-mas	a male given name	o-stem	0	Tigernomaglos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Uɸortigernos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Wenikaros/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Wirogalos/nom_sin	-/nom_plu
+N-mas	a male given name	o-stem	0	Wirognāwos/nom_sin	-/nom_plu
+N-mas	a male given name	u-stem	0	Ambikatus/nom_sin
+N-mas	a male given name	u-stem	0	Katumandus/nom_sin
+N-mas	a male given name	u-stem	0	Oinogustus/nom_sin	-/nom_plu
+N-mas	a male given name	u-stem	0	Wirogustus/nom_sin	-/nom_plu
+N-mas	a male given name meaning land prince	o-stem	0	Toutowalos/nom_sin	-/nom_plu
+N-mas	adze	o-stem	0	taxslos/nom_sin	taxsloi/nom_plu
+N-mas	ash tree	o-stem	0	osnos/nom_sin	osnoi/nom_plu
+N-mas	assembly	o-stem	5847	kantyos/nom_sin	kantyoi/nom_plu
+N-mas	badger	o-stem	0	brokkos/nom_sin	brokkoi/nom_plu
+N-mas	badger	o-stem	0	taskos/nom_sin	taskoi/nom_plu
+N-mas	barnacle	o-stem	0	barinākos/nom_sin	barinākoi/nom_plu
+N-mas	battle	u-stem	7063	katus/nom_sin	katowes/nom_plu
+N-mas	beak	o-stem	0	bekkos/nom_sin	bekkoi/nom_plu
+N-mas	beak	o-stem	0	gulbīnos/nom_sin	gulbīnoi/nom_plu
+N-mas	bear (mammal)	o-stem	0	artos/nom_sin	artoi/nom_plu
+N-mas	beard	o-stem	980	grannos/nom_sin	grannoi/nom_plu
+N-mas	bearer	o-stem	0	beros/nom_sin	beroi/nom_plu
+N-mas	beginning of summer	o-stem	0	kentusamonyos/nom_sin	kentusamonyoi/nom_plu
+N-mas	bell	o-stem	2758	klokkos/nom_sin	klokkoi/nom_plu
+N-mas	belt	u-stem	2328	krissus/nom_sin	krissowes/nom_plu
+N-mas	benefit	u-stem	15251	lexstus/nom_sin	lexstowes/nom_plu
+N-mas	bird	o-stem	9021	ɸetnos/nom_sin	ɸetnoi/nom_plu
+N-mas	bird of prey	o-stem	0	skublos/nom_sin	skubloi/nom_plu
+N-mas	bittern	o-stem	0	bunnos/nom_sin	bunnoi/nom_plu
+N-mas	blood	o-stem	10176	krowos/nom_sin	krowoi/nom_plu
+N-mas	boar	o-stem	0	tworkos/nom_sin	tworkoi/nom_plu
+N-mas	bolt	o-stem	1281	klāwos/nom_sin	klāwoi/nom_plu
+N-mas	bone	i-stem	4665	knāmis/nom_sin	knāmīs/nom_plu
+N-mas	branch	o-stem	8456	kankyos/nom_sin	kankyoi/nom_plu
+N-mas	brother	r-stem	11757	brātīr/nom_sin	brāteres/nom_plu
+N-mas	bull	o-stem	1257	tarwos/nom_sin	tarwoi/nom_plu
+N-mas	cat	o-stem	5377	kattos/nom_sin	kattoi/nom_plu
+N-mas	cauldron	o-stem	0	kʷaryos/nom_sin	kʷaryoi/nom_plu
+N-mas	charm	u-stem	1470	brixtus/nom_sin	brixtowes/nom_plu
+N-mas	chief	o-stem	4307	ɸreimos/nom_sin	ɸreimoi/nom_plu
+N-mas	cloak	o-stem	0	brattos/nom_sin	brattoi/nom_plu
+N-mas	contention	u-stem	0	trexstus/nom_sin	trexstowes/nom_plu
+N-mas	coward	o-stem	0	atiwiros/nom_sin	atiwiroi/nom_plu
+N-mas	cowherd	o-stem	0	boukolyos/nom_sin	boukolyoi/nom_plu
+N-mas	craftsman	o-stem	835	saɸeros/nom_sin	saɸeroi/nom_plu
+N-mas	crane	o-stem	0	garanos/nom_sin	garanoi/nom_plu
+N-mas	crow	o-stem	0	bodwos/nom_sin	bodwoi/nom_plu
+N-mas	crow	o-stem	0	branos/nom_sin	branoi/nom_plu
+N-mas	currach; a boat covered in animal leather	o-stem	0	korukos/nom_sin	korukoi/nom_plu
+N-mas	custom	u-stem	3276	banssus/nom_sin	banssowes/nom_plu
+N-mas	darkness	o-stem	3317	temeslos/nom_sin	temesloi/nom_plu
+N-mas	day	c-stem	92699	dyīus/nom_sin	dyowes/nom_plu
+N-mas	death	u-stem	22712	ankus/nom_sin	ankowes/nom_plu
+N-mas	deer	o-stem	883	karwos/nom_sin	karwoi/nom_plu
+N-mas	demon	i-stem	0	seibaris/nom_sin	seibarīs/nom_plu
+N-mas	demon	o-stem	0	dusyos/nom_sin	dusyoi/nom_plu
+N-mas	desire	o-stem	5843	swantos/nom_sin	swantoi/nom_plu
+N-mas	destiny	o-stem	827	tonketos/nom_sin	tonketoi/nom_plu
+N-mas	dirt	o-stem	963	mussaros/nom_sin	mussaroi/nom_plu
+N-mas	door	u-stem	30166	dworestus/nom_sin	dworestowes/nom_plu
+N-mas	dough	o-stem	0	taistos/nom_sin	taistoi/nom_plu	taistom/nom_sin	taistā/nom_plu
+N-mas	druid	c-stem	0	druwits/nom_sin	druwides/nom_plu
+N-mas	early meal	o-stem	0	kentulongos/nom_sin	kentulongoi/nom_plu
+N-mas	earth	n-stem	7412	talamū/nom_sin	talamones/nom_plu
+N-mas	earth	n-stem	7412	ɸīweriyū/nom_sin	ɸīweriyones/nom_plu
+N-mas	edible seaweed of the species Palmaria palmata: dulse	o-stem	0	doliskos/nom_sin	doliskoi/nom_plu
+N-mas	elm	o-stem	0	lemos/nom_sin	lemoi/nom_plu
+N-mas	enemy	c-stem	4872	nāmants/nom_sin	nāmantes/nom_plu
+N-mas	error	o-stem	5945	welsos/nom_sin	welsoi/nom_plu
+N-mas	evening	o-stem	14739	weskʷeros/nom_sin	weskʷeroi/nom_plu
+N-mas	eyelid	c-stem	0	abrants/nom_sin	abrantes/nom_plu
+N-mas	father	r-stem	23216	ɸatīr/nom_sin	ɸateres/nom_plu
+N-mas	fear	u-stem	8934	obnus/nom_sin	obnowes/nom_plu
+N-mas	fever	o-stem	1019	kritos/nom_sin	kritoi/nom_plu
+N-mas	fight	o-stem	3429	āgos/nom_sin	āgoi/nom_plu
+N-mas	finger	i-stem	8998	bistis/nom_sin	bistīs/nom_plu
+N-mas	fire	c-stem	14379	teɸnets/nom_sin	teɸnetes/nom_plu
+N-mas	fish	o-stem	9901	ɸeiskos/nom_sin	ɸeiskoi/nom_plu
+N-mas	fist	o-stem	1605	durnos/nom_sin	durnoi/nom_plu
+N-mas	flat hill	o-stem	0	kʷantyos/nom_sin	kʷantyoi/nom_plu
+N-mas	flood	c-stem	1488	liyants/nom_sin	liyantes/nom_plu
+N-mas	flour	o-stem	1055	mlātos/nom_sin	mlātoi/nom_plu
+N-mas	flower	u-stem	7086	blātus/nom_sin	blātowes/nom_plu
+N-mas	foal	o-stem	0	ekʷālos/nom_sin	ekʷāloi/nom_plu
+N-mas	foot	c-stem	21339	tregets/nom_sin	tregetes/nom_plu
+N-mas	foot	c-stem	21339	ɸūts/nom_sin	ɸādes/nom_plu
+N-mas	force	u-stem	23785	gustus/nom_sin	gustowes/nom_plu
+N-mas	ford	u-stem	0	yātus/nom_sin	yātowes/nom_plu
+N-mas	ford	u-stem	0	ɸritus/nom_sin	ɸritowes/nom_plu
+N-mas	foster-brother	o-stem	0	komaltyos/nom_sin	komaltyoi/nom_plu
+N-mas	foster-uncle	n-stem	0	altrawū/nom_sin	altrawones/nom_plu
+N-mas	foundation	u-stem	5103	bonus/nom_sin	bonowes/nom_plu
+N-mas	fox	o-stem	1524	loɸernos/nom_sin	loɸernoi/nom_plu
+N-mas	freeman	o-stem	0	aryos/nom_sin	aryoi/nom_plu
+N-mas	friend	c-stem	31927	karants/nom_sin	karantes/nom_plu
+N-mas	frost	o-stem	0	ɸreswos/nom_sin	ɸreswoi/nom_plu
+N-mas	garden where vegetables or herbs grow	o-stem	0	lubīgortos/nom_sin	lubīgortoi/nom_plu
+N-mas	gift	u-stem	4283	dānus/nom_sin	dānowes/nom_plu
+N-mas	goat	o-stem	998	bukkos/nom_sin	bukkoi/nom_plu
+N-mas	goat	o-stem	998	gabros/nom_sin	gabroi/nom_plu
+N-mas	grass	o-stem	4143	wegros/nom_sin	wegroi/nom_plu
+N-mas	green oak	o-stem	0	tannos/nom_sin	tannoi/nom_plu
+N-mas	grinder	o-stem	0	molos/nom_sin	moloi/nom_plu
+N-mas	hair (of the head)	o-stem	0	woltos/nom_sin	woltoi/nom_plu
+N-mas	hammer	o-stem	1145	ordos/nom_sin	ordoi/nom_plu
+N-mas	hazel	o-stem	0	koslos/nom_sin	kosloi/nom_plu
+N-mas	heat	u-stem	5492	texstus/nom_sin	-/nom_plu
+N-mas	heather	o-stem	0	wroikos/nom_sin	wroikoi/nom_plu
+N-mas	heavy hitter?	o-stem	0	adbogiyos/nom_sin	adbougiyos/nom_sin	adbogiyoi/nom_plu	adbougiyoi/nom_plu
+N-mas	heir	o-stem	1339	orbos/nom_sin	orboi/nom_plu
+N-mas	herd	o-stem	1009	alamos/nom_sin	alamoi/nom_plu
+N-mas	hero	o-stem	3276	kawaros/nom_sin	kawaroi/nom_plu
+N-mas	hero	o-stem	3276	neros/nom_sin	neroi/nom_plu
+N-mas	herring	o-stem	0	skaddos/nom_sin	skaddoi/nom_plu
+N-mas	holly	o-stem	983	kolinos/nom_sin	kolinoi/nom_plu
+N-mas	hook	o-stem	1342	bakkos/nom_sin	bakkoi/nom_plu
+N-mas	horror	u-stem	2493	ɸowtus/nom_sin	ɸowtowes/nom_plu
+N-mas	horse	o-stem	12623	ekʷos/nom_sin	ekʷoi/nom_plu
+N-mas	horse	o-stem	12623	kaballos/nom_sin	kaballoi/nom_plu
+N-mas	horse	o-stem	12623	markos/nom_sin	markoi/nom_plu
+N-mas	horse	o-stem	12623	uɸoreidos/nom_sin	uɸoreidoi/nom_plu
+N-mas	horseman	o-stem	0	markākos/nom_sin	markākoi/nom_plu
+N-mas	human	i-stem	5612	dowenis/nom_sin	dowenīs/nom_plu
+N-mas	insult	u-stem	0	sagrosagetus/nom_sin	sagrosagetowes/nom_plu
+N-mas	iris flower	o-stem	0	aliskstros/nom_sin	aliskstroi/nom_plu
+N-mas	ivy	o-stem	0	ɸedennos/nom_sin	ɸedennoi/nom_plu
+N-mas	jaw	u-stem	1564	genus/nom_sin	genowes/nom_plu
+N-mas	jealousy	u-stem	0	yantus/nom_sin	yantowes/nom_plu
+N-mas	judgement	u-stem	3323	brātus/nom_sin	brātowes/nom_plu
+N-mas	killer	o-stem	1754	gʷoniyos/nom_sin	gʷoniyoi/nom_plu
+N-mas	killer	o-stem	1754	gʷonos/nom_sin	gʷonoi/nom_plu
+N-mas	king	c-stem	11045	rīxs/nom_sin	rīges/nom_plu
+N-mas	knot	o-stem	1235	odbos/nom_sin	odboi/nom_plu
+N-mas	labour	u-stem	15552	saitus/nom_sin	saitowes/nom_plu
+N-mas	lamb	o-stem	1574	ognos/nom_sin	ognoi/nom_plu
+N-mas	leech (parasitic animal)	u-stem	0	gelus/nom_sin	gelowes/nom_plu
+N-mas	life	c-stem	64423	biwotūts/nom_sin	biwotūtes/nom_plu
+N-mas	lip	o-stem	6477	weblos/nom_sin	webloi/nom_plu
+N-mas	lip	u-stem	6477	bussus/nom_sin	bussowes/nom_plu
+N-mas	litter	o-stem	0	aglos/nom_sin	agloi/nom_plu
+N-mas	lock of hair	o-stem	0	doklos/nom_sin	dokloi/nom_plu
+N-mas	lord	o-stem	4708	tigernos/nom_sin	tigernoi/nom_plu
+N-mas	louse	o-stem	0	sworos/nom_sin	sworoi/nom_plu
+N-mas	male servant	o-stem	0	ninnos/nom_sin	ninnoi/nom_plu
+N-mas	manner	o-stem	6924	dantos/nom_sin	dantoi/nom_plu
+N-mas	marrow	u-stem	0	smerus/nom_sin	smerowes/nom_plu
+N-mas	meadow	i-stem	829	klounis/nom_sin	klounīs/nom_plu
+N-mas	member	o-stem	47141	ballos/nom_sin	balloi/nom_plu
+N-mas	memory	c-stem	10221	-/nom_sin	komenes/nom_plu
+N-mas	mid-summer	o-stem	0	medyosamonyos/nom_sin	medyosamonyoi/nom_plu
+N-mas	middle	o-stem	6363	santeros/nom_sin	santeroi/nom_plu
+N-mas	milking	u-stem	0	mlixtus/nom_sin	mlixtowes/nom_plu
+N-mas	month	c-stem	39819	mīns/nom_sin	mīnses/nom_plu
+N-mas	morning	o-stem	21845	bāregos/nom_sin	bāregoi/nom_plu
+N-mas	mountain	o-stem	5998	moniyos/nom_sin	moniyoi/nom_plu
+N-mas	mouth	o-stem	9930	adberos/nom_sin	adberoi/nom_plu
+N-mas	nail (“spike-shaped metal fastener used for joining wood or similar materials”)	o-stem	0	tarankyos/nom_sin	tarankyoi/nom_plu
+N-mas	name of an Insular Celtic god-king	c-stem	0	Noudonts/nom_sin	Noudontes/nom_plu
+N-mas	neck	c-stem	5958	brāgants/nom_sin	brāgantes/nom_plu
+N-mas	neck	o-stem	5958	moniklos/nom_sin	monikloi/nom_plu
+N-mas	nephew	c-stem	848	neɸūts/nom_sin	neɸotes/nom_plu
+N-mas	nest	o-stem	1795	nizdos/nom_sin	nizdoi/nom_plu
+N-mas	oat	o-stem	0	korkyos/nom_sin	korkyoi/nom_plu
+N-mas	oath	o-stem	0	oitos/nom_sin	oitoi/nom_plu
+N-mas	obstacle	o-stem	1403	loudos/nom_sin	loudoi/nom_plu
+N-mas	ollamh	o-stem	0	ɸolusamos/nom_sin	ɸolusamoi/nom_plu
+N-mas	otter	c-stem	0	dubrokū/nom_sin	dubrokones/nom_plu
+N-mas	owl	o-stem	1449	kuwannos/nom_sin	kuwannoi/nom_plu
+N-mas	ox	c-stem	0	uxsens/nom_sin	uxsenes/nom_plu	uxsū/nom_sin	uxsenes/nom_plu
+N-mas	ox	o-stem	0	damos/nom_sin	damoi/nom_plu
+N-mas	pain	o-stem	8408	brugnos/nom_sin	brugnoi/nom_plu
+N-mas	path	u-stem	7596	sentus/nom_sin	sentowes/nom_plu
+N-mas	peace	o-stem	8847	tankos/nom_sin	tankoi/nom_plu
+N-mas	person	o-stem	28981	gdonyos/nom_sin	gdonyoi/nom_plu
+N-mas	piglet	o-stem	0	banwos/nom_sin	banwoi/nom_plu
+N-mas	pile of stones	o-stem	0	klokeros/nom_sin	klokeroi/nom_plu
+N-mas	plough	u-stem	0	kanxtus/nom_sin	kanxtowes/nom_plu
+N-mas	ploughing	o-stem	0	aros/nom_sin	aroi/nom_plu
+N-mas	poem	u-stem	3997	natus/nom_sin	natowes/nom_plu
+N-mas	poet	o-stem	3153	bardos/nom_sin	bardoi/nom_plu
+N-mas	poetic inspiration	u-stem	0	wātus/nom_sin	wātowes/nom_plu
+N-mas	point	ā-stem	49187	kalgā/nom_sin	kalgās/nom_plu
+N-mas	poison	u-stem	1014	wisus/nom_sin	wisowes/nom_plu
+N-mas	pony	u-stem	1057	mandus/nom_sin	mandowes/nom_plu
+N-mas	pork	o-stem	0	ɸorkos/nom_sin	ɸorkoi/nom_plu
+N-mas	porridge	o-stem	0	yutos/nom_sin	yutoi/nom_plu
+N-mas	pot	u-stem	2936	souxtus/nom_sin	souxtowes/nom_plu
+N-mas	praise	u-stem	1273	molātus/nom_sin	molātowes/nom_plu
+N-mas	prince	o-stem	3774	walos/nom_sin	waloi/nom_plu
+N-mas	protuberance; hill	o-stem	0	knukkos/nom_sin	knukkoi/nom_plu
+N-mas	pubic hair	o-stem	0	wensos/nom_sin	wensoi/nom_plu
+N-mas	puppy	o-stem	0	kolignos/nom_sin	kolignoi/nom_plu
+N-mas	purple foxglove (Digitalis purpurea)	o-stem	0	sɸiyonoos/nom_sin	sɸiyonooi/nom_plu
+N-mas	putting	o-stem	0	koros/nom_sin	koroi/nom_plu
+N-mas	ram	o-stem	813	moltos/nom_sin	moltoi/nom_plu
+N-mas	reaching	o-stem	0	onkos/nom_sin	onkoi/nom_plu
+N-mas	reaper	o-stem	0	metelos/nom_sin	meteloi/nom_plu
+N-mas	ring	o-stem	5134	ānniyos/nom_sin	ānniyoi/nom_plu
+N-mas	river	o-stem	9300	reinos/nom_sin	reinoi/nom_plu
+N-mas	roebuck	o-stem	0	yorkos/nom_sin	yorkoi/nom_plu
+N-mas	rooster	o-stem	0	kalyākos/nom_sin	kalyākoi/nom_plu
+N-mas	rye	o-stem	0	sasyos/nom_sin	sasyoi/nom_plu
+N-mas	salmon	c-stem	1134	esoxs/nom_sin	esokes/nom_plu
+N-mas	salt	o-stem	3096	salanos/nom_sin	salanoi/nom_plu
+N-mas	saltwater	o-stem	0	sālos/nom_sin	sāloi/nom_plu
+N-mas	seeker	o-stem	0	sagyos/nom_sin	sagyoi/nom_plu
+N-mas	sense	c-stem	22601	menmens/nom_sin	menmenes/nom_plu
+N-mas	servant	o-stem	4762	ambaxtos/nom_sin	ambaxtoi/nom_plu
+N-mas	servant	o-stem	4762	uɸostos/nom_sin	uɸostoi/nom_plu
+N-mas	service	u-stem	54468	uɸognīmus/nom_sin	uɸognīmowes/nom_plu
+N-mas	service	u-stem	54468	uɸognītus/nom_sin	uɸognītowes/nom_plu
+N-mas	shadow	o-stem	4108	skātos/nom_sin	skātoi/nom_plu
+N-mas	shank	o-stem	0	garros/nom_sin	garroi/nom_plu
+N-mas	sheep	o-stem	3043	dametos/nom_sin	dametoi/nom_plu
+N-mas	shield	o-stem	1555	skeitos/nom_sin	skeitoi/nom_plu
+N-mas	shit	ā-stem	1619	kakkā/nom_sin	kakkās/nom_plu
+N-mas	shoemaker	o-stem	0	kariyos/nom_sin	kariyoi/nom_plu
+N-mas	shouting	u-stem	0	gritus/nom_sin	gritowes/nom_plu
+N-mas	side	o-stem	39626	toybos/nom_sin	toyboi/nom_plu
+N-mas	side	u-stem	39626	stlissus/nom_sin	stlissowes/nom_plu
+N-mas	sieve	o-stem	0	kreitros/nom_sin	kreitroi/nom_plu
+N-mas	sight	o-stem	7289	wēdos/nom_sin	wēdoi/nom_plu
+N-mas	skin	o-stem	7668	kennos/nom_sin	kennoi/nom_plu
+N-mas	sleep	o-stem	3632	sounos/nom_sin	sounoi/nom_plu
+N-mas	sloe	o-stem	0	agrinyos/nom_sin	agrinyoi/nom_plu
+N-mas	smith	c-stem	0	gobanns/nom_sin	gobannes/nom_plu
+N-mas	some lesser type of spear	o-stem	0	uɸogaisos/nom_sin	uɸogaisoi/nom_plu
+N-mas	someone in one's retinue	o-stem	0	dāmos/nom_sin	dāmoi/nom_plu
+N-mas	someone lively	o-stem	0	trettislos/nom_sin	trettisloi/nom_plu
+N-mas	someone or something foreign	i-stem	0	alnomoris/nom_sin	alnomorīs/nom_plu
+N-mas	someone who breaks	o-stem	0	bogyos/nom_sin	bougyos/nom_sin	bogyoi/nom_plu	bougyoi/nom_plu
+N-mas	something wrong	o-stem	0	wolsos/nom_sin	wolsoi/nom_plu
+N-mas	son	o-stem	16077	makʷos/nom_sin	makʷoi/nom_plu
+N-mas	son	u-stem	16077	sunus/nom_sin	sunowes/nom_plu
+N-mas	soothsayer	i-stem	0	wātis/nom_sin	wātīs/nom_plu
+N-mas	spear	o-stem	0	gaisos/nom_sin	gaisoi/nom_plu
+N-mas	spring	o-stem	5890	wesrakos/nom_sin	wesrakoi/nom_plu
+N-mas	squirrel	o-stem	0	wiweros/nom_sin	wiweroi/nom_plu
+N-mas	stag	o-stem	0	sidos/nom_sin	sidoi/nom_plu
+N-mas	standing	u-stem	1465	sistamus/nom_sin	sistamowes/nom_plu
+N-mas	standing	u-stem	1465	stamus/nom_sin	stamowes/nom_plu
+N-mas	stew	o-stem	0	berwos/nom_sin	berwoi/nom_plu
+N-mas	stick	o-stem	2713	sɸondos/nom_sin	sɸondoi/nom_plu
+N-mas	summer	o-stem	11563	samos/nom_sin	samoi/nom_plu
+N-mas	summer fallow	o-stem	0	samaros/nom_sin	samaroi/nom_plu
+N-mas	surety	o-stem	0	makkos/nom_sin	makkoi/nom_plu
+N-mas	swarm	o-stem	0	satyos/nom_sin	satyoi/nom_plu
+N-mas	swelling	u-stem	0	sweidus/nom_sin	sweidowes/nom_plu
+N-mas	swimming	u-stem	906	snāmus/nom_sin	snāmowes/nom_plu
+N-mas	sword	o-stem	1767	kladiwos/nom_sin	kladiwoi/nom_plu
+N-mas	teat	o-stem	0	sɸenyos/nom_sin	sɸenyoi/nom_plu
+N-mas	temple of the head	o-stem	0	ɸarausyos/nom_sin	ɸarausyoi/nom_plu
+N-mas	the act of returning	o-stem	0	atikoros/nom_sin	atikoroi/nom_plu
+N-mas	thing	u-stem	77612	rentus/nom_sin	rentowes/nom_plu
+N-mas	thought	o-stem	14214	ambirādos/nom_sin	ambirādoi/nom_plu
+N-mas	thunder	o-stem	0	toranos/nom_sin	toranoi/nom_plu
+N-mas	tin	o-stem	2559	stāgnos/nom_sin	stāgnoi/nom_plu
+N-mas	top	o-stem	16176	barros/nom_sin	barroi/nom_plu
+N-mas	trap	o-stem	1595	segnos/nom_sin	segnoi/nom_plu
+N-mas	treasure	u-stem	1260	tlustus/nom_sin	tlustowes/nom_plu
+N-mas	tribesman	o-stem	0	toutyos/nom_sin	toutyoi/nom_plu
+N-mas	troop	o-stem	5271	slougos/nom_sin	slougoi/nom_plu
+N-mas	turn	o-stem	9656	swelos/nom_sin	sweloi/nom_plu
+N-mas	uncle	n-stem	2136	awū/nom_sin	awones/nom_plu
+N-mas	uncle	r-stem	2136	awontīr/nom_sin	awonteres/nom_plu
+N-mas	valley	o-stem	3716	stratos/nom_sin	stratoi/nom_plu
+N-mas	valley	o-stem	3716	tnāwos/nom_sin	tnāwoi/nom_plu
+N-mas	vigour	o-stem	0	neibos/nom_sin	neiboi/nom_plu
+N-mas	voice	u-stem	27665	gutus/nom_sin	gutowes/nom_plu
+N-mas	wagon	o-stem	862	karros/nom_sin	karroi/nom_plu
+N-mas	wagon	o-stem	862	wegnos/nom_sin	wegnoi/nom_plu
+N-mas	war dog	c-stem	0	agrokū/nom_sin	agrokones/nom_plu
+N-mas	warrior	c-stem	1013	kengets/nom_sin	kengetes/nom_plu
+N-mas	water	o-stem	35767	udenskyos/nom_sin	udenskyoi/nom_plu
+N-mas	water	o-stem	35767	ɸenos/nom_sin	ɸenoi/nom_plu
+N-mas	watercress	o-stem	0	beruros/nom_sin	beruroi/nom_plu
+N-mas	way	o-stem	112636	roinos/nom_sin	roinoi/nom_plu
+N-mas	wealth	o-stem	3786	anawos/nom_sin	anawoi/nom_plu
+N-mas	wheel	o-stem	4272	rotos/nom_sin	rotoi/nom_plu
+N-mas	whelp	n-stem	0	kanawū/nom_sin	kanawones/nom_plu
+N-mas	whey	o-stem	0	mezgos/nom_sin	mezgoi/nom_plu
+N-mas	wind	o-stem	8624	wintos/nom_sin	wintoi/nom_plu
+N-mas	winter	o-stem	7047	gyemos/nom_sin	gyemoi/nom_plu
+N-mas	wise	c-stem	0	suwits/nom_sin	suwides/nom_plu
+N-mas	witness	c-stem	3127	weidwūs/nom_sin	weiduses/nom_plu
+N-mas	wolf	o-stem	1177	bledyos/nom_sin	bledyoi/nom_plu
+N-mas	wolf	o-stem	1177	ulkos/nom_sin	ulkoi/nom_plu
+N-mas	woods	o-stem	0	kaitos/nom_sin	kaitoi/nom_plu
+N-mas	world	u-stem	59094	bitus/nom_sin	bitowes/nom_plu
+N-mas	wound	u-stem	2077	krenxtus/nom_sin	krenxtowes/nom_plu
+N-mas	yearling	c-stem	0	dwīnowūts/nom_sin	dwīnowotes/nom_plu	dwīnowets/nom_sin	dwīnowetes/nom_plu
+N-mas	yew	o-stem	0	eburos/nom_sin	eburoi/nom_plu
+N-mas	yew	o-stem	0	iwos/nom_sin	iwoi/nom_plu
+N-mas	yoke	o-stem	0	wedos/nom_sin	wedoi/nom_plu
+N-mas	young goat; kid	o-stem	0	mennos/nom_sin	mennoi/nom_plu
+N-mas	youth	c-stem	5686	yuwantūts/nom_sin	yuwantūtes/nom_plu

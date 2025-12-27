@@ -51,14 +51,22 @@ MB = a(phonemes.MORPH_BOUNDARY)
 WB = a(phonemes.WORD_BOUNDARY)
 C = u(*(phonemes.CONSONANT_LIST + ["ṽ", "L", "r", "R", "N", "ɸ", "ʷ"]))
 SON = u(a("l"), "r", "w", "j")
+
 VSTOP_LENITION = u(t("b", "v"), t("m", "ṽ"), t("d", "ð"), t("g", "ɣ"))
 S_LENITION = t("s", "h")
 P_FRICATION = t("p", "f")
+
 # Note that /p/ was not part of Q-Celtic until it was reintroduced via borrowing
 # from Latin, but we assume that the statement of unvoiced stop frication would
 # have been at the feature level so that once /p/ was borrowed, it would
 # automatically be treated like other unvoiced stops.
-USTOP_FRICATION = u(t("t", "θ"), t("k", "x"), t("w", ""), P_FRICATION)
+USTOP_FRICATION = u(
+  t("t", "θ"),
+  t("k", "x"),
+  t("w", ""),
+  t("f", ""),
+  P_FRICATION,
+)
 USTOP_VOICING = u(t("p", "b"), t("t", "d"), t("k", "g"))
 FORTITION = u(t("l", "L"), t("r", "R"), t("n", "N"))
 PC_ENV = V + MB.ques, MB.ques + u(V, SON)
@@ -89,6 +97,14 @@ INSULAR_CELTIC = Rule(
 )
 
 ## GOIDELIC BRANCH
+GOIDELIC_GENERIC = Rule(
+  u(t("w", "f"), d("ɸ")),
+  "",
+  "",
+  SIGSTAR,
+  "Goidelic changes",
+)
+
 GOIDELIC = Rule(
   u(USTOP_FRICATION),
   IC_ENV[0],
@@ -98,6 +114,15 @@ GOIDELIC = Rule(
 )
 
 ## BRYTHONIC BRANCH
+## Other rules needed for the transformations to the daughter languages.
+BRYTHONIC_GENERIC = Rule(
+  u(t("kʷ", "p"), t("gʷ", "b"), t("w", "gw"), d("ɸ")),
+  "",
+  "",
+  SIGSTAR,
+  "Brythonic changes",
+)
+
 BRYTHONIC = Rule(
   u(USTOP_VOICING),
   IC_ENV[0],
@@ -106,6 +131,12 @@ BRYTHONIC = Rule(
   "Brythonic",
 )
 
+################################################################################
+##
+## MORPHOLOGY
+##
+## Mock endings
+
 OSTEM_SG = "+os"
 OSTEM_PL = "+i"
 ASTEM_SG = "+a"
@@ -113,25 +144,25 @@ ASTEM_PL = "+as"
 CSTEM_SG = "+"
 CSTEM_PL = "+es"
 
+## Real endings
 REAL_ENDINGS = u(
   *[
-    "+is",
-    "+oi",
-    "+us",
-    "+os",
-    "+ūs",
-    "+īs",
-    "+ī",
     "+ās",
-    "+ā",
     "+s",
     "+ū",
+    "+os",
+    "+ā",
+    "+oi",
+    "+is",
     "+es",
+    "+ūs",
+    "+īs",
+    "+us",
+    "+ī",
   ]
 )
 
 ENDINGS = u(OSTEM_SG, ASTEM_SG, OSTEM_PL, ASTEM_PL, CSTEM_PL, REAL_ENDINGS)
-
 
 ## Apocope rule in late Celtic
 APOCOPE = Rule(
@@ -165,7 +196,7 @@ def classifier(form: str) -> Dict[str, bool]:
   return {m: _match(form, MATCHERS[m]) for m in MATCHERS}
 
 
-## Mock phonology
+## Mock phonology for artificial stems only.
 
 PRIMARY_CONSONANTS = list("pbtdkgfmnhjwl")
 
@@ -175,25 +206,6 @@ PRIMARY_VOWELS = ["a", "e", "i", "o", "u"]
 V = u(*PRIMARY_VOWELS)
 
 CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
-
-## Other rules needed for the transformations to the daughter languages.
-
-BRYTHONIC_CHANGES = Rule(
-  u(t("kʷ", "p"), t("gʷ", "b"), t("w", "gw"), d("ɸ")),
-  "",
-  "",
-  SIGSTAR,
-  "Brythonic changes",
-)
-
-GOIDELIC_CHANGES = Rule(
-  u(t("w", "f"), d("ɸ")),
-  "",
-  "",
-  SIGSTAR,
-  "Goidelic changes",
-)
-
 
 ## Needed for YAML and DecisionTreeSimplify compression class
 
