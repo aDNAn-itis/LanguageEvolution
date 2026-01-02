@@ -1,5 +1,7 @@
 """Construct word lists w/ varying proportions of consonant stem nouns.
 """
+import random
+
 from absl import app
 from absl import flags
 
@@ -140,9 +142,25 @@ def proclines():
   v_stem_nouns.sort(reverse=True)
   needed = set(MUTATION_PHONES)
   adj_subset = []
+  random.shuffle(adjs)
+
+  def init(a):
+    if a.startswith("kʷ"):
+      return a[:2]
+    else:
+      return a[0]
+
   for a in adjs:
+    # Keep the adjectives short
+    if init(a) not in needed:
+      continue
+    if init(a) == "kʷ":
+      if len(a) > 5:
+        continue
+    elif len(a) > 4:
+      continue
     for n in needed:
-      if a.startswith(n):
+      if init(a) == n:
         adj_subset.append(a)
         needed.remove(n)
         break
@@ -157,6 +175,7 @@ def proclines():
 
 
 def main(unused_argv):
+  random.seed(100)
   table = proclines()
   with open("celtic/endings.txt", "w") as stream:
     for s in table["endings"]:
