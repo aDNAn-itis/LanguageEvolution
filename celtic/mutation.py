@@ -98,7 +98,7 @@ INSULAR_CELTIC = Rule(
 
 ## GOIDELIC BRANCH
 GOIDELIC_GENERIC = Rule(
-  u(t("w", "f"), d("ɸ")),
+  u(t("kʷ", "k"), t("w", "f"), d("ɸ")),
   "",
   "",
   SIGSTAR,
