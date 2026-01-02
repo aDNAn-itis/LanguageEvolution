@@ -168,6 +168,7 @@ def main(unused_argv):
   num_c_stems = len(table["c_stem_nouns"])
   num_v_stems = len(table["v_stem_nouns"])
   len_balanced = num_c_stems * 2
+  # Balanced to the real distribution
   with open("celtic/nouns_balanced.txt", "w") as stream:
     prop = len_balanced / (num_c_stems + num_v_stems)
     nouns = (
@@ -177,6 +178,7 @@ def main(unused_argv):
     nouns.sort(reverse=True)
     for _, s, p in nouns:
       stream.write(f"{s}\n{p}\n")
+  # Biased to have an equal proportion of c-stems and v-stems
   with open("celtic/nouns_biased.txt", "w") as stream:
     nouns = table["c_stem_nouns"] + table["v_stem_nouns"][:num_c_stems]
     nouns.sort(reverse=True)
