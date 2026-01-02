@@ -210,4 +210,6 @@ CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
 ## Needed for YAML and DecisionTreeSimplify compression class
 
 def firstchar(x):
+  if x.startswith("kʷ"):
+    return "kʷ"
   return x[0]
