@@ -55,6 +55,7 @@ class EnvironmentClassifier:
       plt.show()
     if path:
       plt.savefig(path)
+    plt.close()
 
   def get_rules(self):
     return export_text(
