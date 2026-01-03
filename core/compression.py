@@ -305,6 +305,7 @@ class DecisionTreeSimplify(CompressionPolicy):
         mutated = False
         changed_indices = set(changed_indices)
         idx = 0
+        all_changes = []
         for stem in m.word_forms:
             for ai, form in enumerate(m.word_forms[stem].forms):
                 if idx not in changed_indices:
@@ -312,11 +313,19 @@ class DecisionTreeSimplify(CompressionPolicy):
                     if new_form != form:
                         m.word_forms[stem].set_form(ai, new_form, reset_signature=True)
                         mutated = True
+                        all_changes.append({"old_form": form, "new_form": new_form})
                 idx += 1
         if pdfs is not None and classifier is not None:
             os.makedirs(pdfs, exist_ok=True)
             path = f"{pdfs}/{name}_tick_{tick:03d}_agent_{agent_idx:03d}.png"
             classifier.plot(title=name, path=path, show=False)
+            if all_changes:
+                change_file = (
+                    f"{pdfs}/{name}_tick_{tick:03d}_agent_{agent_idx:03d}.txt"
+                )
+                with open(change_file, "w") as fp:
+                    for elt in all_changes:
+                        fp.write(f"{elt['old_form']} -> {elt['new_form']}\n")
         return mutated
 
 
