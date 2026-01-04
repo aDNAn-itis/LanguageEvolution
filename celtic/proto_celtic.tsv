@@ -662,7 +662,7 @@ N-mas	ploughing	o-stem	0	aros/nom_sin	aroi/nom_plu
 N-mas	poem	u-stem	3997	natus/nom_sin	natowes/nom_plu
 N-mas	poet	o-stem	3153	bardos/nom_sin	bardoi/nom_plu
 N-mas	poetic inspiration	u-stem	0	wātus/nom_sin	wātowes/nom_plu
-N-mas	point	ā-stem	49187	kalgā/nom_sin	kalgās/nom_plu
+N-fem	point	ā-stem	49187	kalgā/nom_sin	kalgās/nom_plu
 N-mas	poison	u-stem	1014	wisus/nom_sin	wisowes/nom_plu
 N-mas	pony	u-stem	1057	mandus/nom_sin	mandowes/nom_plu
 N-mas	pork	o-stem	0	ɸorkos/nom_sin	ɸorkoi/nom_plu
@@ -696,7 +696,7 @@ N-mas	shadow	o-stem	4108	skātos/nom_sin	skātoi/nom_plu
 N-mas	shank	o-stem	0	garros/nom_sin	garroi/nom_plu
 N-mas	sheep	o-stem	3043	dametos/nom_sin	dametoi/nom_plu
 N-mas	shield	o-stem	1555	skeitos/nom_sin	skeitoi/nom_plu
-N-mas	shit	ā-stem	1619	kakkā/nom_sin	kakkās/nom_plu
+N-fem	shit	ā-stem	1619	kakkā/nom_sin	kakkās/nom_plu
 N-mas	shoemaker	o-stem	0	kariyos/nom_sin	kariyoi/nom_plu
 N-mas	shouting	u-stem	0	gritus/nom_sin	gritowes/nom_plu
 N-mas	side	o-stem	39626	toybos/nom_sin	toyboi/nom_plu

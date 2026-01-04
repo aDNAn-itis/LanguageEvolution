@@ -30,8 +30,8 @@ went+ā/fem-sg
 went+ās/fem-pl
 gd+ū/fem-sg
 gdon+es/fem-pl
-kalg+ā/mas-sg
-kalg+ās/mas-pl
+kalg+ā/fem-sg
+kalg+ās/fem-pl
 ɸlitaw+ī/fem-sg
 ɸlitawiy+ās/fem-pl
 ball+os/mas-sg
