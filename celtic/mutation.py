@@ -224,6 +224,10 @@ def _firstchar(x):
 # new base forms of the affixes reflect such changes.
 def mutation_change(proto, daughter) -> Tuple[str, str, bool]:
   valid = True
+  # TODO(rws): Not that this matters for now, but these probably should return
+  # the first part of the daughter in the first position since in each case the
+  # point is that the PC segment has changed.  In the case of /ɸ/ that should
+  # probably be ""
   if proto.startswith("kʷ") and daughter.startswith("k"):
     valid = False
   if proto.startswith("gʷ") and daughter.startswith("g"):
