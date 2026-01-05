@@ -41,7 +41,7 @@ from collections import defaultdict
 from core.phonology.phonrules import Cascade, Rule
 from core.phonology.rule_library import d, i, a, t, u, I
 from celtic.morphosyntax import FEATS, FEM_SG, FEM_PL, MAS_SG, MAS_PL
-from typing import Dict, Sequence
+from typing import Dict, Sequence, Tuple
 
 SIG = phonemes.SIGMA
 SIGSTAR = py.closure(SIG)
@@ -209,7 +209,33 @@ CVCVC = ((C.ques + V).ques + C.ques + V + C).optimize()
 
 ## Needed for YAML and DecisionTreeSimplify compression class
 
-def firstchar(x):
+def _firstchar(x):
   if x.startswith("kʷ"):
     return "kʷ"
+  if x.startswith("gʷ"):
+    return "gʷ"
   return x[0]
+
+
+# TODO(rws): This is very ad-hoc but we need some way to indicate that some
+# changes, such as across-the-board historical changes from proto-Celtic to the
+# daughter languages are not counted as mutation. The better way would be to
+# apply the latter changes to the affixes as the system develops and have the
+# new base forms of the affixes reflect such changes.
+def mutation_change(proto, daughter) -> Tuple[str, str, bool]:
+  valid = True
+  if proto.startswith("kʷ") and daughter.startswith("k"):
+    valid = False
+  if proto.startswith("w") and daughter.startswith("f"):
+    valid = False
+  if proto.startswith("ɸ") and not daughter.startswith("ɸ"):
+    valid = False
+  if proto.startswith("kʷ") and daughter.startswith("p"):
+    valid = False
+  if proto.startswith("gʷ") and daughter.startswith("b"):
+    valid = False
+  if proto.startswith("w") and daughter.startswith("gw"):
+    valid = False
+  if _firstchar(proto) == _firstchar(daughter):
+    valid = True
+  return _firstchar(proto), _firstchar(daughter), valid

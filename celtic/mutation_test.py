@@ -65,7 +65,7 @@ class MutationsTester(absltest.TestCase):
       change=MUTATE,
       nochange="-Mutate",
       name=name,
-      accessor=lambda s: s[0],
+      accessor=cm.mutation_change,
       matchers=cm.MATCHERS,
       classifier=cm.classifier,
     )
@@ -289,6 +289,12 @@ class MutationsTester(absltest.TestCase):
         out = cascade.tostring(inp)
         self.assertEqual(out, self.goidelic_golden[i])
         i += 1
+
+  def test_mutation_condition(self) -> None:
+    self.assertEqual(cm.mutation_change("ba", "va"), ("b", "v", True))
+    self.assertEqual(cm.mutation_change("ba", "ba"), ("b", "b", True))
+    self.assertEqual(cm.mutation_change("kʷa", "pa"), ("kʷ", "p", False))
+    self.assertEqual(cm.mutation_change("kʷa", "gʷa"), ("kʷ", "gʷ", True))
 
 
 if __name__ == "__main__":

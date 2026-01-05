@@ -212,7 +212,7 @@ class TreeRule(RuleSchema):
             change: str,
             nochange: str,
             name: str,
-            accessor: Callable[str, str],
+            accessor: Callable[[str, str], Tuple[str, str, bool]],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
     ) -> Tuple[
@@ -234,15 +234,19 @@ class TreeRule(RuleSchema):
         changes = defaultdict(set)
 
         def change_detector(i, o, changes):
-            if accessor(i) not in changes:
+            ci, co, is_mutation = accessor(i, o)
+            if not is_mutation:
+                return TreeRule.Change.NOCHANGE
+            if ci not in changes:
                 return TreeRule.Change.SKIP
-            if accessor(o) in changes[accessor(i)]:
+            if co in changes[ci]:
                 return TreeRule.Change.CHANGE
             return TreeRule.Change.NOCHANGE
 
         for i, o in zip(inputs, outputs):
-            if accessor(i) != accessor(o):
-                changes[accessor(i)].add(accessor(o))
+            ci, co, is_mutation = accessor(i, o)
+            if is_mutation and ci != co:
+                changes[ci].add(co)
         changed_indices = []
         for idx, (i, o, e) in enumerate(zip(inputs, outputs, environments)):
             changed = change_detector(i, o, changes)
