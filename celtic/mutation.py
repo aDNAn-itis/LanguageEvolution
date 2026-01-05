@@ -98,7 +98,7 @@ INSULAR_CELTIC = Rule(
 
 ## GOIDELIC BRANCH
 GOIDELIC_GENERIC = Rule(
-  u(t("kʷ", "k"), t("w", "f"), d("ɸ")),
+  u(t("kʷ", "k"), t("gʷ", "g"), t("w", "f"), d("ɸ")),
   "",
   "",
   SIGSTAR,
@@ -225,6 +225,8 @@ def _firstchar(x):
 def mutation_change(proto, daughter) -> Tuple[str, str, bool]:
   valid = True
   if proto.startswith("kʷ") and daughter.startswith("k"):
+    valid = False
+  if proto.startswith("gʷ") and daughter.startswith("g"):
     valid = False
   if proto.startswith("w") and daughter.startswith("f"):
     valid = False
