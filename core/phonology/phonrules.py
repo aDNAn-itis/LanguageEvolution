@@ -217,6 +217,7 @@ class TreeRule(RuleSchema):
             classifier: Callable[str, Dict[str, bool]],
             splitter: Callable = lambda x: x.split("#"),
             assembler: Callable = lambda x, y: f"{x}#{y}",
+            replacer: Callable = _replace_prefix,
     ) -> Tuple[
         Sequence[Tuple[str]],
         Sequence[int],
@@ -276,6 +277,7 @@ class TreeRule(RuleSchema):
             name=name,
             splitter=splitter,
             assembler=assembler,
+            replacer=replacer,
         )
         return training, changed_indices, classifier, rule
 
