@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, Optional, Union
 
 from core.forms import morphology as morph
 from core.forms.utils import stem_and_affix
-from core.phonology.phonrules import TreeRule
+from core.phonology.phonrules import TreeRule, _replace_prefix
 from copy import deepcopy
 from math import sqrt
 
@@ -231,6 +231,9 @@ class DecisionTreeSimplify(CompressionPolicy):
             accessor: Union[Callable[str, str], str],
             matchers: Union[Dict[str, Any], str],
             classifier: Union[Callable[str, Dict[str, bool]], str],
+            splitter: Callable = lambda x: x.split("#"),
+            assembler: Callable = lambda x, y: f"{x}#{y}",
+            replacer: Callable = _replace_prefix,
     ):
         self.change_name = change_name
         self.name = name
@@ -250,7 +253,9 @@ class DecisionTreeSimplify(CompressionPolicy):
         self.accessor = _comp(accessor) if _st(accessor) else accessor
         self.matchers = _comp(matchers) if _st(matchers) else matchers
         self.classifier = _comp(classifier) if _st(classifier) else classifier
-
+        self.splitter = _comp(splitter) if _st(splitter) else splitter
+        self.assembler = _comp(assembler) if _st(assembler) else assembler
+        self.replacer = _comp(replacer) if _st(replacer) else replacer
 
     def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
@@ -262,6 +267,9 @@ class DecisionTreeSimplify(CompressionPolicy):
             accessor=self.accessor,
             matchers=self.matchers,
             classifier=self.classifier,
+            splitter=self.splitter,
+            assembler=self.assembler,
+            replacer=self.replacer,
             tick=tick,
         )
 
@@ -275,6 +283,9 @@ class DecisionTreeSimplify(CompressionPolicy):
             accessor: Callable[str, str],
             matchers: Dict[str, Any],
             classifier: Callable[str, Dict[str, bool]],
+            splitter: Callable,
+            assembler: Callable,
+            replacer: Callable,
             tick: int,
     ) -> bool:
         inputs = []
@@ -301,6 +312,9 @@ class DecisionTreeSimplify(CompressionPolicy):
             accessor=accessor,
             matchers=matchers,
             classifier=classifier,
+            splitter=splitter,
+            assembler=assembler,
+            replacer=replacer,
         )
         mutated = False
         changed_indices = set(changed_indices)

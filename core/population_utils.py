@@ -45,6 +45,8 @@ def make_lexicon_params(num_agents: int, language_params: dict):
     if additional_rules:
         if "celtic":
             import celtic.mutation
+        elif "korean":
+            import korean.korean
         else:
             logging.warning(f"No such rule set {additional_rules}")
     # Honor explicit empty list [] in YAML: build an empty cascade, do not fallback
