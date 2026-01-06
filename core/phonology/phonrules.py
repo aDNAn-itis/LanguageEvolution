@@ -165,6 +165,7 @@ class TreeRule(RuleSchema):
         self.trigger = trigger
         self.splitter = splitter
         self.assembler = assembler
+        self.replacer = replacer
         self.name = name
         self.fix_braces = fix_braces
 
@@ -183,7 +184,7 @@ class TreeRule(RuleSchema):
         seq = []
         if clas in self.trigger:
             for i in self.changes:
-                _replace_prefix(
+                self.replacer(
                     env,
                     tar,
                     i,
