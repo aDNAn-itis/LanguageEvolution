@@ -147,6 +147,8 @@ class _Change(Enum):
   NOCHANGE = 3
 
 
+# TODO(rws): While the decision tree classifier can of course handle multiple
+# output classes, right now this bakes in a two-way classification.
 class TreeRule(RuleSchema):
     """Rule schema based on decision trees."""
     def __init__(
