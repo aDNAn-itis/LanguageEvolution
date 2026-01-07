@@ -19,6 +19,12 @@ CHANGE_PROB = flags.DEFINE_float(
   0.8,
   "Probability of adopting the -ka rule",
 )
+BREADTH = flags.DEFINE_enum(
+  "breadth",
+  "fine",
+  ["fine", "broad", "broader", "broadest"],
+  "Breadth of classifier per korean.py.",
+)
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
 
@@ -29,12 +35,14 @@ def build_template() -> Tuple[str, str]:
   forms = "nouns.txt"
   forms = f"{base}/{forms}"
   base_dir = (
-    f"korean_{NUTTS.value}_{ADOPTION_PROB.value}_{CHANGE_PROB.value}"
+    f"korean_{BREADTH.value}_{NUTTS.value}_"
+    f"{ADOPTION_PROB.value}_{CHANGE_PROB.value}"
   )
   templ = Template(templ).render(
     adoption_prob=ADOPTION_PROB.value,
     change_prob=CHANGE_PROB.value,
     nutts=NUTTS.value,
+    breadth=BREADTH.value,
     forms=forms,
     base_dir=base_dir,
     nits=NITS.value,

@@ -50,6 +50,7 @@ COALESCE = u(
 )
 
 IS = u(*"iìǐí")
+FRONT = u(*"eèěĕéiìǐí")
 
 DEL_Y = py.cdrewrite(d("y"), IS, "", SIGSTAR)
 
@@ -78,6 +79,7 @@ KA = Rule(
 MATCHERS_FINE = {
   "I_FINAL": SIGSTAR + "í" + a("+").ques,
   "ANY_I_FINAL": SIGSTAR + IS + a("+").ques,
+  "FRONT_FINAL": SIGSTAR + FRONT + a("+").ques,
   "VOWEL_FINAL": SIGSTAR + VOWELS + a("+").ques,
   "CONSONANT_FINAL": SIGSTAR + CONSONANTS + a("+").ques,
 }
@@ -87,6 +89,9 @@ del MATCHERS_BROAD["I_FINAL"]
 
 MATCHERS_BROADER = deepcopy(MATCHERS_BROAD)
 del MATCHERS_BROADER["ANY_I_FINAL"]
+
+MATCHERS_BROADEST = deepcopy(MATCHERS_BROADER)
+del MATCHERS_BROADEST["FRONT_FINAL"]
 
 
 class Classifier:
@@ -104,8 +109,7 @@ class Classifier:
 classifier_fine = Classifier(MATCHERS_FINE)
 classifier_broad = Classifier(MATCHERS_BROAD)
 classifier_broader = Classifier(MATCHERS_BROADER)
-
-classifier = classifier_broad
+classifier_broadest = Classifier(MATCHERS_BROADEST)
 
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:
