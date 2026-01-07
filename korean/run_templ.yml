@@ -21,7 +21,7 @@ agent:
     p: {{ adoption_prob }}
   compression_policy:
     method: decision_tree
-    change_name: Nominative
+    change_name: Nominative-Ka
     name: Nominative-Marker
     accessor: korean.korean.nominative_change
     classifier: korean.korean.classifier
