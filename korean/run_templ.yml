@@ -1,0 +1,100 @@
+seed: 123
+
+language:
+  stems:
+    forms_path: "{{ forms }}"
+    count: 400
+  affixes:
+    explicit_list: ["í"]
+    split_among_agents: true
+  dialect_different_affixes: 0
+  dialect_different_stems: 0
+  dialects: 1
+  phonology:
+    additional_rules: "korean"
+    rules: []
+  boundary: "+"
+
+agent:
+  adoption_policy:
+    method: bernoulli
+    p: {{ adoption_prob }}
+  compression_policy:
+    method: decision_tree
+    change_name: Nominative
+    name: Nominative-Marker
+    accessor: korean.korean.nominative_change
+    matchers: korean.korean.MATCHERS
+    classifier: korean.korean.classifier
+    splitter: korean.korean.splitter
+    assembler: korean.korean.assembler
+    replacer: korean.korean.replacer
+    pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+  compression_interval: 5
+  compression_start:    5   # Start after -ka introduced.
+
+  contact_policy:
+    method: broadcast
+
+population:
+  num_agents: 20
+  utterance_length: {{ nutts }}
+  network:
+    kind: scale_free
+  cache_params:
+    enabled: true
+    include_seed: true
+    dir: "data/{{ base_dir }}/_cache_populations"
+
+simulation:
+  iterations: {{ nits }}
+  events:
+    - tick: 1
+      type: "cascade"
+      params:
+        cascade_rules: ["Offgliding"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: 1.0  ## All agents get the nominative -i rule
+        cumulative: true
+        seed: 950
+    - tick: 4   ## Apply -ka rule to some agents
+      type: "cascade"
+      params:
+        cascade_rules: ["Ka"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: {{ change_prob }}
+        cumulative: true
+        seed: 950
+    # At tick 5, we start compression
+
+output:
+  log_frequency: 1
+  data_dir: "{{ base_dir }}/outputs"
+  overwrite_output_dir: true
+
+  agent_stats:
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
+
+  pop_stats:
+    write_timeseries: true
+    morph_frames: true
+    signature_prevalence: true
+    network_frames: true
+    fixed_scales:
+      "entropy":
+        vmin: 0.0
+        vmax: 2.0
+      "complexity":
+        vmin: 0.0
+        vmax: 2.0
+
+  summary_stats:
+    finalise_plots: true
+    gifs:
+      build_during_run: false
+      build_at_end: true
