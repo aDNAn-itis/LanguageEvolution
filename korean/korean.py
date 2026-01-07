@@ -19,6 +19,7 @@ import core.phonology.phonemes as phonemes
 import pynini as py
 
 from collections import defaultdict
+from copy import deepcopy
 from core.phonology.phonemes import MORPH_BOUNDARY
 from core.phonology.phonrules import Cascade, Rule
 from core.phonology.rule_library import d, i, a, t, u, I
@@ -81,6 +82,12 @@ MATCHERS_FINE = {
   "CONSONANT_FINAL": SIGSTAR + CONSONANTS + a("+").ques,
 }
 
+MATCHERS_BROAD = deepcopy(MATCHERS_FINE)
+del MATCHERS_BROAD["I_FINAL"]
+
+MATCHERS_BROADER = deepcopy(MATCHERS_BROAD)
+del MATCHERS_BROADER["ANY_I_FINAL"]
+
 
 class Classifier:
   def __init__(self, matchers: Dict[str, py.FstLike]):
@@ -94,7 +101,11 @@ class Classifier:
     return {m: _match(form, self.matchers[m]) for m in self.matchers}
 
 
-classifier = Classifier(MATCHERS_FINE)
+classifier_fine = Classifier(MATCHERS_FINE)
+classifier_broad = Classifier(MATCHERS_BROAD)
+classifier_broader = Classifier(MATCHERS_BROADER)
+
+classifier = classifier_broad
 
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:
