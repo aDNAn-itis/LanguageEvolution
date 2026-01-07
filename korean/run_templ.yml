@@ -24,8 +24,8 @@ agent:
     change_name: Nominative
     name: Nominative-Marker
     accessor: korean.korean.nominative_change
-    matchers: korean.korean.MATCHERS
     classifier: korean.korean.classifier
+    matchers: korean.korean.classifier.matchers
     splitter: korean.korean.splitter
     assembler: korean.korean.assembler
     replacer: korean.korean.replacer

@@ -74,7 +74,7 @@ KA = Rule(
   "Ka"
 )
 
-MATCHERS = {
+MATCHERS_FINE = {
   "I_FINAL": SIGSTAR + "í" + a("+").ques,
   "ANY_I_FINAL": SIGSTAR + IS + a("+").ques,
   "VOWEL_FINAL": SIGSTAR + VOWELS + a("+").ques,
@@ -82,14 +82,19 @@ MATCHERS = {
 }
 
 
-def classifier(form: str) -> Dict[str, bool]:
+class Classifier:
+  def __init__(self, matchers: Dict[str, py.FstLike]):
+    self.matchers = matchers
 
-  def _match(form, template):
-    if (form @ template).num_states():
-      return True
-    return False
+  def __call__(self, form):
+    def _match(form, template):
+      if (form @ template).num_states():
+        return True
+      return False
+    return {m: _match(form, self.matchers[m]) for m in self.matchers}
 
-  return {m: _match(form, MATCHERS[m]) for m in MATCHERS}
+
+classifier = Classifier(MATCHERS_FINE)
 
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:

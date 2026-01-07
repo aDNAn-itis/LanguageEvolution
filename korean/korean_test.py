@@ -35,7 +35,7 @@ class SubjectMarkerTester(absltest.TestCase):
       nochange="-i",
       name="Nominative Marker",
       accessor=k.nominative_change,
-      matchers=k.MATCHERS,
+      matchers=k.classifier.matchers,
       classifier=k.classifier,
       splitter=k.splitter,
       assembler=k.assembler,
