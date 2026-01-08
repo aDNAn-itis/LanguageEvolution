@@ -3,7 +3,7 @@ seed: 123
 language:
   stems:
     forms_path: "{{ forms }}"
-    count: 400
+    count: {{ count }}
   affixes:
     explicit_list: ["í"]
     split_among_agents: true
@@ -30,6 +30,7 @@ agent:
     assembler: korean.korean.assembler
     replacer: korean.korean.replacer
     pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+    use_sample_weights: {{ use_sample_weights }}
   compression_interval: 5
   compression_start:    5   # Start after -ka introduced.
 

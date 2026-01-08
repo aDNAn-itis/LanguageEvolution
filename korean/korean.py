@@ -50,7 +50,7 @@ COALESCE = u(
 )
 
 IS = u(*"iìǐí")
-FRONT = u(*"eèěĕéiìǐí")
+FRONT = u(*"eèěĕéiìǐíy")
 
 DEL_Y = py.cdrewrite(d("y"), IS, "", SIGSTAR)
 
@@ -110,7 +110,6 @@ classifier_fine = Classifier(MATCHERS_FINE)
 classifier_broad = Classifier(MATCHERS_BROAD)
 classifier_broader = Classifier(MATCHERS_BROADER)
 classifier_broadest = Classifier(MATCHERS_BROADEST)
-
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:
   return inp, out, True

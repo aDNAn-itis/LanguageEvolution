@@ -9,6 +9,11 @@ from typing import Tuple
 
 
 RUN = flags.DEFINE_bool("run", False, "Run command")
+COUNT = flags.DEFINE_integer(
+  "count",
+  400,
+  "Use the first --count nouns",
+)
 ADOPTION_PROB = flags.DEFINE_float(
   "adoption_prob",
   0.8,
@@ -27,6 +32,11 @@ BREADTH = flags.DEFINE_enum(
 )
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
+USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
+  "use_sample_weights",
+  False,
+  "Weight samples by stem frequencies.",
+)
 
 
 def build_template() -> Tuple[str, str]:
@@ -34,11 +44,18 @@ def build_template() -> Tuple[str, str]:
   templ = open(f"{base}/run_templ.yml").read().strip()
   forms = "nouns.txt"
   forms = f"{base}/{forms}"
+  use_sample_weights = str(USE_SAMPLE_WEIGHTS.value).lower()
   base_dir = (
-    f"korean_{BREADTH.value}_{NUTTS.value}_"
-    f"{ADOPTION_PROB.value}_{CHANGE_PROB.value}"
+    "korean_"
+    f"usw-{use_sample_weights}_"
+    f"count-{COUNT.value}_"
+    f"breadth-{BREADTH.value}_"
+    f"nutts-{NUTTS.value}_"
+    f"ap-{ADOPTION_PROB.value}_"
+    f"cp-{CHANGE_PROB.value}"
   )
   templ = Template(templ).render(
+    count=COUNT.value,
     adoption_prob=ADOPTION_PROB.value,
     change_prob=CHANGE_PROB.value,
     nutts=NUTTS.value,
@@ -46,6 +63,7 @@ def build_template() -> Tuple[str, str]:
     forms=forms,
     base_dir=base_dir,
     nits=NITS.value,
+    use_sample_weights=use_sample_weights,
   )
   return templ, base_dir
 
