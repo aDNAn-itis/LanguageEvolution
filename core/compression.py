@@ -234,6 +234,7 @@ class DecisionTreeSimplify(CompressionPolicy):
             splitter: Callable = lambda x: x.split("#"),
             assembler: Callable = lambda x, y: f"{x}#{y}",
             replacer: Callable = _replace_prefix,
+            use_sample_weights: bool = False,
     ):
         self.change_name = change_name
         self.name = name
@@ -267,6 +268,7 @@ class DecisionTreeSimplify(CompressionPolicy):
         self.splitter = _comp(splitter) if _st(splitter) else splitter
         self.assembler = _comp(assembler) if _st(assembler) else assembler
         self.replacer = _comp(replacer) if _st(replacer) else replacer
+        self.use_sample_weights = use_sample_weights,
 
     def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
@@ -282,6 +284,7 @@ class DecisionTreeSimplify(CompressionPolicy):
             assembler=self.assembler,
             replacer=self.replacer,
             tick=tick,
+            use_sample_weights=self.use_sample_weights,
         )
 
     @staticmethod
@@ -298,10 +301,14 @@ class DecisionTreeSimplify(CompressionPolicy):
             assembler: Callable,
             replacer: Callable,
             tick: int,
+            use_sample_weights: bool,
     ) -> bool:
         inputs = []
         outputs = []
         environments = []
+        sample_weights = None
+        if use_sample_weights:
+            sample_weights = m.stem_probabilities
         for stem in m.word_forms:
             for a1, form in zip(m.affix_list, m.word_forms[stem].forms):
                 env, a2 = stem_and_affix(form, boundary=m.boundary)
@@ -326,6 +333,7 @@ class DecisionTreeSimplify(CompressionPolicy):
             splitter=splitter,
             assembler=assembler,
             replacer=replacer,
+            sample_weights=sample_weights,
         )
         mutated = False
         changed_indices = set(changed_indices)

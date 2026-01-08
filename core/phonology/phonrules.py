@@ -4,7 +4,7 @@ TODO(rws): We should merge this with what we are doing for ConLang.
 """
 
 from collections import defaultdict
-from typing import Callable, Dict, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 import core.forms.classify_environments as ce
 import core.phonology.phonemes as ph
@@ -13,7 +13,6 @@ import pynini as py
 from enum import Enum
 from pynini.lib import byte
 from pynini.lib import rewrite
-from typing import Any
 
 BOUNDARIES = [ph.GAP_MARKER, ph.MORPH_BOUNDARY, ph.WORD_BOUNDARY]
 
@@ -221,6 +220,7 @@ class TreeRule(RuleSchema):
             splitter: Callable = lambda x: x.split("#"),
             assembler: Callable = lambda x, y: f"{x}#{y}",
             replacer: Callable = _replace_prefix,
+            sample_weights: Optional[Sequence[float]] = None,
     ) -> Tuple[
         Sequence[Tuple[str]],
         Sequence[int],
@@ -235,6 +235,13 @@ class TreeRule(RuleSchema):
 
         """
         assert len(inputs) == len(outputs) == len(environments)
+        # TODO(rws): sample_weights are coming in as longer by a few weights
+        # than the inputs and outputs. Since these are ad-hoc anyway (generated
+        # from a Zipfian distribution typically) we can safely cut them but we
+        # need to investigate why this is happening since the weights should be
+        # generated with the length of the provided stem list.
+        if sample_weights is not None:
+            sample_weights = sample_weights[:len(inputs)]
         training = []
         pared_environments = []
         changes = defaultdict(set)
@@ -272,6 +279,7 @@ class TreeRule(RuleSchema):
                 targets=targets,
                 matchers=matchers,
                 classifier=classifier,
+                sample_weights=sample_weights,
             )
         rule = TreeRule(
             classifier=classifier,
