@@ -37,23 +37,40 @@ USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   False,
   "Weight samples by stem frequencies.",
 )
+TEMPL = flags.DEFINE_enum(
+  "templ",
+  "run_templ",
+  ["run_templ", "run_templ_2"],
+  "Template to use.",
+)
 
 
 def build_template() -> Tuple[str, str]:
   base = pathlib.Path(__file__).parent.resolve()
-  templ = open(f"{base}/run_templ.yml").read().strip()
+  templ = open(f"{base}/{TEMPL.value}.yml").read().strip()
   forms = "nouns.txt"
   forms = f"{base}/{forms}"
   use_sample_weights = str(USE_SAMPLE_WEIGHTS.value).lower()
-  base_dir = (
-    "korean_"
-    f"usw-{use_sample_weights}_"
-    f"count-{COUNT.value}_"
-    f"breadth-{BREADTH.value}_"
-    f"nutts-{NUTTS.value}_"
-    f"ap-{ADOPTION_PROB.value}_"
-    f"cp-{CHANGE_PROB.value}"
-  )
+  if TEMPL.value == "run_templ":
+    base_dir = (
+      "korean_"
+      f"usw-{use_sample_weights}_"
+      f"count-{COUNT.value}_"
+      f"breadth-{BREADTH.value}_"
+      f"nutts-{NUTTS.value}_"
+      f"ap-{ADOPTION_PROB.value}_"
+      f"cp-{CHANGE_PROB.value}"
+    )
+  else:
+    base_dir = (
+      "korean_"
+      f"usw-{use_sample_weights}_"
+      f"count-{COUNT.value}_"
+      "breadth-changing_"
+      f"nutts-{NUTTS.value}_"
+      f"ap-{ADOPTION_PROB.value}_"
+      f"cp-{CHANGE_PROB.value}"
+    )
   templ = Template(templ).render(
     count=COUNT.value,
     adoption_prob=ADOPTION_PROB.value,

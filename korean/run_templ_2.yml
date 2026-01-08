@@ -45,7 +45,7 @@ simulation:
           fraction: 1.0  ## All agents get the nominative -i rule
         cumulative: true
         seed: 950
-    - tick: 4   ## Apply -ka rule to some agents
+    - tick: 5   ## Apply -ka rule to some agents
       type: "cascade"
       params:
         cascade_rules: ["Ka"]
@@ -54,14 +54,14 @@ simulation:
           fraction: {{ change_prob }}
         cumulative: true
         seed: 950
-    # At tick 5, we start compression
-    - tick: 5
+    # At tick 20, we start compression
+    - tick: 20
       type: "compression_policy"
       params:
         policy:
           method: decision_tree
           change_name: ka
-          name: "Nominative Marker"
+          name: "01_Strict_i"
           accessor: korean.korean.nominative_change
           classifier: korean.korean.classifier_fine
           matchers: korean.korean.classifier_fine.matchers
@@ -71,13 +71,13 @@ simulation:
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
           use_sample_weights: {{ use_sample_weights }}
         compression_interval: 5
-    - tick: 25
+    - tick: 80
       type: "compression_policy"
       params:
         policy:
           method: decision_tree
           change_name: ka
-          name: "Nominative Marker"
+          name: "02_Any_i"
           accessor: korean.korean.nominative_change
           classifier: korean.korean.classifier_broad
           matchers: korean.korean.classifier_broad.matchers
@@ -87,13 +87,13 @@ simulation:
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
           use_sample_weights: {{ use_sample_weights }}
         compression_interval: 5
-    - tick: 45
+    - tick: 140
       type: "compression_policy"
       params:
         policy:
           method: decision_tree
           change_name: ka
-          name: "Nominative Marker"
+          name: "03_Any_front"
           accessor: korean.korean.nominative_change
           classifier: korean.korean.classifier_broader
           matchers: korean.korean.classifier_broader.matchers
@@ -103,13 +103,13 @@ simulation:
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
           use_sample_weights: {{ use_sample_weights }}
         compression_interval: 5
-    - tick: 65
+    - tick: 200
       type: "compression_policy"
       params:
         policy:
           method: decision_tree
           change_name: ka
-          name: "Nominative Marker"
+          name: "03_Any_vowel"
           accessor: korean.korean.nominative_change
           classifier: korean.korean.classifier_broadest
           matchers: korean.korean.classifier_broadest.matchers

@@ -341,6 +341,20 @@ class DecisionTreeSimplify(CompressionPolicy):
         all_changes = []
         for stem in m.word_forms:
             for ai, form in enumerate(m.word_forms[stem].forms):
+                # TODO(rws): We need to reimplement the underlying tree rule
+                # infrastructure since the way things are set up now, this is a
+                # one-way operation. Let's say the rule is to decide whether to
+                # change a /t/ into a /d/ in some affix. Then the changed case
+                # is /d/. But that means that once you classify something as a
+                # /d/, it cannot be changed back even if in a subsequently
+                # trained tree, the environment would no longer support it being
+                # a /d/. That is because when we construct the tree rule, we
+                # define what the change condition as the trigger for the
+                # rule. Only when the underlying decision tree classifies the
+                # output as that trigger do we change anything. If the input
+                # already has that change in place, and the decision tree
+                # classifies it as being the unchanged case, then nothing
+                # happens.
                 if idx not in changed_indices:
                     new_form = rule.tostring(form)
                     if new_form != form:
