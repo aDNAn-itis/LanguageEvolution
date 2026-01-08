@@ -36,7 +36,8 @@ class Lexicon:
                 for _ in range(max_cnt // stats[len(f)]):
                     new_forms.append(f)
             self._forms = new_forms
-        random.shuffle(self._forms)
+        if not forms:  # Do not shuffle if we provide a lexicon!!!
+            random.shuffle(self._forms)
 
     @property
     def forms(self) -> Sequence[str]:

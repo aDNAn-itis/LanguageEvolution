@@ -211,7 +211,7 @@ def build_morphologies_with_cache(
     base_stems = (
         list(stem_list)
         if stem_list is not None
-        else stems.random(language_params["stems"]["count"])
+        else stems.random(language_params["stems"]["count"], reshuffle=False)
     )
     base_affixes = (
         list(affix_list)
