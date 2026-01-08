@@ -41,7 +41,7 @@ class SubjectMarkerTester(absltest.TestCase):
     )
 
   def test_basis(self) -> None:
-    cascade = Cascade(k.NOMINATIVE_I, k.KA)
+    cascade = Cascade(k.NOMINATIVE_I, k.SURFACE, k.KA)
     # Mimicking what the DecisionTreeSimplify compression will do:
     iforms = [f"{n}+í" for n in self.nouns]
     oforms = [cascade.tostring(f) for f in iforms]

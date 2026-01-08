@@ -39,7 +39,7 @@ simulation:
     - tick: 1
       type: "cascade"
       params:
-        cascade_rules: ["Nominative -í"]
+        cascade_rules: ["Nominative -í", "Surface"]
         agent_selection: "degree_high"
         selection_params:
           fraction: 1.0  ## All agents get the nominative -i rule

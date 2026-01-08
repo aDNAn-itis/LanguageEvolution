@@ -62,11 +62,25 @@ NOMINATIVE_I = Rule(
 )
 
 HIGH_FRONT = u(*"iìǐíy")
+NON_HIGH_FRONT = VOWELS - HIGH_FRONT
+
+# Surface form is derived by deleting the -í after a high front vowel or glide,
+# or changing -í to -y after any other vowel.
+SURFACE = Rule(
+  u(
+    HIGH_FRONT + MORPH_BOUNDARY + d("í"),
+    NON_HIGH_FRONT + MORPH_BOUNDARY + t("í", "y"),
+  ),
+  "",
+  "",
+  SIGSTAR,
+  "Surface",
+)
 
 # Note that this rule does not restore the correct base tone, though the tree
-# will do that.
+# will do that (since it doesn't know from tones).
 KA = Rule(
-  t("í", "ka"),
+  t(u("í", "", "y"), "ka"),
   HIGH_FRONT + MORPH_BOUNDARY,
   "[EOS]",
   SIGSTAR,
@@ -103,6 +117,9 @@ classifier_broad =  Classifier(
 
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:
+  # Coalesce the various surface allomorphs to "í"
+  if out in ["í", "", "y"]:
+    out = "í"
   return inp, out, True
 
 
