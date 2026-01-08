@@ -43,9 +43,9 @@ def make_lexicon_params(num_agents: int, language_params: dict):
         None,
     )
     if additional_rules:
-        if "celtic":
+        if additional_rules == "celtic":
             import celtic.mutation
-        elif "korean":
+        elif additional_rules == "korean":
             import korean.korean
         else:
             logging.warning(f"No such rule set {additional_rules}")
