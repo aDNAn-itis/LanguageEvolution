@@ -19,20 +19,6 @@ agent:
   adoption_policy:
     method: bernoulli
     p: {{ adoption_prob }}
-  compression_policy:
-    method: decision_tree
-    change_name: ka
-    name: "Nominative Marker"
-    accessor: korean.korean.nominative_change
-    classifier: korean.korean.classifier_{{ breadth }}
-    matchers: korean.korean.classifier_{{ breadth }}.matchers
-    splitter: korean.korean.splitter
-    assembler: korean.korean.assembler
-    replacer: korean.korean.replacer
-    pdfs: "data/{{ base_dir }}/outputs/decision_trees"
-    use_sample_weights: {{ use_sample_weights }}
-  compression_interval: 5
-  compression_start:    5   # Start after -ka introduced.
 
   contact_policy:
     method: broadcast
@@ -53,22 +39,54 @@ simulation:
     - tick: 1
       type: "cascade"
       params:
-        cascade_rules: ["Offgliding"]
+        cascade_rules: ["Nominative -í"]
         agent_selection: "degree_high"
         selection_params:
           fraction: 1.0  ## All agents get the nominative -i rule
         cumulative: true
         seed: 950
-    - tick: 4   ## Apply -ka rule to some agents
+    - tick: 5   ## Apply -ka rule to some agents
       type: "cascade"
       params:
-        cascade_rules: ["Ka"]
+        cascade_rules: ["Nominative -ka"]
         agent_selection: "degree_high"
         selection_params:
           fraction: {{ change_prob }}
         cumulative: true
         seed: 950
-    # At tick 5, we start compression
+    # At tick 60, we start compression
+    - tick: 60
+      type: "compression_policy"
+      params:
+        policy:
+          method: decision_tree
+          change_name: ka
+          name: "01_high_front"
+          accessor: korean.korean.nominative_change
+          classifier: korean.korean.classifier_fine
+          matchers: korean.korean.classifier_fine.matchers
+          splitter: korean.korean.splitter
+          assembler: korean.korean.assembler
+          replacer: korean.korean.replacer
+          pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+          use_sample_weights: {{ use_sample_weights }}
+        compression_interval: 5
+    - tick: 120
+      type: "compression_policy"
+      params:
+        policy:
+          method: decision_tree
+          change_name: ka
+          name: "02_any_vowel"
+          accessor: korean.korean.nominative_change
+          classifier: korean.korean.classifier_broad
+          matchers: korean.korean.classifier_broad.matchers
+          splitter: korean.korean.splitter
+          assembler: korean.korean.assembler
+          replacer: korean.korean.replacer
+          pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+          use_sample_weights: {{ use_sample_weights }}
+        compression_interval: 5
 
 output:
   log_frequency: 1

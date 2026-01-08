@@ -24,12 +24,6 @@ CHANGE_PROB = flags.DEFINE_float(
   0.8,
   "Probability of adopting the -ka rule",
 )
-BREADTH = flags.DEFINE_enum(
-  "breadth",
-  "fine",
-  ["fine", "broad", "broader", "broadest"],
-  "Breadth of classifier per korean.py.",
-)
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
 USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
@@ -37,46 +31,27 @@ USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   False,
   "Weight samples by stem frequencies.",
 )
-TEMPL = flags.DEFINE_enum(
-  "templ",
-  "run_templ",
-  ["run_templ", "run_templ_2"],
-  "Template to use.",
-)
 
 
 def build_template() -> Tuple[str, str]:
   base = pathlib.Path(__file__).parent.resolve()
-  templ = open(f"{base}/{TEMPL.value}.yml").read().strip()
   forms = "nouns.txt"
   forms = f"{base}/{forms}"
+  templ = open(f"{base}/run_templ.yml").read().strip()
   use_sample_weights = str(USE_SAMPLE_WEIGHTS.value).lower()
-  if TEMPL.value == "run_templ":
-    base_dir = (
-      "korean_"
-      f"usw-{use_sample_weights}_"
-      f"count-{COUNT.value}_"
-      f"breadth-{BREADTH.value}_"
-      f"nutts-{NUTTS.value}_"
-      f"ap-{ADOPTION_PROB.value}_"
-      f"cp-{CHANGE_PROB.value}"
-    )
-  else:
-    base_dir = (
-      "korean_"
-      f"usw-{use_sample_weights}_"
-      f"count-{COUNT.value}_"
-      "breadth-changing_"
-      f"nutts-{NUTTS.value}_"
-      f"ap-{ADOPTION_PROB.value}_"
-      f"cp-{CHANGE_PROB.value}"
-    )
+  base_dir = (
+    "korean_"
+    f"usw-{use_sample_weights}_"
+    f"count-{COUNT.value}_"
+    f"nutts-{NUTTS.value}_"
+    f"ap-{ADOPTION_PROB.value}_"
+    f"cp-{CHANGE_PROB.value}"
+  )
   templ = Template(templ).render(
     count=COUNT.value,
     adoption_prob=ADOPTION_PROB.value,
     change_prob=CHANGE_PROB.value,
     nutts=NUTTS.value,
-    breadth=BREADTH.value,
     forms=forms,
     base_dir=base_dir,
     nits=NITS.value,
@@ -87,7 +62,7 @@ def build_template() -> Tuple[str, str]:
 
 def main(unused_argv):
   templ, base_dir = build_template()
-  base_dir = f"korean_yamls/{base_dir}"
+  base_dir = f"data/korean_yamls/{base_dir}"
   os.makedirs(base_dir, exist_ok=True)
   yaml = f"{base_dir}/run.yml"
   with open(yaml, "w") as fp:

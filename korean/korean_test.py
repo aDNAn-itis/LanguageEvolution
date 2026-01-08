@@ -3,7 +3,6 @@
 import core.forms.classify_environments as ce
 import core.forms.form_classifier as fc
 import core.phonology.phonrules as ph
-import csv
 import korean as k
 import pathlib
 import pynini as py
@@ -22,9 +21,8 @@ class SubjectMarkerTester(absltest.TestCase):
   @classmethod
   def setUpClass(cls):
     base = pathlib.Path(__file__).parent.resolve()
-    with open(f"{base}/nouns.tsv") as stream:
-      reader = csv.reader(stream, delimiter="\t", quotechar='"')
-      cls.nouns = [r[1].strip() for r in reader]
+    with open(f"{base}/nouns.txt") as fp:
+      cls.nouns = [n.strip() for n in fp.readlines()]
 
   def collect_training(self, inputs, outputs, environments):
     return ph.TreeRule.create_training_and_classifier(
@@ -43,7 +41,7 @@ class SubjectMarkerTester(absltest.TestCase):
     )
 
   def test_basis(self) -> None:
-    cascade = Cascade(k.OFFGLIDING, k.KA)
+    cascade = Cascade(k.NOMINATIVE_I, k.KA)
     # Mimicking what the DecisionTreeSimplify compression will do:
     iforms = [f"{n}+í" for n in self.nouns]
     oforms = [cascade.tostring(f) for f in iforms]
@@ -63,7 +61,7 @@ class SubjectMarkerTester(absltest.TestCase):
     for i, o in zip(iforms, oforms):
       ro = rule.tostring(i)
       if ro.endswith("+ka"):
-        self.assertEqual(o, ro)
+        self.assertTrue(o.endswith("+ka"))
         some_have_ka = True
     self.assertTrue(some_have_ka)
     if PLOT.value:

@@ -38,60 +38,40 @@ OFFGLIDE = u(*"wy")
 
 VOWELS = u(ATONIC, LOW, HIGH, RISING, OFFGLIDE)
 
-# Gliding of nominative marker í". We keep the í so that the tree rule can have
-# a consistent input.
-GLIDING = t("+í", "y+í")
-
-COALESCE = u(
+# Tones may change before the nominative marker -í
+POSSIBLE_TONE_CHANGE = u(
   HIGH,
   RISING,
   u(*[t(i, o) for i, o in zip("aeiou", "ǎěǐǒǔ")]),
   u(*[t(i, o) for i, o in zip("àèìòù", "ǎěǐǒǔ")]),
 )
 
-IS = u(*"iìǐí")
-FRONT = u(*"eèěĕéiìǐíy")
+# Phonological changes with nominative marker -í
+NOMINATIVE_I_CHANGE = POSSIBLE_TONE_CHANGE + a("y").ques + MORPH_BOUNDARY
 
-DEL_Y = py.cdrewrite(d("y"), IS, "", SIGSTAR)
-
-OFFGLIDING = Rule(
-  (COALESCE + d("y").ques + GLIDING) @ DEL_Y,
+# Nominative -í insertion: In order to keep a consistent input for the tree,
+# this version does not delete the suffix even though it would actually merged
+# with a preceding -i or changed to -y following a vowel. Thus for example
+# "swayzǒ+í" would have become "swayzǒy".
+NOMINATIVE_I = Rule(
+  NOMINATIVE_I_CHANGE,
   "",
   "",
   SIGSTAR,
-  "Offgliding",
+  "Nominative -í",
 )
 
-# Introduce -ka in cases where the -i has been completely assimilated to the
-# base.
-# ASSIMILATED_CONTEXTS = u(
-#   "ǎy", "áy", "ěy", "éy", "ǐ", "í", "ǒy", "óy", "ǔy", "úy"
-# )
+HIGH_FRONT = u(*"iìǐíy")
 
+# Note that this rule does not restore the correct base tone, though the tree
+# will do that.
 KA = Rule(
   t("í", "ka"),
-  "í+",
+  HIGH_FRONT + MORPH_BOUNDARY,
   "[EOS]",
   SIGSTAR,
-  "Ka"
+  "Nominative -ka"
 )
-
-MATCHERS_FINE = {
-  "I_FINAL": SIGSTAR + "í" + a("+").ques,
-  "ANY_I_FINAL": SIGSTAR + IS + a("+").ques,
-  "FRONT_FINAL": SIGSTAR + FRONT + a("+").ques,
-  "VOWEL_FINAL": SIGSTAR + VOWELS + a("+").ques,
-  "CONSONANT_FINAL": SIGSTAR + CONSONANTS + a("+").ques,
-}
-
-MATCHERS_BROAD = deepcopy(MATCHERS_FINE)
-del MATCHERS_BROAD["I_FINAL"]
-
-MATCHERS_BROADER = deepcopy(MATCHERS_BROAD)
-del MATCHERS_BROADER["ANY_I_FINAL"]
-
-MATCHERS_BROADEST = deepcopy(MATCHERS_BROADER)
-del MATCHERS_BROADEST["FRONT_FINAL"]
 
 
 class Classifier:
@@ -106,10 +86,21 @@ class Classifier:
     return {m: _match(form, self.matchers[m]) for m in self.matchers}
 
 
-classifier_fine = Classifier(MATCHERS_FINE)
-classifier_broad = Classifier(MATCHERS_BROAD)
-classifier_broader = Classifier(MATCHERS_BROADER)
-classifier_broadest = Classifier(MATCHERS_BROADEST)
+classifier_fine = Classifier(
+  {
+    "HIGH_FRONT_FINAL": SIGSTAR + HIGH_FRONT,
+    "VOWEL_FINAL": SIGSTAR + VOWELS,
+    "CONSONANT_FINAL": SIGSTAR + CONSONANTS,
+  }
+)
+
+classifier_broad =  Classifier(
+  {
+    "VOWEL_FINAL": SIGSTAR + VOWELS,
+    "CONSONANT_FINAL": SIGSTAR + CONSONANTS,
+  }
+)
+
 
 def nominative_change(inp, out) -> Tuple[str, str, bool]:
   return inp, out, True
