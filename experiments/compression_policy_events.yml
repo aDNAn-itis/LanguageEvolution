@@ -1,0 +1,33 @@
+# Example: Switching compression policies mid-simulation
+#
+# This demonstrates how to change the compression policy during a simulation.
+# Use cases:
+#   - Start with aggressive simplification, switch to conservative later
+#   - Model linguistic changes where analogy patterns shift over time
+
+simulation:
+  iterations: 100
+  
+  events:
+    # Start: agents use drastic simplification (default from base config)
+    
+    # At tick 30: switch all agents to snap_to_shape policy
+    - tick: 30
+      type: "compression_policy"
+      params:
+        policy:
+          method: snap_to_shape
+          r: 0.2
+          thresh: 0.7
+    
+    # At tick 60: switch to more conservative drastic settings
+    - tick: 60
+      type: "compression_policy"
+      params:
+        policy:
+          method: drastic
+          thresh: 0.9
+        compression_interval: 20  # Also slow down compression rate
+
+output:
+  data_dir: "compression_policy_events"

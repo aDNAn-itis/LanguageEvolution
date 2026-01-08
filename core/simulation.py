@@ -158,6 +158,8 @@ class Simulation:
             self.population.merge(**params)
         elif etype == "cascade":
             self.population.introduce_cascade(**params)
+        elif etype in ("compression_policy", "set_compression_policy"):
+            self.population.set_compression_policy(**params)
 
     def run(self):
         self.collector.report_tick(self.population, 0)

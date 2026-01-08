@@ -369,6 +369,45 @@ class Population:
         self._sync_agents_with_graph(self.agents, self.graph)
         self.recompute_components()
 
+    def set_compression_policy(self, **kwargs) -> None:
+        """Change the compression policy for all agents.
+
+        Parameters
+        ----------
+        policy : dict
+            Compression policy configuration (e.g., {"method": "snap_to_shape", "thresh": 0.7}).
+            Must include a ``method`` key that maps to a registered policy.
+        compression_interval : int, optional
+            If provided, update how often compression runs (every N ticks after start).
+        compression_start : int, optional
+            If provided, update when compression begins. A value of 0 means compression
+            starts immediately; a value of N means it starts N ticks from now.
+        """
+        from core.compression import make_policy as make_compress
+
+        policy_cfg = kwargs.get("policy", {})
+        compression_interval = kwargs.get("compression_interval")
+        compression_start = kwargs.get("compression_start")
+
+        if not policy_cfg or "method" not in policy_cfg:
+            print("\tWarning: No valid policy config provided, skipping compression policy change")
+            return
+
+        print(f"\tSetting compression policy '{policy_cfg.get('method')}' for all agents")
+
+        # Apply new compression policy to all agents
+        for agent in self.agents:
+            # Create a fresh policy instance for each agent (with their idx)
+            agent_policy_cfg = dict(policy_cfg)
+            agent_policy_cfg["agent_idx"] = agent.idx
+            agent.compression_policy = make_compress(agent_policy_cfg)
+
+            # Optionally update interval/start
+            if compression_interval is not None:
+                agent.compression_interval = max(1, int(compression_interval))
+            if compression_start is not None:
+                agent.compression_start = max(0, int(compression_start))
+
     def introduce_cascade(self, **kwargs) -> None:
         """Introduce a new phonological cascade to selected agents.
 
