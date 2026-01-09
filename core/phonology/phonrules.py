@@ -153,7 +153,6 @@ class TreeRule(RuleSchema):
             assembler: Callable = lambda x, y: f"{x}#{y}",
             replacer: Callable = _replace_prefix,
             name: str = "",
-            fix_braces: bool = True,
     ):
         self.classifier = classifier
         self.changes = changes
@@ -162,7 +161,6 @@ class TreeRule(RuleSchema):
         self.assembler = assembler
         self.replacer = replacer
         self.name = name
-        self.fix_braces = fix_braces
 
     def change(self):
         result = []
