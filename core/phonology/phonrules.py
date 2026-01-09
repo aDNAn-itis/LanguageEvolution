@@ -140,12 +140,6 @@ def _replace_suffix(
             seq.append(assembler(env, f"{tar[:-len(i)]}{o}"))
 
 
-class _Change(Enum):
-  SKIP = 1
-  CHANGE = 2
-  NOCHANGE = 3
-
-
 # TODO(rws): While the decision tree classifier can of course handle multiple
 # output classes, right now this bakes in a two-way classification.
 class TreeRule(RuleSchema):
