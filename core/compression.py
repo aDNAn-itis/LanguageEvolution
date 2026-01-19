@@ -270,7 +270,7 @@ class DecisionTreeSimplify(CompressionPolicy):
         self.splitter = _comp(splitter) if _st(splitter) else splitter
         self.assembler = _comp(assembler) if _st(assembler) else assembler
         self.replacer = _comp(replacer) if _st(replacer) else replacer
-        self.use_sample_weights = use_sample_weights,
+        self.use_sample_weights = use_sample_weights
 
     def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
@@ -418,7 +418,7 @@ class DecisionTreeSimplify2(CompressionPolicy):
         self.data_manipulator = (
             _comp(data_manipulator) if _st(data_manipulator) else data_manipulator
         )
-        self.use_sample_weights = use_sample_weights,
+        self.use_sample_weights = use_sample_weights
 
     def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
         return self._simplify(
