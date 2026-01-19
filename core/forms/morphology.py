@@ -96,9 +96,10 @@ class Morphology:
         tot_freq = sum(slot_frequencies)
         self.slot_probabilities = [f / tot_freq for f in slot_frequencies]
         self.stem_probabilities = zipf(len(stem_list))
-        self.stem_to_probabilities = {
-            s: p for s, p in zip(self.stem_list, self.stem_probabilities)
-        }
+        self.stem_to_probabilities = {}
+        for s, p in zip(self.stem_list, self.stem_probabilities):
+            if s not in self.stem_to_probabilities:
+                self.stem_to_probabilities[s] = p
         self.freeze_phonology = False
         self.transfers = [0] * len(self.stem_list)
         self.stem_changes = [False] * len(self.stem_list)
