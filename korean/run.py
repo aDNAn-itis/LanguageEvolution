@@ -31,16 +31,22 @@ USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   False,
   "Weight samples by stem frequencies.",
 )
+TEMPL = flags.DEFINE_string("templ", "run_templ.yml", "YAML template")
+OUTPUT_BASE = flags.DEFINE_string(
+  "output_base",
+  "korean",
+  "Base for data output",
+)
 
 
 def build_template() -> Tuple[str, str]:
   base = pathlib.Path(__file__).parent.resolve()
   forms = "nouns.txt"
   forms = f"{base}/{forms}"
-  templ = open(f"{base}/run_templ.yml").read().strip()
+  templ = open(f"{base}/{TEMPL.value}").read().strip()
   use_sample_weights = str(USE_SAMPLE_WEIGHTS.value).lower()
   base_dir = (
-    "korean_"
+    f"{OUTPUT_BASE.value}_"
     f"usw-{use_sample_weights}_"
     f"count-{COUNT.value}_"
     f"nutts-{NUTTS.value}_"

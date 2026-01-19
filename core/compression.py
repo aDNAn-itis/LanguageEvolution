@@ -12,6 +12,8 @@ from core.phonology.phonrules import TreeRule, _replace_prefix
 from copy import deepcopy
 from math import sqrt
 
+import core.phonology.treerule as tr
+
 
 class CompressionPolicy(ABC):
     """Anything that can be called on a Morphology to mutate it in place."""
@@ -308,7 +310,7 @@ class DecisionTreeSimplify(CompressionPolicy):
         environments = []
         sample_weights = None
         if use_sample_weights:
-            sample_weights = m.stem_probabilities
+            sample_weights = [m.stem_to_probabilities[s] for s in m.word_forms]
         for stem in m.word_forms:
             for a1, form in zip(m.affix_list, m.word_forms[stem].forms):
                 env, a2 = stem_and_affix(form, boundary=m.boundary)
@@ -376,10 +378,115 @@ class DecisionTreeSimplify(CompressionPolicy):
         return mutated
 
 
+class DecisionTreeSimplify2(CompressionPolicy):
+    def __init__(
+            self,
+            *,
+            change_name: str,
+            name: str,
+            pdfs: str,
+            agent_idx: Optional[int] = None,
+            data_manipulator: tr.DataManipulator,
+            use_sample_weights: bool = False,
+    ):
+        self.change_name = change_name
+        self.name = name
+        self.pdfs = pdfs
+        self.agent_idx = agent_idx
+        # accessor, matchers, and classifier likely come in as strings via
+        # YAML. If so then we need to convert them.
+        def _st(s):
+            return isinstance(s, str)
+
+        def _comp(module):
+            parts = module.split(".")
+            try:
+                module, component = ".".join(parts[:-1]), parts[-1]
+                module = importlib.import_module(module)
+                return getattr(module, component)
+            # Try to see if it is an attribute of a component of the module.
+            except ModuleNotFoundError:
+                module, component, attr = (
+                    ".".join(parts[:-2]), parts[-2], parts[-1]
+                )
+                module = importlib.import_module(module)
+                component = getattr(module, component)
+                return getattr(component, attr)
+            # This will fail before it gets here:
+            return None
+
+        self.data_manipulator = (
+            _comp(data_manipulator) if _st(data_manipulator) else data_manipulator
+        )
+        self.use_sample_weights = use_sample_weights,
+
+    def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
+        return self._simplify(
+            m=m,
+            change_name=self.change_name,
+            name=self.name,
+            pdfs=self.pdfs,
+            agent_idx=self.agent_idx,
+            data_manipulator=self.data_manipulator,
+            tick=tick,
+            use_sample_weights=self.use_sample_weights,
+        )
+
+    @staticmethod
+    def _simplify(
+            m: morph.Morphology,
+            change_name: str,
+            name: str,
+            pdfs: str,
+            agent_idx: int,
+            data_manipulator: tr.DataManipulator,
+            tick: int,
+            use_sample_weights: bool,
+    ) -> bool:
+        data = []
+        sample_weights = None
+        if use_sample_weights:
+            sample_weights = [m.stem_to_probabilities[s] for s in m.word_forms]
+        for stem in m.word_forms:
+            for form in m.word_forms[stem].forms:
+                data.append(form)
+        (
+            training,
+            classifier,
+            rule,
+        ) = tr.TreeRule.create_training_and_classifier(
+            data=data,
+            data_manipulator=data_manipulator,
+            sample_weights=sample_weights,
+        )
+        mutated = False
+        all_changes = []
+        for stem in m.word_forms:
+            for ai, form in enumerate(m.word_forms[stem].forms):
+                new_form = rule.tostring(form)
+                if new_form != form:
+                    m.word_forms[stem].set_form(ai, new_form, reset_signature=True)
+                    mutated = True
+                    all_changes.append({"old_form": form, "new_form": new_form})
+        if pdfs is not None and classifier is not None:
+            os.makedirs(pdfs, exist_ok=True)
+            path = f"{pdfs}/{name}_tick_{tick:03d}_agent_{agent_idx:03d}.png"
+            classifier.plot(title=name, path=path, show=False)
+            if all_changes:
+                change_file = (
+                    f"{pdfs}/{name}_tick_{tick:03d}_agent_{agent_idx:03d}.txt"
+                )
+                with open(change_file, "w") as fp:
+                    for elt in all_changes:
+                        fp.write(f"{elt['old_form']} -> {elt['new_form']}\n")
+        return mutated
+
+
 _POLICY_REGISTRY: dict[str, type[CompressionPolicy]] = {
     "drastic": DrasticSimplify,
     "snap_to_shape": SnapToShapeSimplify,
     "decision_tree": DecisionTreeSimplify,
+    "decision_tree_2": DecisionTreeSimplify2,
 }
 
 
