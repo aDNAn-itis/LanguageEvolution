@@ -11,6 +11,7 @@ import core.phonology.phonrules as phonrules
 # in core.phonology.phonrules. We need to figure out a clean solution for how to
 # deal with additional rule sets.
 import celtic.mutation
+import korean.korean_2
 
 import numpy as np
 import math
