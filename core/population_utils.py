@@ -1,4 +1,5 @@
 import hashlib
+import importlib
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
@@ -43,13 +44,8 @@ def make_lexicon_params(num_agents: int, language_params: dict):
         None,
     )
     if additional_rules:
-        if additional_rules == "celtic":
-            import celtic.mutation
-        elif additional_rules == "korean":
-            import korean.korean
-        else:
-            logging.warning(f"No such rule set {additional_rules}")
-    # Honor explicit empty list [] in YAML: build an empty cascade, do not fallback
+        importlib.import_module(additional_rules)
+   # Honor explicit empty list [] in YAML: build an empty cascade, do not fallback
     # to preset bundles. Only when the key is missing or None do we use presets.
     rules_cfg = language_params["phonology"].get("rules", None)
     if rules_cfg is None:

@@ -91,9 +91,11 @@ class TreeRule(RuleSchema):
       self,
       tree: ce.EnvironmentClassifier,
       data_manipulator: DataManipulator,
+      name: str = "",
   ):
     self.tree = tree
     self.data_manipulator = data_manipulator
+    self.name = name
 
   def _apply(self, string: str) -> Sequence[str]:
     if self.tree is None:
@@ -112,6 +114,7 @@ class TreeRule(RuleSchema):
       data: Sequence[str],
       data_manipulator: DataManipulator,
       sample_weights: Optional[Sequence[float]] = None,
+      name: Optional[str] = "",
   ):
     environments = []
     targets = []
@@ -141,5 +144,6 @@ class TreeRule(RuleSchema):
     rule = TreeRule(
       tree=tree,
       data_manipulator=data_manipulator,
+      name=name,
     )
     return zip(environments, targets), tree, rule
