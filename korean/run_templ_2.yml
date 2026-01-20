@@ -11,20 +11,20 @@ language:
   dialect_different_stems: 0
   dialects: 1
   phonology:
-    additional_rules: "korean"
+    additional_rules: "korean.korean_2"
     rules: []
   boundary: "+"
 
 agent:
   adoption_policy:
-    method: bernoulli
+    method: degree
     p: {{ adoption_prob }}
 
   contact_policy:
     method: broadcast
 
 population:
-  num_agents: 20
+  num_agents: {{ num_agents }}
   utterance_length: {{ nutts }}
   network:
     kind: scale_free
@@ -54,8 +54,8 @@ simulation:
           fraction: {{ change_prob }}
         cumulative: true
         seed: 950
-    # At tick 60, we start compression
-    - tick: 60
+    # At tick {{ first_tree }}, we start compression
+    - tick: {{ first_tree }}
       type: "compression_policy"
       params:
         policy:
@@ -65,8 +65,8 @@ simulation:
           data_manipulator: korean.korean_2.DATA_MANIPULATOR_FINE
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
           use_sample_weights: {{ use_sample_weights }}
-        compression_interval: 5
-    - tick: 120
+        compression_interval: 20
+    - tick: {{ second_tree }}
       type: "compression_policy"
       params:
         policy:
@@ -76,7 +76,7 @@ simulation:
           data_manipulator: korean.korean_2.DATA_MANIPULATOR_BROAD
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
           use_sample_weights: {{ use_sample_weights }}
-        compression_interval: 5
+        compression_interval: 20
 
 output:
   log_frequency: 1

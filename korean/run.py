@@ -26,6 +26,9 @@ CHANGE_PROB = flags.DEFINE_float(
 )
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
+NUM_AGENTS = flags.DEFINE_integer("num_agents", 20, "Number of agents")
+FIRST_TREE = flags.DEFINE_integer("first_tree", 100, "Tick for first tree")
+SECOND_TREE = flags.DEFINE_integer("second_tree", 200, "Tick for second tree")
 USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   "use_sample_weights",
   False,
@@ -61,6 +64,9 @@ def build_template() -> Tuple[str, str]:
     forms=forms,
     base_dir=base_dir,
     nits=NITS.value,
+    num_agents=NUM_AGENTS.value,
+    first_tree=FIRST_TREE.value,
+    second_tree=SECOND_TREE.value,
     use_sample_weights=use_sample_weights,
   )
   return templ, base_dir

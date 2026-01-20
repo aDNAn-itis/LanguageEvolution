@@ -11,7 +11,7 @@ language:
   dialect_different_stems: 0
   dialects: 1
   phonology:
-    additional_rules: "korean"
+    additional_rules: "korean.korean"
     rules: []
   boundary: "+"
 

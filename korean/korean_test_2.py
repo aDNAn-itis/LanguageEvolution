@@ -24,6 +24,10 @@ class SubjectMarkerTester(absltest.TestCase):
     base = pathlib.Path(__file__).parent.resolve()
     with open(f"{base}/nouns.txt") as fp:
       cls.nouns = [n.strip() for n in fp.readlines()]
+    with open(f"{base}/test_examples.txt") as fp:
+      cls.test_examples = [n.strip() for n in fp.readlines()]
+    with open(f"{base}/test_weights.txt") as fp:
+      cls.weights = [float(w) for w in fp.readlines()]
 
   def test_basis(self) -> None:
     cascade = Cascade(k.NOMINATIVE_I, k.SURFACE, k.KA)
@@ -44,6 +48,26 @@ class SubjectMarkerTester(absltest.TestCase):
     self.assertEqual(rule.tostring("mǒy+"), "mǒy+ka")
     self.assertEqual(rule.tostring("mǒm+í"), "mǒm+í")
     self.assertEqual(rule.tostring("mǒm+ka"), "mǒm+í")
+    if PLOT.value:
+      tree.plot()
+
+  def test_examples_from_run_with_weights(self) -> None:
+    (_, tree, rule) = t.TreeRule.create_training_and_classifier(
+      data=self.test_examples,
+      data_manipulator=k.DATA_MANIPULATOR_FINE,
+      sample_weights=self.weights,
+    )
+    self.assertEqual(rule.tostring("mǒy+ka"), "mǒy+")
+    if PLOT.value:
+      tree.plot()
+
+  def test_examples_from_run_without_weights(self) -> None:
+    (_, tree, rule) = t.TreeRule.create_training_and_classifier(
+      data=self.test_examples,
+      data_manipulator=k.DATA_MANIPULATOR_FINE,
+      sample_weights=None,
+    )
+    self.assertEqual(rule.tostring("mǒy+"), "mǒy+ka")
     if PLOT.value:
       tree.plot()
 
