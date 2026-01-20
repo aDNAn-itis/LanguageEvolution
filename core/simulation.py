@@ -107,7 +107,7 @@ class Simulation:
         print(f"step {t}")
         # Apply any scheduled events before agent actions
         for ev in self.events.get(t, []):
-            self._apply_event(ev)
+            self._apply_event(ev, current_tick=t)
         # Scheduler path: emit groups with optional inline adoption, then barrier (if any), then refinement
         plan = self.scheduler.plan_step(t)
         for group in plan["emit_groups"]:
@@ -149,7 +149,7 @@ class Simulation:
         # Generate outputs via collector
         self.collector.report_tick(self.population, t)
 
-    def _apply_event(self, ev) -> None:
+    def _apply_event(self, ev, current_tick: int) -> None:
         etype = str(ev.get("type", "")).lower()
         params = dict(ev.get("params", {}))
         if etype == "split":
@@ -159,7 +159,7 @@ class Simulation:
         elif etype == "cascade":
             self.population.introduce_cascade(**params)
         elif etype in ("compression_policy", "set_compression_policy"):
-            self.population.set_compression_policy(**params)
+            self.population.set_compression_policy(current_tick=current_tick, **params)
 
     def run(self):
         self.collector.report_tick(self.population, 0)

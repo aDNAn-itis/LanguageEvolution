@@ -380,20 +380,32 @@ class Population:
         compression_interval : int, optional
             If provided, update how often compression runs (every N ticks after start).
         compression_start : int, optional
-            If provided, update when compression begins. A value of 0 means compression
-            starts immediately; a value of N means it starts N ticks from now.
+            If provided, update when compression begins. When a current tick is supplied,
+            a value of N is interpreted as N ticks from now.
+        current_tick : int, optional
+            If provided, aligns the compression schedule with the simulation tick and
+            uses it as the default start when compression_start is omitted.
         """
         from core.compression import make_policy as make_compress
 
         policy_cfg = kwargs.get("policy", {})
         compression_interval = kwargs.get("compression_interval")
         compression_start = kwargs.get("compression_start")
+        current_tick = kwargs.get("current_tick")
 
         if not policy_cfg or "method" not in policy_cfg:
             print("\tWarning: No valid policy config provided, skipping compression policy change")
             return
 
         print(f"\tSetting compression policy '{policy_cfg.get('method')}' for all agents")
+
+        # Align compression schedule to the current tick if provided.
+        if current_tick is not None:
+            current_tick = int(current_tick)
+            if compression_start is None:
+                compression_start = current_tick
+            else:
+                compression_start = current_tick + int(compression_start)
 
         # Apply new compression policy to all agents
         for agent in self.agents:
@@ -407,6 +419,8 @@ class Population:
                 agent.compression_interval = max(1, int(compression_interval))
             if compression_start is not None:
                 agent.compression_start = max(0, int(compression_start))
+                # Reset schedule to align with the configured start.
+                agent._compression_tick = agent.compression_start
 
     def introduce_cascade(self, **kwargs) -> None:
         """Introduce a new phonological cascade to selected agents.
