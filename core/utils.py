@@ -92,7 +92,11 @@ def normalise_yaml(cfg):
         t = int(ev.get("tick"))
         params = dict(ev.get("params", {}) or {})
         etype = str(ev.get("type", "")).lower()
-        if etype in {"split", "merge"} and "seed" not in params:
+        # Ensure reproducible sampling for event handlers that can be stochastic.
+        # - split/merge: graph partitioning/rewiring
+        # - cascade: agent selection can be random/degree-based
+        # - compression_policy: agent selection can be random/degree-based
+        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"} and "seed" not in params:
             params["seed"] = rng.getrandbits(32)
         ev["params"] = params
         if t not in config["events"]:

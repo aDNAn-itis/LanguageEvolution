@@ -92,6 +92,48 @@ simulation:
 
 Other supported events live in `core/simulation.py` and `core/network.py` (e.g., network splits/merges).
 
+#### Compression-policy events (target components or agents)
+
+Compression-policy events let you switch the **compression method** mid-run, and optionally target
+only a **component** (after a split) or an explicit list of **agent IDs**.
+
+```yaml
+simulation:
+  events:
+    - tick: 30
+      type: compression_policy   # alias: set_compression_policy
+      params:
+        policy:
+          method: snap_to_shape
+          r: 0.2
+          thresh: 0.7
+        agent_selection: component
+        selection_params:
+          component_id: 0
+
+    - tick: 60
+      type: compression_policy
+      params:
+        policy:
+          method: drastic
+          thresh: 0.9
+        agent_selection: agents
+        selection_params:
+          agent_ids: [3, 7, 11]
+        compression_interval: 20
+```
+
+- `policy`: Compression policy config (must include `method`; see `core/compression.py`).
+- `agent_selection`: `all` (default), `random`, `component`, `random_within_component`, `degree_high`,
+  `degree_low`, or `agents`.
+- `selection_params`: Extra arguments:
+  - `fraction` for `random` / `degree_high` / `degree_low` / `random_within_component`
+  - `component_id` for `component` / `random_within_component`
+  - `agent_ids` for `agents`
+- `compression_interval` / `compression_start`: Optional overrides for how often/when compression runs
+  for the selected agents. When `current_tick` is supplied internally by the simulation, a numeric
+  `compression_start` value is interpreted as an offset from “now”.
+
 ### `ilm`
 Controls iterated learning model behaviour (optional). Set `ilm.enabled: true` to activate.
 

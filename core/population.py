@@ -370,13 +370,24 @@ class Population:
         self.recompute_components()
 
     def set_compression_policy(self, **kwargs) -> None:
-        """Change the compression policy for all agents.
+        """Change the compression policy for a subset of agents.
 
         Parameters
         ----------
         policy : dict
             Compression policy configuration (e.g., {"method": "snap_to_shape", "thresh": 0.7}).
             Must include a ``method`` key that maps to a registered policy.
+        agent_selection : str | list[int], optional
+            Which agents to update. Supported: "all" (default), "random", "component",
+            "random_within_component", "degree_high", "degree_low", "agents", or a literal
+            list of agent indices.
+        selection_params : dict, optional
+            Extra selection arguments:
+            - fraction (for random/degree_* / random_within_component)
+            - component_id (for component / random_within_component)
+            - agent_ids (for agents)
+        seed : int, optional
+            Random seed for reproducible selection when applicable.
         compression_interval : int, optional
             If provided, update how often compression runs (every N ticks after start).
         compression_start : int, optional
@@ -389,6 +400,9 @@ class Population:
         from core.compression import make_policy as make_compress
 
         policy_cfg = kwargs.get("policy", {})
+        agent_selection = kwargs.get("agent_selection", "all")
+        selection_params = kwargs.get("selection_params", {}) or {}
+        seed = kwargs.get("seed", None)
         compression_interval = kwargs.get("compression_interval")
         compression_start = kwargs.get("compression_start")
         current_tick = kwargs.get("current_tick")
@@ -397,7 +411,15 @@ class Population:
             print("\tWarning: No valid policy config provided, skipping compression policy change")
             return
 
-        print(f"\tSetting compression policy '{policy_cfg.get('method')}' for all agents")
+        selected_agents = self._select_agents(agent_selection, selection_params, seed)
+        if not selected_agents:
+            print("\tWarning: No agents selected for compression policy change, skipping")
+            return
+
+        print(
+            f"\tSetting compression policy '{policy_cfg.get('method')}' "
+            f"for {len(selected_agents)} agents (selection={agent_selection})"
+        )
 
         # Align compression schedule to the current tick if provided.
         if current_tick is not None:
@@ -407,8 +429,9 @@ class Population:
             else:
                 compression_start = current_tick + int(compression_start)
 
-        # Apply new compression policy to all agents
-        for agent in self.agents:
+        # Apply new compression policy to selected agents
+        for agent_idx in selected_agents:
+            agent = self.agents[int(agent_idx)]
             # Create a fresh policy instance for each agent (with their idx)
             agent_policy_cfg = dict(policy_cfg)
             agent_policy_cfg["agent_idx"] = agent.idx
@@ -469,9 +492,7 @@ class Population:
         print(f"\tIntroducing cascade with rules: {[r.name for r in rules]}")
 
         # Select agents based on strategy
-        selected_agents = self._select_agents_for_cascade(
-            agent_selection, selection_params, seed
-        )
+        selected_agents = self._select_agents(agent_selection, selection_params, seed)
 
         # Apply cascade to selected agents
         for agent_idx in selected_agents:
@@ -480,73 +501,88 @@ class Population:
 
         print(f"\tApplied cascade to {len(selected_agents)} agents")
 
-    def _select_agents_for_cascade(
-        self, strategy: str, params: dict, seed: int = None
-    ) -> List[int]:
-        """Select agents for cascade introduction based on strategy."""
+    def _select_agents(self, strategy, params: dict, seed: int = None) -> List[int]:
+        """Select a subset of adult agents by strategy.
+
+        Supported strategies (string):
+        - "all"
+        - "random" (selection_params: fraction)
+        - "component" (selection_params: component_id)
+        - "random_within_component" (selection_params: component_id, fraction)
+        - "degree_high" / "degree_low" (selection_params: fraction)
+        - "agents" (selection_params: agent_ids)
+
+        Also accepts `strategy` as a literal list of agent indices.
+        """
         import random
 
+        params = dict(params or {})
         rng = random.Random(seed)
         num_agents = len(self.agents)
 
-        if type(strategy) == list:
-            return strategy
+        # Explicit list of indices (accepts YAML list directly)
+        if isinstance(strategy, list):
+            return [int(i) for i in strategy if 0 <= int(i) < num_agents]
+
+        # Explicit IDs in params can override the strategy name
+        if "agent_ids" in params and params["agent_ids"] is not None:
+            ids = params.get("agent_ids") or []
+            return [int(i) for i in ids if 0 <= int(i) < num_agents]
+
+        strategy = str(strategy or "all").lower()
 
         if strategy == "all":
             return list(range(num_agents))
 
-        elif strategy == "random":
-            fraction = params.get("fraction", 0.5)
-            num_select = max(1, int(fraction * num_agents))
-            return rng.sample(range(num_agents), num_select)
+        if strategy in {"agents", "agent_ids"}:
+            ids = params.get("agent_ids") or []
+            return [int(i) for i in ids if 0 <= int(i) < num_agents]
 
-        elif strategy == "component":
-            component_id = params.get("component_id", 0)
+        if strategy == "random":
+            fraction = float(params.get("fraction", 0.5))
+            fraction = max(0.0, min(1.0, fraction))
+            num_select = max(1, int(round(fraction * num_agents)))
+            return rng.sample(range(num_agents), k=min(num_select, num_agents))
+
+        if strategy == "component":
+            component_id = int(params.get("component_id", 0))
             comp_map = self._component_map()
             if component_id in comp_map:
-                return comp_map[component_id]
-            else:
-                print(
-                    f"\tWarning: Component {component_id} not found, selecting random agents"
-                )
-                return self._select_agents_for_cascade("random", params, seed)
-
-        elif strategy == "degree_high":
-            # Select agents with highest degree
-            degrees = [(i, self.graph.degree(i)) for i in range(num_agents)]
-            degrees.sort(key=lambda x: x[1], reverse=True)
-            fraction = params.get("fraction", 0.2)
-            num_select = max(1, int(fraction * num_agents))
-            return [i for i, _ in degrees[:num_select]]
-
-        elif strategy == "degree_low":
-            # Select agents with lowest degree
-            degrees = [(i, self.graph.degree(i)) for i in range(num_agents)]
-            degrees.sort(key=lambda x: x[1])
-            fraction = params.get("fraction", 0.2)
-            num_select = max(1, int(fraction * num_agents))
-            return [i for i, _ in degrees[:num_select]]
-
-        elif strategy == "random_within_component":
-            # Randomly select a fraction of agents within a specific component
-            component_id = params.get("component_id", 0)
-            fraction = params.get("fraction", 0.5)
-            comp_map = self._component_map()
-            if component_id in comp_map:
-                agents_in_component = comp_map[component_id]
-                num_select = max(1, int(fraction * len(agents_in_component)))
-                return rng.sample(agents_in_component, min(num_select, len(agents_in_component)))
-            else:
-                print(
-                    f"\tWarning: Component {component_id} not found, selecting random agents"
-                )
-                return self._select_agents_for_cascade("random", params, seed)
-
-        else:
+                return list(comp_map[component_id])
             print(
-                f"\tWarning: Unknown agent selection strategy '{strategy}', using random"
+                f"\tWarning: Component {component_id} not found, selecting random agents"
             )
-            return self._select_agents_for_cascade("random", params, seed)
+            return self._select_agents("random", params, seed)
+
+        if strategy in {"degree_high", "degree_low"}:
+            degrees = [(i, int(self.graph.degree(i))) for i in range(num_agents)]
+            degrees.sort(key=lambda x: x[1], reverse=(strategy == "degree_high"))
+            fraction = float(params.get("fraction", 0.2))
+            fraction = max(0.0, min(1.0, fraction))
+            num_select = max(1, int(round(fraction * num_agents)))
+            return [i for i, _ in degrees[: min(num_select, num_agents)]]
+
+        if strategy == "random_within_component":
+            component_id = int(params.get("component_id", 0))
+            fraction = float(params.get("fraction", 0.5))
+            fraction = max(0.0, min(1.0, fraction))
+            comp_map = self._component_map()
+            if component_id in comp_map:
+                agents_in_component = list(comp_map[component_id])
+                if not agents_in_component:
+                    return []
+                num_select = max(1, int(round(fraction * len(agents_in_component))))
+                return rng.sample(
+                    agents_in_component,
+                    k=min(num_select, len(agents_in_component)),
+                )
+            print(
+                f"\tWarning: Component {component_id} not found, selecting random agents"
+            )
+            return self._select_agents("random", params, seed)
+
+        print(f"\tWarning: Unknown agent selection strategy '{strategy}', using random")
+        return self._select_agents("random", params, seed)
 
     def recompute_components(self) -> None:
         """Update `Agent.component` labels from graph node attribute if present,

@@ -19,6 +19,10 @@ simulation:
           method: snap_to_shape
           r: 0.2
           thresh: 0.7
+        # Optional targeting (defaults to "all")
+        agent_selection: component
+        selection_params:
+          component_id: 0
     
     # At tick 60: switch to more conservative drastic settings
     - tick: 60
@@ -28,6 +32,10 @@ simulation:
           method: drastic
           thresh: 0.9
         compression_interval: 20  # Also slow down compression rate
+        # Optional: set only specific agents
+        agent_selection: agents
+        selection_params:
+          agent_ids: [3, 7, 11]
 
 output:
   data_dir: "compression_policy_events"
