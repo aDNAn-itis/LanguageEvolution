@@ -112,7 +112,7 @@ simulation:
       params:
         policy:
           method: decision_tree_2
-          change_name: goidelic_lenitino
+          change_name: goidelic_lenition
           name: "goidelic_lenition"
           data_manipulator: celtic.mutation_2.GOIDELIC_DATA_MANIPULATOR
           pdfs: "data/{{ base_dir }}/outputs/decision_trees"
