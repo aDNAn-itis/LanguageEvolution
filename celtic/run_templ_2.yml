@@ -1,0 +1,181 @@
+seed: 123
+
+language:
+  stems:
+    forms_path: "{{ forms }}"
+    count: 250
+  affixes:
+    explicit_list: [{{ adjectives }}]
+    split_among_agents: true
+  dialect_different_affixes: 0
+  dialect_different_stems: 0
+  dialects: 1
+  phonology:
+    additional_rules: "celtic.mutation_2"
+    rules: []
+  boundary: "#"
+
+agent:
+  adoption_policy:
+    method: bernoulli
+    p: {{ adoption_prob }}
+
+  contact_policy:
+    method: broadcast
+
+population:
+  num_agents: 20
+  utterance_length: {{ nutts }}
+  network:
+    kind: scale_free
+  cache_params:
+    enabled: true
+    include_seed: true
+    dir: "data/{{ base_dir }}/_cache_populations"
+
+simulation:
+  iterations: {{ nits }}
+  events:
+    - tick: 5
+      type: "cascade"
+      params:
+        cascade_rules: ["Proto-Celtic"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: 1.0  ## All agents get Proto-Celtic
+        cumulative: true
+        seed: 950
+    - tick: 10   ## Split into Brythonic and Goidelic branches
+      type: "split"
+      params:
+        num_components: 2
+        within_kind: keep
+        partition_method: preserve_structure
+        seed: 101
+    - tick: 11   ## Apply initial rules to Brythonic branch
+      type: "cascade"
+      params:
+        cascade_rules: ["Brythonic-Generic"]
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 0
+          fraction: 1.0  ## All agents in the Brythonic branch
+        cumulative: true
+        seed: 950
+    - tick: 11   ## Apply initial rules to Goidelic branch
+      type: "cascade"
+      params:
+        cascade_rules: ["Goidelic-Generic"]
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 1
+          fraction: 1.0  ## All agents in the Goidelic branch
+        cumulative: true
+        seed: 950
+    - tick: 12  # Brythonic
+      type: "cascade"
+      params:
+        # Order in this way so that /gw/ gets mutated
+        cascade_rules: ["Insular-Celtic"]
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 0
+          fraction: {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 12  # Goidelic
+      type: "cascade"
+      params:
+        # Order in this way so that /f/ gets mutated
+        cascade_rules: ["Insular-Celtic"]
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 1
+          fraction:  {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 15   # Brythonic
+      type: "compression_policy"
+      params:
+        policy:
+          method: decision_tree_2
+          change_name: brythonic_lenition
+          name: "brythonic_lenition"
+          data_manipulator: celtic.mutation_2.BRYTHONIC_DATA_MANIPULATOR
+          pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+          use_sample_weights: {{ use_sample_weights }}
+        agent_selection: component
+        selection_params:
+          component_id: 0
+    - tick: 15   # Goidelic
+      type: "compression_policy"
+      params:
+        policy:
+          method: decision_tree_2
+          change_name: goidelic_lenitino
+          name: "goidelic_lenition"
+          data_manipulator: celtic.mutation_2.GOIDELIC_DATA_MANIPULATOR
+          pdfs: "data/{{ base_dir }}/outputs/decision_trees"
+          use_sample_weights: {{ use_sample_weights }}
+        agent_selection: component
+        selection_params:
+          component_id: 1
+    - tick: 50
+      type: "cascade"
+      params:
+        cascade_rules: ["Brythonic"]  ## Introduces Brythonic mutations
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 0
+          fraction:  {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 50
+      type: "cascade"
+      params:
+        cascade_rules: ["Goidelic"]  ## Introduces Goidelic mutations
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 1
+          fraction:  {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 100
+      type: "cascade"
+      params:
+        cascade_rules: ["Apocope"]  ## Loss of endings in all agents
+        agent_selection:   "degree_high"
+        selection_params:
+          fraction: 1.0
+        cumulative: true
+        seed: 950
+
+output:
+  log_frequency: 1
+  data_dir: "{{ base_dir }}/outputs"
+  overwrite_output_dir: true
+
+  agent_stats:
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
+
+  pop_stats:
+    write_timeseries: true
+    morph_frames: true
+    signature_prevalence: true
+    network_frames: true
+    fixed_scales:
+      "entropy":
+        vmin: 0.0
+        vmax: 2.0
+      "complexity":
+        vmin: 0.0
+        vmax: 2.0
+
+  summary_stats:
+    finalise_plots: true
+    gifs:
+      build_during_run: false
+      build_at_end: true
