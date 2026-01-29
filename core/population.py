@@ -498,6 +498,7 @@ class Population:
         for agent_idx in selected_agents:
             agent = self.agents[agent_idx]
             agent.morphology.set_cascade(new_cascade, cumulative=bool(cumulative))
+            agent.mark_current_forms_seen()
 
         print(f"\tApplied cascade to {len(selected_agents)} agents")
 

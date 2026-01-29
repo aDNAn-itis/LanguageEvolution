@@ -97,6 +97,7 @@ class Agent:
         self.contact_policy = make_contact(contact_policy_params)
         # Inbox for synchronous adoption policies: key = (sender_id, stem, slot, form) -> weight
         self.inbox: Counter[tuple[int, int, int, str]] = Counter()
+        self._init_seen_forms()
 
     def __repr__(self) -> str:
         others = [a.idx for a in self.other_agents]
@@ -159,7 +160,13 @@ class Agent:
 
         Returns True if any changes occurred.
         """
-        return bool(self.adoption_policy(listener=self))
+        changed = bool(self.adoption_policy(listener=self))
+        # If adoption mutated morphology in a way that can propagate beyond the heard
+        # cell (e.g., stem_form_is_target / affix_form_is_target), mark the resulting
+        # current inventory as "seen".
+        if changed:
+            self.mark_current_forms_seen()
+        return changed
 
     def compress(self) -> bool:
         """
@@ -183,6 +190,8 @@ class Agent:
         changed = False
         if self._compression_due():
             changed = self.compress()
+            if changed:
+                self.mark_current_forms_seen()
         self._compression_tick += 1
         return changed
 
@@ -228,3 +237,17 @@ class Agent:
 
     def clear_inbox(self) -> None:
         self.inbox.clear()
+
+    def _init_seen_forms(self) -> None:
+        "Initialize `seen_forms` recording which forms have been seen by the agnet."
+        self.seen_forms = set()
+        self.mark_current_forms_seen()
+
+    def mark_current_forms_seen(self) -> None:
+        "Add the agent's current (stem, slot, form) inventory to `seen_forms`."
+        seen = self.seen_forms
+        m = self.morphology
+        for stem_id, stem in enumerate(m.stem_list):
+            forms = m.word_forms[stem].forms
+            for slot_id, form in enumerate(forms):
+                seen.add((int(stem_id), int(slot_id), str(form)))

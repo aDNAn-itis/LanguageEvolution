@@ -7,6 +7,22 @@ from collections import Counter
 import math
 
 
+def _get_seen_set(listener) -> set[tuple[int, int, str]]:
+    """Return (and lazily create) the listener novelty memory.
+
+    We track only *seen/unseen* (no frequency), keyed by (stem_id, slot_id, form).
+    """
+    s = getattr(listener, "seen_forms", None)
+    if s is None:
+        s = set()
+        try:
+            setattr(listener, "seen_forms", s)
+        except Exception:
+            # Listener may be an immutable dummy; fall back to a local set.
+            pass
+    return s
+
+
 class AdoptionPolicy(ABC):
     """Base class for adoption policies."""
 
@@ -23,16 +39,25 @@ class BernoulliAdoption(AdoptionPolicy):
         seed: int = None,
         stem_form_is_target: bool = False,
         affix_form_is_target: bool = False,
+        # Optional novelty bias (off by default).
+        # Single parameter controls both:
+        # - unseen form: p_eff = p * (1 + novelty)
+        # - seen form:   p_eff = p * (1 - novelty)
+        # Clamped into [0, 1]. novelty is clamped into [0, 1].
+        novelty: float = 0.0,
+        **kwargs,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
+        self.novelty = max(0.0, min(1.0, float(novelty or 0.0)))
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
         if not inbox:
             return False
         changed_any = False
+        seen = _get_seen_set(listener)
         items = list(inbox.items())
         for (sender_id, stem_id, slot_id, form), count in items:
             speaker = next(
@@ -44,10 +69,22 @@ class BernoulliAdoption(AdoptionPolicy):
                 None,
             )
             for _ in range(int(count)):
+                f = str(form)
                 if (
-                    str(form)
-                    != listener.morphology.get_form(int(stem_id), int(slot_id))
-                    and random.random() < self.p
+                    f != listener.morphology.get_form(int(stem_id), int(slot_id))
+                    and random.random()
+                    < min(
+                        1.0,
+                        max(
+                            0.0,
+                            float(self.p)
+                            * (
+                                (1.0 + self.novelty)
+                                if (int(stem_id), int(slot_id), f) not in seen
+                                else (1.0 - self.novelty)
+                            ),
+                        ),
+                    )
                 ):
                     stem_change = (
                         listener.morphology.stem_list[int(stem_id)]
@@ -56,12 +93,19 @@ class BernoulliAdoption(AdoptionPolicy):
                     listener.morphology.set_form(
                         int(stem_id),
                         int(slot_id),
-                        str(form),
+                        f,
                         record_transfer=True,
                         stem_change=stem_change,
                         stem_form_is_target=self.stem_form_is_target,
                         affix_form_is_target=self.affix_form_is_target,
                     )
+                    # Mark as "seen" only upon successful adoption.
+                    seen.add((int(stem_id), int(slot_id), f))
+                    # If adoption propagates changes beyond this one cell (e.g. stem/affix targets),
+                    # mark the resulting current inventory as seen too (still only on adoption).
+                    mark_all = getattr(listener, "mark_current_forms_seen", None)
+                    if callable(mark_all):
+                        mark_all()
                     changed_any = True
         listener.inbox.clear()
         return changed_any
