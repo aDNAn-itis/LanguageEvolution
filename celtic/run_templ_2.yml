@@ -19,6 +19,7 @@ agent:
   adoption_policy:
     method: bernoulli
     p: {{ adoption_prob }}
+    novelty: 0.25  # boost unseen form adoption prob. by 25%, suppress seen forms by 25%
 
   contact_policy:
     method: broadcast

@@ -17,8 +17,9 @@ language:
 
 agent:
   adoption_policy:
-    method: degree
+    method: bernoulli
     p: {{ adoption_prob }}
+    novelty: {{ novelty }}  # boost/suppress unseen/seen form adoption prob. by 100 * {{ novelty }}%
 
   contact_policy:
     method: broadcast

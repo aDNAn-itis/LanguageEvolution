@@ -24,6 +24,11 @@ CHANGE_PROB = flags.DEFINE_float(
   0.8,
   "Probability of adopting the -ka rule",
 )
+NOVELTY = flags.DEFINE_float(
+  "novelty",
+  0.9,
+  "Novelty setting for adoption policy",
+)
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
 NUM_AGENTS = flags.DEFINE_integer("num_agents", 20, "Number of agents")
@@ -54,7 +59,8 @@ def build_template() -> Tuple[str, str]:
     f"count-{COUNT.value}_"
     f"nutts-{NUTTS.value}_"
     f"ap-{ADOPTION_PROB.value}_"
-    f"cp-{CHANGE_PROB.value}"
+    f"cp-{CHANGE_PROB.value}_"
+    f"no-{NOVELTY.value}"
   )
   templ = Template(templ).render(
     count=COUNT.value,
@@ -68,6 +74,7 @@ def build_template() -> Tuple[str, str]:
     first_tree=FIRST_TREE.value,
     second_tree=SECOND_TREE.value,
     use_sample_weights=use_sample_weights,
+    novelty=NOVELTY.value,
   )
   return templ, base_dir
 
