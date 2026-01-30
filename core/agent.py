@@ -97,6 +97,14 @@ class Agent:
         self.contact_policy = make_contact(contact_policy_params)
         # Inbox for synchronous adoption policies: key = (sender_id, stem, slot, form) -> weight
         self.inbox: Counter[tuple[int, int, int, str]] = Counter()
+        self._adoption_stats = {
+            "novel_candidates": 0,
+            "seen_candidates": 0,
+            "novel_adopted": 0,
+            "seen_adopted": 0,
+            "novel_p_eff_sum": 0.0,
+            "seen_p_eff_sum": 0.0,
+        }
         self._init_seen_forms()
 
     def __repr__(self) -> str:
@@ -237,6 +245,35 @@ class Agent:
 
     def clear_inbox(self) -> None:
         self.inbox.clear()
+
+    def record_adoption_stats(
+        self, *, is_novel: bool, adopted: bool, p_eff: float
+    ) -> None:
+        """Accumulate per-tick Bernoulli adoption stats (novel vs seen)."""
+        stats = self._adoption_stats
+        if is_novel:
+            stats["novel_candidates"] += 1
+            stats["novel_p_eff_sum"] += float(p_eff)
+            if adopted:
+                stats["novel_adopted"] += 1
+        else:
+            stats["seen_candidates"] += 1
+            stats["seen_p_eff_sum"] += float(p_eff)
+            if adopted:
+                stats["seen_adopted"] += 1
+
+    def pop_adoption_stats(self) -> dict:
+        """Return and reset the accumulated Bernoulli adoption stats."""
+        stats = dict(self._adoption_stats)
+        self._adoption_stats = {
+            "novel_candidates": 0,
+            "seen_candidates": 0,
+            "novel_adopted": 0,
+            "seen_adopted": 0,
+            "novel_p_eff_sum": 0.0,
+            "seen_p_eff_sum": 0.0,
+        }
+        return stats
 
     def _init_seen_forms(self) -> None:
         "Initialize `seen_forms` recording which forms have been seen by the agnet."

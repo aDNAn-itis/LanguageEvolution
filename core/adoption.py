@@ -70,22 +70,23 @@ class BernoulliAdoption(AdoptionPolicy):
             )
             for _ in range(int(count)):
                 f = str(form)
-                if (
-                    f != listener.morphology.get_form(int(stem_id), int(slot_id))
-                    and random.random()
-                    < min(
+                current = listener.morphology.get_form(int(stem_id), int(slot_id))
+                if f != current:
+                    is_novel = (int(stem_id), int(slot_id), f) not in seen
+                    p_eff = min(
                         1.0,
                         max(
                             0.0,
                             float(self.p)
-                            * (
-                                (1.0 + self.novelty)
-                                if (int(stem_id), int(slot_id), f) not in seen
-                                else (1.0 - self.novelty)
-                            ),
+                            * ((1.0 + self.novelty) if is_novel else (1.0 - self.novelty)),
                         ),
                     )
-                ):
+                    adopted = p_eff > 0.0 and random.random() < p_eff
+                    record_stats = getattr(listener, "record_adoption_stats", None)
+                    if callable(record_stats):
+                        record_stats(is_novel=is_novel, adopted=adopted, p_eff=p_eff)
+                    if not adopted:
+                        continue
                     stem_change = (
                         listener.morphology.stem_list[int(stem_id)]
                         != speaker.morphology.stem_list[int(stem_id)]

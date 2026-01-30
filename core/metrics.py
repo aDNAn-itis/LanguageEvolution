@@ -134,6 +134,7 @@ class DataCollector:
         self._prev_cumulative_transfers = cur_total
         if self.pop_stats.get("write_timeseries", False):
             _write_pop_timeseries(tick, self.pop_stats_dir, reward)
+        _write_agent_adoption_stats(population, tick, self.agent_stats_dir)
 
         snapshot_tick = self._should_snapshot(tick)
 
@@ -289,6 +290,56 @@ def _write_agent_detailed_stats(population, tick: int, detailed_dir: Path) -> No
                     )
                     + "\n"
                 )
+
+
+def _write_agent_adoption_stats(
+    population, tick: int, agent_stats_dir: Path
+) -> None:
+    path = agent_stats_dir / "adoption_stats.tsv"
+    if not path.exists():
+        header = "\t".join(
+            [
+                "tick",
+                "agent_id",
+                "novel_candidates",
+                "seen_candidates",
+                "novel_adopted",
+                "seen_adopted",
+                "novel_p_eff_avg",
+                "seen_p_eff_avg",
+            ]
+        )
+        path.write_text(header + "\n")
+    with path.open("a") as stm:
+        for ag in population.agents:
+            if not hasattr(ag, "pop_adoption_stats"):
+                continue
+            stats = ag.pop_adoption_stats()
+            novel_candidates = int(stats.get("novel_candidates", 0))
+            seen_candidates = int(stats.get("seen_candidates", 0))
+            novel_adopted = int(stats.get("novel_adopted", 0))
+            seen_adopted = int(stats.get("seen_adopted", 0))
+            novel_sum = float(stats.get("novel_p_eff_sum", 0.0))
+            seen_sum = float(stats.get("seen_p_eff_sum", 0.0))
+            novel_avg = (
+                novel_sum / novel_candidates if novel_candidates > 0 else float("nan")
+            )
+            seen_avg = seen_sum / seen_candidates if seen_candidates > 0 else float("nan")
+            stm.write(
+                "\t".join(
+                    [
+                        str(tick),
+                        str(ag.idx),
+                        str(novel_candidates),
+                        str(seen_candidates),
+                        str(novel_adopted),
+                        str(seen_adopted),
+                        f"{novel_avg:.6f}" if novel_avg == novel_avg else "nan",
+                        f"{seen_avg:.6f}" if seen_avg == seen_avg else "nan",
+                    ]
+                )
+                + "\n"
+            )
 
 
 def _write_agent_lexicons(population, tick: int, agent_lex_dir: Path) -> None:
