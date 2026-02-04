@@ -20,6 +20,11 @@ MUTATION_PROB = flags.DEFINE_float(
   0.8,
   "Probability of assigning mutation rules",
 )
+NOVELTY = flags.DEFINE_float(
+  "novelty",
+  0.9,
+  "Novelty setting for adoption policy",
+)
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
 YAML = flags.DEFINE_string("yaml", "run_templ.yml", "YAML template to use")
@@ -43,7 +48,8 @@ def build_template() -> Tuple[str, str]:
   mutation_prob = MUTATION_PROB.value
   yaml = YAML.value.replace(".yml", "")
   base_dir = (
-    f"celtic_{yaml}_{which}_{nutts}_{adoption_prob}_{mutation_prob}"
+    f"celtic_{yaml}_{which}_{nutts}_{adoption_prob}_{mutation_prob}_"
+    f"no-{NOVELTY.value}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -54,6 +60,7 @@ def build_template() -> Tuple[str, str]:
     base_dir=base_dir,
     nits=NITS.value,
     use_sample_weights=str(USE_SAMPLE_WEIGHTS.value).lower(),
+    novelty=NOVELTY.value,
   )
   return templ, base_dir
 
