@@ -95,7 +95,27 @@ simulation:
           fraction:  {{ mutation_prob }}
         cumulative: true
         seed: 950
-    - tick: 15   # Brythonic
+    - tick: 15
+      type: "cascade"
+      params:
+        cascade_rules: ["Brythonic"]  ## Introduces Brythonic mutations
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 0
+          fraction:  {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 15
+      type: "cascade"
+      params:
+        cascade_rules: ["Goidelic"]  ## Introduces Goidelic mutations
+        agent_selection: "random_within_component"
+        selection_params:
+          component_id: 1
+          fraction:  {{ mutation_prob }}
+        cumulative: true
+        seed: 950
+    - tick: 900   # Brythonic
       type: "compression_policy"
       params:
         policy:
@@ -108,7 +128,7 @@ simulation:
         agent_selection: component
         selection_params:
           component_id: 0
-    - tick: 15   # Goidelic
+    - tick: 900   # Goidelic
       type: "compression_policy"
       params:
         policy:
@@ -121,27 +141,7 @@ simulation:
         agent_selection: component
         selection_params:
           component_id: 1
-    - tick: 50
-      type: "cascade"
-      params:
-        cascade_rules: ["Brythonic"]  ## Introduces Brythonic mutations
-        agent_selection: "random_within_component"
-        selection_params:
-          component_id: 0
-          fraction:  {{ mutation_prob }}
-        cumulative: true
-        seed: 950
-    - tick: 50
-      type: "cascade"
-      params:
-        cascade_rules: ["Goidelic"]  ## Introduces Goidelic mutations
-        agent_selection: "random_within_component"
-        selection_params:
-          component_id: 1
-          fraction:  {{ mutation_prob }}
-        cumulative: true
-        seed: 950
-    - tick: 100
+    - tick: 1000
       type: "cascade"
       params:
         cascade_rules: ["Apocope"]  ## Loss of endings in all agents
