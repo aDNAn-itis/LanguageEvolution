@@ -25,7 +25,7 @@ agent:
     method: broadcast
 
 population:
-  num_agents: 20
+  num_agents: {{ num_agents }}
   utterance_length: {{ nutts }}
   network:
     kind: scale_free

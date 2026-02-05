@@ -25,6 +25,7 @@ NOVELTY = flags.DEFINE_float(
   0.9,
   "Novelty setting for adoption policy",
 )
+NUM_AGENTS = flags.DEFINE_integer("num_agents", 20, "Number of agents")
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
 YAML = flags.DEFINE_string("yaml", "run_templ.yml", "YAML template to use")
@@ -54,6 +55,7 @@ def build_template() -> Tuple[str, str]:
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
     mutation_prob=mutation_prob,
+    num_agents=NUM_AGENTS.value,
     nutts=nutts,
     forms=forms,
     adjectives=adjectives,
