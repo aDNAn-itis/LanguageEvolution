@@ -353,6 +353,44 @@ class PopulationRealNetworkTester(absltest.TestCase):
         # 'total' should be finite (not NaN)
         self.assertTrue(rewards["total"] == rewards["total"])
 
+    def test_degree_selection_within_component(self):
+        logging.info("test_degree_selection_within_component()")
+        pop = Population(
+            num_agents=12,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "scale_free", "seed": 21, "num_components": 2},
+            language_params={},
+            seed=21,
+        )
+        comp_map = pop._component_map()
+        target_component = sorted(comp_map.keys())[0]
+        agents_in_component = list(comp_map[target_component])
+        self.assertGreaterEqual(len(agents_in_component), 2)
+
+        selected = pop._select_agents(
+            "degree_high",
+            {"fraction": 0.5, "component_id": target_component},
+            seed=123,
+        )
+
+        # Ensure selection is constrained to the requested component.
+        self.assertTrue(set(selected).issubset(set(agents_in_component)))
+
+        # Ensure ranking is degree-based within that component only.
+        ranked = sorted(
+            [(i, int(pop.graph.degree(i))) for i in agents_in_component],
+            key=lambda x: x[1],
+            reverse=True,
+        )
+        expected_n = max(1, int(round(0.5 * len(agents_in_component))))
+        expected = [i for i, _ in ranked[:expected_n]]
+        self.assertEqual(selected, expected)
+
 
 if __name__ == "__main__":
     absltest.main()

@@ -384,7 +384,7 @@ class Population:
         selection_params : dict, optional
             Extra selection arguments:
             - fraction (for random/degree_* / random_within_component)
-            - component_id (for component / random_within_component)
+            - component_id (for component / random_within_component / degree_*)
             - agent_ids (for agents)
         seed : int, optional
             Random seed for reproducible selection when applicable.
@@ -456,7 +456,9 @@ class Population:
             How to select agents: "random", "component", "all", "degree_high",
             "degree_low", "random_within_component"
         selection_params : dict, optional
-            Parameters for agent selection (e.g., fraction, component_id, etc.)
+            Parameters for agent selection (e.g., fraction, component_id, etc.).
+            For degree-based selection, `component_id` restricts ranking to that
+            sub-population.
         cumulative : bool, default True
             Whether to apply the new cascade on current surface forms (True)
             or rebuild from UR forms (False). Note: this replaces the existing
@@ -510,7 +512,7 @@ class Population:
         - "random" (selection_params: fraction)
         - "component" (selection_params: component_id)
         - "random_within_component" (selection_params: component_id, fraction)
-        - "degree_high" / "degree_low" (selection_params: fraction)
+        - "degree_high" / "degree_low" (selection_params: fraction, optional component_id)
         - "agents" (selection_params: agent_ids)
 
         Also accepts `strategy` as a literal list of agent indices.
@@ -556,12 +558,28 @@ class Population:
             return self._select_agents("random", params, seed)
 
         if strategy in {"degree_high", "degree_low"}:
-            degrees = [(i, int(self.graph.degree(i))) for i in range(num_agents)]
+            component_id = params.get("component_id", None)
+            candidate_ids = list(range(num_agents))
+            if component_id is not None:
+                comp_map = self._component_map()
+                comp_id = int(component_id)
+                if comp_id in comp_map:
+                    candidate_ids = list(comp_map[comp_id])
+                else:
+                    print(
+                        f"\tWarning: Component {comp_id} not found, selecting random agents"
+                    )
+                    return self._select_agents("random", params, seed)
+
+            if not candidate_ids:
+                return []
+
+            degrees = [(i, int(self.graph.degree(i))) for i in candidate_ids]
             degrees.sort(key=lambda x: x[1], reverse=(strategy == "degree_high"))
             fraction = float(params.get("fraction", 0.2))
             fraction = max(0.0, min(1.0, fraction))
-            num_select = max(1, int(round(fraction * num_agents)))
-            return [i for i, _ in degrees[: min(num_select, num_agents)]]
+            num_select = max(1, int(round(fraction * len(candidate_ids))))
+            return [i for i, _ in degrees[: min(num_select, len(candidate_ids))]]
 
         if strategy == "random_within_component":
             component_id = int(params.get("component_id", 0))
