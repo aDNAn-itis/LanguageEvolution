@@ -78,7 +78,7 @@ simulation:
       params:
         # Order in this way so that /gw/ gets mutated
         cascade_rules: ["Insular-Celtic"]
-        agent_selection: "random_within_component"
+        agent_selection: {{ agent_selection }}
         selection_params:
           component_id: 0
           fraction: {{ mutation_prob }}
@@ -89,7 +89,7 @@ simulation:
       params:
         # Order in this way so that /f/ gets mutated
         cascade_rules: ["Insular-Celtic"]
-        agent_selection: "random_within_component"
+        agent_selection:  {{ agent_selection }}
         selection_params:
           component_id: 1
           fraction:  {{ mutation_prob }}
@@ -99,7 +99,7 @@ simulation:
       type: "cascade"
       params:
         cascade_rules: ["Brythonic"]  ## Introduces Brythonic mutations
-        agent_selection: "random_within_component"
+        agent_selection: {{ agent_selection }}
         selection_params:
           component_id: 0
           fraction:  {{ mutation_prob }}
@@ -109,7 +109,7 @@ simulation:
       type: "cascade"
       params:
         cascade_rules: ["Goidelic"]  ## Introduces Goidelic mutations
-        agent_selection: "random_within_component"
+        agent_selection: {{ agent_selection }}
         selection_params:
           component_id: 1
           fraction:  {{ mutation_prob }}

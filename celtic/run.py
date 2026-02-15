@@ -34,6 +34,11 @@ USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   False,
   "Use sample weights in training decision trees",
 )
+AGENT_SELECTION = flags.DEFINE_string(
+  "agent_selection",
+  "random_within_component",
+  "Agent selection method for applying rules",
+)
 
 
 def build_template() -> Tuple[str, str]:
@@ -50,7 +55,7 @@ def build_template() -> Tuple[str, str]:
   yaml = YAML.value.replace(".yml", "")
   base_dir = (
     f"celtic_{yaml}_{which}_{nutts}_{adoption_prob}_{mutation_prob}_"
-    f"no-{NOVELTY.value}"
+    f"no-{NOVELTY.value}_{AGENT_SELECTION.value}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -63,6 +68,7 @@ def build_template() -> Tuple[str, str]:
     nits=NITS.value,
     use_sample_weights=str(USE_SAMPLE_WEIGHTS.value).lower(),
     novelty=NOVELTY.value,
+    agent_selection=AGENT_SELECTION.value,
   )
   return templ, base_dir
 
