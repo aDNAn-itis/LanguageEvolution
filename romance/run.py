@@ -1,0 +1,105 @@
+import os
+import pathlib
+
+from absl import app
+from absl import flags
+from absl import logging
+from romance.latin_to_romance import FEATS
+from jinja2 import Template
+from typing import Tuple
+
+
+RUN = flags.DEFINE_bool("run", False, "Run command")
+MAIN_SEED = flags.DEFINE_integer("main_seed", 123, "Main seed")
+ADOPTION_PROB = flags.DEFINE_float(
+  "adoption_prob",
+  0.2,
+  "Probability of adoption of forms",
+)
+CHANGE_PROB = flags.DEFINE_float(
+  "change_prob",
+  0.2,
+  "Probability of assigning selected changes to agents",
+)
+NOVELTY = flags.DEFINE_float(
+  "novelty",
+  0.6,
+  "Novelty setting for adoption policy",
+)
+NUM_AGENTS = flags.DEFINE_integer("num_agents", 50, "Number of agents")
+NITS = flags.DEFINE_integer("nits", 301, "Number of iterations")
+NUTTS = flags.DEFINE_integer("nutts", 400, "Number of utterances")
+YAML = flags.DEFINE_string("yaml", "run_templ.yml", "YAML template to use")
+STEM_FORM_IS_TARGET = flags.DEFINE_bool(
+  "stem_form_is_target",
+  True,
+  "Stem form is target",
+)
+AFFIX_FORM_IS_TARGET = flags.DEFINE_bool(
+  "affix_form_is_target",
+  True,
+  "Affix form is target",
+)
+BASE_DIR_DUMP = flags.DEFINE_string(
+  "base_dir_dump",
+  "scratch/base_dir.txt",
+  "Dump for info on base directory",
+)
+
+
+def build_template() -> Tuple[str, str]:
+  base = pathlib.Path(__file__).parent.resolve()
+  templ = open(f"{base}/{YAML.value}").read().strip()
+  forms = "verbs.txt"
+  forms = f"{base}/{forms}"
+  affixes = ", ".join([f'"{f}"' for f in FEATS])
+  nutts = NUTTS.value
+  adoption_prob = ADOPTION_PROB.value
+  change_prob = CHANGE_PROB.value
+  yaml = YAML.value.replace(".yml", "")
+  novelty = NOVELTY.value
+  main_seed = MAIN_SEED.value
+  num_agents = NUM_AGENTS.value
+  stem_form_is_target = str(STEM_FORM_IS_TARGET.value).lower()
+  affix_form_is_target = str(AFFIX_FORM_IS_TARGET.value).lower()
+  base_dir = (
+    f"romance_{yaml}_{nutts}_{num_agents}_{adoption_prob}_{change_prob}_"
+    f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}"
+  )
+  templ = Template(templ).render(
+    adoption_prob=adoption_prob,
+    change_prob=change_prob,
+    num_agents=num_agents,
+    nutts=nutts,
+    forms=forms,
+    affixes=affixes,
+    base_dir=base_dir,
+    nits=NITS.value,
+    novelty=novelty,
+    main_seed=main_seed,
+    stem_form_is_target=stem_form_is_target,
+    affix_form_is_target=affix_form_is_target,
+  )
+  return templ, base_dir
+
+
+def main(unused_argv):
+  templ, base_dir = build_template()
+  print(f"Base directory is {base_dir}")
+  with open(BASE_DIR_DUMP.value, "w") as fp:
+    fp.write(f"{base_dir}\n")
+  base_dir = f"romance_yamls/{base_dir}"
+  os.makedirs(base_dir, exist_ok=True)
+  yaml = f"{base_dir}/run.yml"
+  with open(yaml, "w") as fp:
+    fp.write(f"{templ}\n")
+  cmd = f"python3 run.py {yaml}"
+  if RUN.value:
+    logging.info(f"Running {cmd}")
+    os.system(cmd)
+  else:
+    logging.info(f"Run the following:\n{cmd}")
+
+
+if __name__ == "__main__":
+  app.run(main)

@@ -1,0 +1,108 @@
+seed: {{ main_seed }}
+
+language:
+  stems:
+    forms_path: "{{ forms }}"
+    count: {{ count }}
+  affixes:
+    explicit_list: [{{ affixes }}]
+    split_among_agents: true
+  dialect_different_affixes: 0
+  dialect_different_stems: 0
+  dialects: 1
+  phonology:
+    additional_rules: "romance.latin_to_romance"
+    rules: []
+  boundary: "+"
+
+agent:
+  adoption_policy:
+    method: bernoulli
+    p: {{ adoption_prob }}
+    novelty: {{ novelty }}  # boost/suppress unseen/seen form adoption prob. by 100 * {{ novelty }}%
+    stem_form_is_target: {{ stem_form_is_target }}
+    affix_form_is_target: {{ affix_form_is_target }}
+
+  contact_policy:
+    method: broadcast
+
+population:
+  num_agents: {{ num_agents }}
+  utterance_length: {{ nutts }}
+  network:
+    kind: scale_free
+  cache_params:
+    enabled: true
+    include_seed: true
+    dir: "data/{{ base_dir }}/_cache_populations"
+
+simulation:
+  iterations: {{ nits }}
+  events:
+    - tick: 1
+      type: "cascade"
+      params:
+        cascade_rules: ["Latin endings", "Velars", "Length", "Romance endings",
+                        "L groups", "Stress", "Delete stress", "Cleanup"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: 1.0  ## All agents get base set of rules
+        cumulative: true
+        seed: 950
+    - tick: 2   ## Apply stem alternation rules to some agents.
+      type: "cascade"
+      params:
+        cascade_rules: ["Ambulare", "-isc augment", "Udire"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: {{ change_prob }}
+        cumulative: true
+        seed: 950
+    # At tick 100, we start compression
+    - tick: 100
+      type: "compression_policy"
+      params:
+        policy:
+          method: snap_to_shape
+          r: 0.2
+          thresh: 0.7
+        compression_interval: 20
+    - tick: 300
+      type: "cascade"
+      params:
+        cascade_rules: ["Palatalization", "Sibilation"]
+        agent_selection: "degree_high"
+        selection_params:
+          fraction: {{ change_prob }}
+        cumulative: true
+        seed: 950
+
+output:
+  log_frequency: 1
+  data_dir: "{{ base_dir }}/outputs"
+  overwrite_output_dir: true
+
+  agent_stats:
+    detailed_stats: true
+    lexicons: true
+    signatures: true
+    images: true
+
+  pop_stats:
+    write_timeseries: true
+    morph_frames: true
+    signature_prevalence: true
+    network_frames: true
+    fixed_scales:
+      "entropy":
+        vmin: 0.0
+        vmax: 2.0
+      "complexity":
+        vmin: 0.0
+        vmax: 2.0
+
+  summary_stats:
+    finalise_plots: true
+    gifs:
+      build_during_run: false
+      build_at_end: true

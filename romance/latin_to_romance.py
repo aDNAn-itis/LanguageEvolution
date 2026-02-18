@@ -1,0 +1,327 @@
+# Implementation of Romance verb stem alternants for present tense, modeled
+# somewhat on Italian.  The core insight from the literature is that the reason
+# for the so-called N-shaped stem alternant distribution is the stress shift to
+# the first and second person plural endings, resulting in two stem variants for
+# most stems --- stressed and unstressed.  Further stem alternants, such as the
+# -ire/-iscire and the vadere/ambulare alternation slotted in to that. But this
+# implies in turn that certain phonological changes --- in particular the
+# palatalization of -isc, could not have already taken place since if they had,
+# then there would be *three* potential stem variants --- -isc without
+# palatalization, -isc with palatalization, and -isc-less forms.
+
+import pynini as py
+
+from core.phonology.phonemes import MORPH_BOUNDARY as MB
+from core.phonology.phonrules import Cascade, Rule
+from core.phonology.rule_library import d, i, a, t, u, I
+from pathlib import Path
+from pynini.lib.byte import BYTE
+from typing import Dict, Sequence, Tuple
+
+SIGSTAR = py.closure(BYTE)
+
+
+def _load_endings() -> Dict[str, Sequence[str]]:
+  with open(Path(__file__).parent.resolve() / "endings.txt") as lp:
+    table = dict([line.strip().split() for line in lp.readlines()])
+  for e in table:
+    table[e] = table[e].split(",")
+  return table
+
+
+_ENDINGS = _load_endings()
+FEATS = ["1sg", "2sg", "3sg", "1pl", "2pl", "3pl"]
+
+
+def _build_ending_rules() -> Rule:
+  trans = []
+  for i, feat in enumerate(FEATS):
+    for clas in _ENDINGS:
+      trans.append(
+        t(
+          f"/{clas}{MB}{feat}",
+          f"{MB}{_ENDINGS[clas][i]}",
+        )
+      )
+  return Rule(
+    u(*trans),
+    "",
+    "",
+    SIGSTAR,
+    "Latin endings",
+  )
+
+
+LATIN_ENDINGS_RULE = _build_ending_rules()
+
+
+def verb_form(verb: str, feat: str):
+  return LATIN_ENDINGS_RULE.tostring(f"{verb}{MB}{feat}")
+
+## Map from Latin endings to Early Romance ... preserving the approximate vowel
+## position in the case of the second singular.
+
+_INITIAL_ENDINGS_MAP = [
+  t("ant", "ano"),
+  t("unt", "ono"),
+  t("ent", "ono"),
+  t("atis", "`ate"),
+  t("ātis", "`ate"),
+  t("itis", "`ite"),
+  t("ītis", "`ite"),
+  t("etis", "`ete"),
+  t("ētis", "`ete"),
+  t(f"{MB}tis", f"{MB}`ite"),
+  t("amus", "`amo"),
+  t("āmus", "`amo"),
+  t("emus", "`emo"),
+  t("ēmus", "`emo"),
+  t("imus", "`imo"),
+  t("īmus", "`imo"),
+  t(f"{MB}mus", f"{MB}`amo"),
+  t("at", "a"),
+  t("et", "e"),
+  t("it", "e"),
+  t(f"{MB}t", f"{MB}e"),
+  t("as", "as"),
+  t("ās", "as"),
+  t("es", "es"),
+  t("ēs", "es"),
+  t("is", "is"),
+  t("īs", "is"),
+  t(f"{MB}s", f"{MB}is"),
+]
+
+
+ROMANCE_ENDINGS_RULE = Rule(
+  u(*_INITIAL_ENDINGS_MAP),
+  "",
+  "[EOS]",
+  SIGSTAR,
+  "Romance endings",
+)
+
+## Phonological/spelling rules
+
+VELARS_RULE = Rule(
+  u(t("c", "k"), t("qu", "kw")),
+  "",
+  "",
+  SIGSTAR,
+  "Velars",
+)
+
+_LENGTH_CHANGE = [
+  t("ō", "o"),
+  t("ā", "a"),
+  t("ē", "e"),
+  t("ī", "i"),
+  t("ū", "u"),
+]
+
+LENGTH_RULE = Rule(
+  u(*_LENGTH_CHANGE),
+  "",
+  "",
+  SIGSTAR,
+  "Length",
+)
+
+# Stress rules
+
+V = u(*list("aeiou"))
+C = u(*list("bcdfghjklmnpqrstvwxyzɲʒʎʃ"))
+
+STRESS_RULE = Rule(
+  t("", "`"),
+  "",
+  V + py.closure(C) + MB,
+  SIGSTAR,
+  "Stress",
+)
+
+DELETE_STRESS_RULE = Rule(
+  t("`", ""),
+  "",
+  SIGSTAR + "`",
+  SIGSTAR,
+  "Delete stress",
+)
+
+
+# A few further cleanup rules to make it a bit more "Italian-like":
+
+_LS = [
+  t("kl", "kj"),
+  t("gl", "gj"),
+]
+
+L_GROUPS_RULE = Rule(
+  u(*_LS),
+  "",
+  "",
+  SIGSTAR,
+  "L groups",
+)
+
+# Random vowel and consonant changes
+
+_RANDOM_CLEANUP = [
+  t("a`u", "`o"),
+  t("au", "o"),
+  t("ns", "s"),
+  t("bm", "mm"),
+]
+
+CLEANUP_RULE = Rule(
+  u(*_RANDOM_CLEANUP),
+  "",
+  "",
+  SIGSTAR,
+  "Cleanup",
+)
+
+## Lexical change rules
+
+_VADO = [
+  "v`ad+o",
+  "v`ad+is",
+  "v`ad+e",
+  "vad+`imo",
+  "vad+`ite",
+  "v`ad+ono",
+]
+_AMBULO = [
+  "amb`ul+o",
+  "amb`ul+as",
+  "amb`ul+a",
+  "ambul+`amo",
+  "ambul+`ate",
+  "amb`ul+ano",
+]
+
+AMBULARE_RULE = Rule(
+  u(*[t(v, a) for (v, a) in zip(_AMBULO, _VADO)]),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "Ambulare",
+)
+
+ANTI_AMBULARE_RULE = Rule(
+  u(*[t(v, a) for (v, a) in zip(_VADO, _AMBULO)]),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "Anti-ambulare",
+)
+
+ROMANCE_CASCADE = Cascade(
+  VELARS_RULE,
+  LENGTH_RULE,
+  ROMANCE_ENDINGS_RULE,
+  L_GROUPS_RULE,
+  STRESS_RULE,
+  DELETE_STRESS_RULE,
+  CLEANUP_RULE,
+)
+
+def create_isc_augment() -> Sequence[Tuple[str, str]]:
+  verbs = ["impart/3a", "praesāg/3a", "ērud/3a",
+           "farc/3a", "ōrd/3a", "barr/3a", "grunn/3a",
+           "larg/3a", "flōr/3a", "disquīr/3"]
+  iforms = []
+  for v in verbs:
+    for f in FEATS:
+      iforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
+  verbs = ["impartisc/3", "praesāgisc/3", "ērudisc/3",
+           "farcisc/3", "ōrdisc/3", "barrisc/3", "grunnisc/3",
+           "largisc/3", "flōrisc/3", "disquīrisc/3"]
+  oforms = []
+  for v in verbs:
+    for f in FEATS:
+      oforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
+  return zip(iforms, oforms)
+
+
+ISC_AUGMENT_RULE = Rule(
+  u(*[t(v, a) for (v, a) in create_isc_augment()]),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "-isc augment",
+)
+
+UDIRE_RULE = Rule(
+  u(t("od+`imo", "ud+`imo"), t("od+`ite", "ud+`ite")),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "Udire",
+)
+
+# Palatalization rules come later
+
+PALATALS = [
+  t("ni", "ɲi"),
+  t("ggi", "ddʒi"),
+  t("gi", "dʒi"),
+  t("li", "ʎi"),
+  t("ki", "tʃi"),
+  t("kki", "ttʃi"),
+  t("ge", "dʒe"),
+  t("gge", "ddʒe"),
+  t("ke", "tʃe"),
+  t("kke", "ttʃe"),
+  t(f"n{MB}i", f"ɲ{MB}i"),
+  t(f"gg{MB}i", f"ddʒ{MB}i"),
+  t(f"g{MB}i", f"dʒ{MB}i"),
+  t(f"l{MB}i", f"ʎ{MB}i"),
+  t(f"k{MB}i", f"tʃ{MB}i"),
+  t(f"kk{MB}i", f"ttʃ{MB}i"),
+  t(f"g{MB}e", f"dʒ{MB}e"),
+  t(f"gg{MB}e", f"ddʒ{MB}e"),
+  t(f"k{MB}e", f"tʃ{MB}e"),
+  t(f"kk{MB}e", f"ttʃ{MB}e"),
+  t("n`i", "ɲ`i"),
+  t("gg`i", "ddʒ`i"),
+  t("g`i", "dʒ`i"),
+  t("l`i", "ʎ`i"),
+  t("k`i", "tʃ`i"),
+  t("kk`i", "ttʃ`i"),
+  t("g`e", "dʒ`e"),
+  t("gg`e", "ddʒ`e"),
+  t("k`e", "tʃ`e"),
+  t("kk`e", "ttʃ`e"),
+  t(f"n{MB}`i", f"ɲ{MB}`i"),
+  t(f"gg{MB}`i", f"ddʒ{MB}`i"),
+  t(f"g{MB}`i", f"dʒ{MB}`i"),
+  t(f"l{MB}`i", f"ʎ{MB}`i"),
+  t(f"k{MB}`i", f"tʃ{MB}`i"),
+  t(f"kk{MB}`i", f"ttʃ{MB}`i"),
+  t(f"g{MB}`e", f"dʒ{MB}`e"),
+  t(f"gg{MB}`e", f"ddʒ{MB}`e"),
+  t(f"k{MB}`e", f"tʃ{MB}`e"),
+  t(f"kk{MB}`e", f"ttʃ{MB}`e"),
+]
+
+PALATALIZATION_RULE = Rule(
+  u(*PALATALS),
+  "",
+  "",
+  SIGSTAR,
+  "Palatalization",
+)
+
+SIBILATION_RULE = Rule(
+  t("stʃ", "ʃ"),
+  "",
+  "",
+  SIGSTAR,
+  "Sibilation",
+)
+
+PALATALIZATION_CASCADE = Cascade(
+  PALATALIZATION_RULE,
+  SIBILATION_RULE,
+)

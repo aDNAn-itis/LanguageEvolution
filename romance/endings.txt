@@ -1,0 +1,7 @@
+1	ō,ās,at,āmus,ātis,ant
+1a	ō,ās,at,amus,atis,ant
+2	eō,ēs,et,ēmus,ētis,ent
+2a	eō,īs,it,īmus,ītis,eunt
+3	ō,is,it,imus,itis,unt
+3a	iō,īs,it,īmus,ītis,iunt
+4	ō,s,t,mus,tis,unt
