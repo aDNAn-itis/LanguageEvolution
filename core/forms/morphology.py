@@ -16,6 +16,7 @@ import celtic.mutation
 import celtic.mutation_2
 import korean.korean
 import korean.korean_2
+import romance.latin_to_romance
 
 import numpy as np
 import math
