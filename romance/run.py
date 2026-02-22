@@ -40,6 +40,17 @@ AFFIX_FORM_IS_TARGET = flags.DEFINE_bool(
   True,
   "Affix form is target",
 )
+COMPRESSION_POLICY = flags.DEFINE_enum(
+  "compression_policy",
+  "snap_to_shape",
+  ["snap_to_shape", "drastic"],
+  "Compression policy to choose",
+)
+COMPRESSION_THRESH = flags.DEFINE_float(
+  "compression_thresh",
+  0.7,
+  "Compression threshold",
+)
 BASE_DIR_DUMP = flags.DEFINE_string(
   "base_dir_dump",
   "scratch/base_dir.txt",
@@ -62,9 +73,12 @@ def build_template() -> Tuple[str, str]:
   num_agents = NUM_AGENTS.value
   stem_form_is_target = str(STEM_FORM_IS_TARGET.value).lower()
   affix_form_is_target = str(AFFIX_FORM_IS_TARGET.value).lower()
+  compression_policy = COMPRESSION_POLICY.value
+  compression_thresh = COMPRESSION_THRESH.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_prob}_{change_prob}_"
-    f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}"
+    f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
+    f"{compression_policy}_{compression_thresh}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -79,6 +93,8 @@ def build_template() -> Tuple[str, str]:
     main_seed=main_seed,
     stem_form_is_target=stem_form_is_target,
     affix_form_is_target=affix_form_is_target,
+    compression_policy=compression_policy,
+    compression_thresh=compression_thresh,
   )
   return templ, base_dir
 

@@ -63,9 +63,9 @@ simulation:
       type: "compression_policy"
       params:
         policy:
-          method: snap_to_shape
-          r: 0.2
-          thresh: 0.7
+          method: {{ compression_policy }}
+          r: 0.2  # Relevant if snap_to_shape
+          thresh: {{ compression_thresh }}
         compression_interval: 20
     - tick: 300
       type: "cascade"
