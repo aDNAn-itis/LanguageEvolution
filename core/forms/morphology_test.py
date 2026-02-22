@@ -301,6 +301,11 @@ class MorphologyTester(absltest.TestCase):
         )
         self.assertEqual(sp, 1.0)
         self.assertEqual(ap, 0.25)
+        sp, ap = morphology.stem_affix_proportion(
+            stem_index=stem_list.index("zodo"),
+        )
+        self.assertEqual(sp, 0.0)
+        self.assertEqual(ap, 0.0)
 
 
 if __name__ == "__main__":
