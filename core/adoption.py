@@ -81,6 +81,16 @@ class BernoulliAdoption(AdoptionPolicy):
                             * ((1.0 + self.novelty) if is_novel else (1.0 - self.novelty)),
                         ),
                     )
+                    # s_prop, a_prop = listener.morphology.stem_affix_proportion(
+                    #    stem_index=int(stem_id),
+                    #    form=current,
+                    # )
+                    # TODO(rws): If proportional is set, and stem_form_is_target
+                    # or affix_form_is_target is set, make the adoption
+                    # proportional to the inverse of the proportion. Basically
+                    # we want to favor adoptions that are biased towards
+                    # elements that occupy fewer slots, whereas those occupying
+                    # more slots are discouraged.
                     adopted = p_eff > 0.0 and random.random() < p_eff
                     record_stats = getattr(listener, "record_adoption_stats", None)
                     if callable(record_stats):
