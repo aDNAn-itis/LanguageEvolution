@@ -289,23 +289,16 @@ class MorphologyTester(absltest.TestCase):
         )
         sp, ap = morphology.stem_affix_proportion(
             stem_index=stem_list.index("blodo"),
-            stem="blode",
-            affix="ki",
+            form="blode+ki",
         )
         self.assertEqual(sp, 0.5)
         self.assertEqual(ap, 0.75)
         sp, ap = morphology.stem_affix_proportion(
             stem_index=stem_list.index("zodo"),
-            stem="zodo",
-            affix="ki",
+            form="zodo+ki",
         )
         self.assertEqual(sp, 1.0)
         self.assertEqual(ap, 0.25)
-        sp, ap = morphology.stem_affix_proportion(
-            stem_index=stem_list.index("zodo"),
-        )
-        self.assertEqual(sp, 0.0)
-        self.assertEqual(ap, 0.0)
 
 
 if __name__ == "__main__":
