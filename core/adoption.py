@@ -39,6 +39,7 @@ class BernoulliAdoption(AdoptionPolicy):
         seed: int = None,
         stem_form_is_target: bool = False,
         affix_form_is_target: bool = False,
+        slot_proportional_weighting: bool = False,
         # Optional novelty bias (off by default).
         # Single parameter controls both:
         # - unseen form: p_eff = p * (1 + novelty)
@@ -50,6 +51,7 @@ class BernoulliAdoption(AdoptionPolicy):
         self.p = p
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
+        self.slot_proportional_weighting = slot_proportional_weighting
         self.novelty = max(0.0, min(1.0, float(novelty or 0.0)))
 
     def __call__(self, *, listener) -> bool:
@@ -131,10 +133,12 @@ class DegreeAdoption(AdoptionPolicy):
         seed: int = None,
         stem_form_is_target: bool = False,
         affix_form_is_target: bool = False,
+        slot_proportional_weighting: bool = False,
     ) -> None:
         self.p = p
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
+        self.slot_proportional_weighting = slot_proportional_weighting
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -152,10 +156,19 @@ class DegreeAdoption(AdoptionPolicy):
                 None,
             )
             for _ in range(int(count)):
-                if str(form) != listener.morphology.get_form(
-                    int(stem_id), int(slot_id)
-                ):
+                current = listener.morphology.get_form(int(stem_id), int(slot_id))
+                if str(form) != current:
                     speaker_degree = len(getattr(speaker, "other_agents", []) or [])
+                    # s_prop, a_prop = listener.morphology.stem_affix_proportion(
+                    #    stem_index=int(stem_id),
+                    #    form=current,
+                    # )
+                    # TODO(rws): If proportional is set, and stem_form_is_target
+                    # or affix_form_is_target is set, make the adoption
+                    # proportional to the inverse of the proportion. Basically
+                    # we want to favor adoptions that are biased towards
+                    # elements that occupy fewer slots, whereas those occupying
+                    # more slots are discouraged.
                     p_eff = min(1.0, self.p * max(0, speaker_degree))
                     if p_eff > 0 and random.random() < p_eff:
                         stem_change = (
