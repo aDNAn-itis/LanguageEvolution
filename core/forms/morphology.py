@@ -371,6 +371,28 @@ class Morphology:
             if not self.stem_changes[stem_index]:
                 self.stem_changes[stem_index] = stem_change
 
+    def stem_affix_proportion(self,
+                              stem_index: int,
+                              stem: Optional[str] = None,
+                              affix: Optional[str] = None,
+                              ):
+        """Proportion of slots associated w/ a particular stem-alternant/affix.
+        """
+        nslots = len(self.affix_list)
+        stem_count = 0
+        affix_count = 0
+        base_stem = self.stem_list[stem_index]
+        for ai in range(nslots):
+            this_stem, this_affix = stem_and_affix(
+                self.word_forms[base_stem].forms[ai],
+                boundary=self.boundary,
+            )
+            if this_stem == stem:
+                stem_count += 1
+            if this_affix == affix:
+                affix_count += 1
+        return stem_count / nslots, affix_count / nslots
+
     def set_signature(
         self,
         stem_index: int,

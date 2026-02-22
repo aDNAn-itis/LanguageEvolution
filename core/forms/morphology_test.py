@@ -262,6 +262,46 @@ class MorphologyTester(absltest.TestCase):
             3,
         )
 
+    def test_stem_affix_proportion(self) -> None:
+        stem_list = [
+            "aba", "kebo", "kibi", "ilba", "ken", "go",
+            "nodo", "bodo", "godo", "frodo", "blodo", "zodo",
+        ]
+        affix_list = ["ko", "ku", "ki", "ka"]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        morphology.set_form(
+            stem_index=stem_list.index("blodo"),
+            affix_index=1,
+            form="blode+ki",
+        )
+        morphology.set_form(
+            stem_index=stem_list.index("blodo"),
+            affix_index=3,
+            form="blode+ki",
+        )
+        sp, ap = morphology.stem_affix_proportion(
+            stem_index=stem_list.index("blodo"),
+            stem="blode",
+            affix="ki",
+        )
+        self.assertEqual(sp, 0.5)
+        self.assertEqual(ap, 0.75)
+        sp, ap = morphology.stem_affix_proportion(
+            stem_index=stem_list.index("zodo"),
+            stem="zodo",
+            affix="ki",
+        )
+        self.assertEqual(sp, 1.0)
+        self.assertEqual(ap, 0.25)
+
 
 if __name__ == "__main__":
     absltest.main()
