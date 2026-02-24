@@ -37,8 +37,13 @@ STEM_FORM_IS_TARGET = flags.DEFINE_bool(
 )
 AFFIX_FORM_IS_TARGET = flags.DEFINE_bool(
   "affix_form_is_target",
-  True,
+  False,
   "Affix form is target",
+)
+SLOT_PROPORTION_WEIGHTING = flags.DEFINE_bool(
+  "slot_proportion_weighting",
+  True,
+  "Use slot-proportion-weighting in adoption policy",
 )
 COMPRESSION_POLICY = flags.DEFINE_enum(
   "compression_policy",
@@ -75,10 +80,11 @@ def build_template() -> Tuple[str, str]:
   affix_form_is_target = str(AFFIX_FORM_IS_TARGET.value).lower()
   compression_policy = COMPRESSION_POLICY.value
   compression_thresh = COMPRESSION_THRESH.value
+  slot_proportion_weighting = SLOT_PROPORTION_WEIGHTING.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_prob}_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
-    f"{compression_policy}_{compression_thresh}"
+    f"{compression_policy}_{compression_thresh}_spw-{slot_proportion_weighting}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -95,6 +101,7 @@ def build_template() -> Tuple[str, str]:
     affix_form_is_target=affix_form_is_target,
     compression_policy=compression_policy,
     compression_thresh=compression_thresh,
+    slot_proportion_weighting=slot_proportion_weighting,
   )
   return templ, base_dir
 

@@ -22,6 +22,7 @@ agent:
     novelty: {{ novelty }}  # boost/suppress unseen/seen form adoption prob. by 100 * {{ novelty }}%
     stem_form_is_target: {{ stem_form_is_target }}
     affix_form_is_target: {{ affix_form_is_target }}
+    slot_proportional_weighting: {{ slot_proportion_weighting }}
 
   contact_policy:
     method: broadcast
