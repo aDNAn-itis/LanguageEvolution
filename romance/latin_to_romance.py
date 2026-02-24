@@ -30,7 +30,10 @@ def _load_endings() -> Dict[str, Sequence[str]]:
 
 
 _ENDINGS = _load_endings()
-FEATS = ["1sg", "2sg", "3sg", "1pl", "2pl", "3pl"]
+FEATS = [
+  "1sg-pres", "2sg-pres", "3sg-pres", "1pl-pres", "2pl-pres", "3pl-pres",
+  "1sg-impf", "2sg-impf", "3sg-impf", "1pl-impf", "2pl-impf", "3pl-impf",
+]
 
 
 def _build_ending_rules() -> Rule:
@@ -90,6 +93,24 @@ _INITIAL_ENDINGS_MAP = [
   t("is", "is"),
   t("īs", "is"),
   t(f"{MB}s", f"{MB}is"),
+  t(f"{MB}abam", f"{MB}`avo"),
+  t(f"{MB}abas", f"{MB}`avas"),
+  t(f"{MB}abat", f"{MB}`ava"),
+  t(f"{MB}abamus", f"{MB}av`amo"),
+  t(f"{MB}abatis", f"{MB}av`ate"),
+  t(f"{MB}abant", f"{MB}`avano"),
+  t(f"{MB}ebam", f"{MB}`evo"),
+  t(f"{MB}ebas", f"{MB}`evas"),
+  t(f"{MB}ebat", f"{MB}`eva"),
+  t(f"{MB}ebamus", f"{MB}ev`amo"),
+  t(f"{MB}ebatis", f"{MB}ev`ate"),
+  t(f"{MB}ebant", f"{MB}`evano"),
+  t(f"{MB}iebam", f"{MB}i`evo"),
+  t(f"{MB}iebas", f"{MB}i`evas"),
+  t(f"{MB}iebat", f"{MB}i`evat"),
+  t(f"{MB}iebamus", f"{MB}iev`amo"),
+  t(f"{MB}iebatis", f"{MB}iev`ate"),
+  t(f"{MB}iebant", f"{MB}i`evano"),
 ]
 
 
@@ -184,37 +205,35 @@ CLEANUP_RULE = Rule(
 ## Lexical change rules
 
 _VADO = [
-  "v`ad+o",
-  "v`ad+is",
-  "v`ad+e",
-  "vad+`imo",
-  "vad+`ite",
-  "v`ad+ono",
+  "vad+ō",
+  "vad+is",
+  "vad+it",
+  "vad+imus",
+  "vad+itis",
+  "vad+unt",
+  "vad+iebam",
+  "vad+iebās",
+  "vad+iebat",
+  "vad+iebāmus",
+  "vad+iebātis",
+  "vad+iebant",
 ]
+
 _AMBULO = [
-  "amb`ul+o",
-  "amb`ul+as",
-  "amb`ul+a",
-  "ambul+`amo",
-  "ambul+`ate",
-  "amb`ul+ano",
+  "ambul+ō",
+  "ambul+ās",
+  "ambul+at",
+  "ambul+āmus",
+  "ambul+ātis",
+  "ambul+ant",
+  "ambul+abam",
+  "ambul+abās",
+  "ambul+abat",
+  "ambul+abāmus",
+  "ambul+abātis",
+  "ambul+abant",
 ]
 
-AMBULARE_RULE = Rule(
-  u(*[t(v, a) for (v, a) in zip(_AMBULO, _VADO)]),
-  "[BOS]",
-  "[EOS]",
-  SIGSTAR,
-  "Ambulare",
-)
-
-ANTI_AMBULARE_RULE = Rule(
-  u(*[t(v, a) for (v, a) in zip(_VADO, _AMBULO)]),
-  "[BOS]",
-  "[EOS]",
-  SIGSTAR,
-  "Anti-ambulare",
-)
 
 ROMANCE_CASCADE = Cascade(
   VELARS_RULE,
@@ -224,6 +243,26 @@ ROMANCE_CASCADE = Cascade(
   STRESS_RULE,
   DELETE_STRESS_RULE,
   CLEANUP_RULE,
+)
+
+def _rc(f):
+  return ROMANCE_CASCADE.tostring(f)
+
+
+AMBULARE_RULE = Rule(
+  u(*[t(_rc(v), _rc(a)) for (v, a) in zip(_AMBULO, _VADO)]),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "Ambulare",
+)
+
+ANTI_AMBULARE_RULE = Rule(
+  u(*[t(_rc(v), _rc(a)) for (v, a) in zip(_VADO, _AMBULO)]),
+  "[BOS]",
+  "[EOS]",
+  SIGSTAR,
+  "Anti-ambulare",
 )
 
 def create_isc_augment() -> Sequence[Tuple[str, str]]:
