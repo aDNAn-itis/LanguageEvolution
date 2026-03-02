@@ -211,12 +211,13 @@ class Population:
                 compression_interval=compression_interval,
                 compression_start=compression_start,
             )
-            # Apply learner function: by default copies parent's morphology
-            self.learner(parent=adult, child=learner)
+            # Apply learner function: copy or inherit from parent(s)
+            mentors = [
+                self.agents[midx]
+                for midx in self.mentor_map.get(i, [i % len(self.agents)])
+            ]
+            self.learner(parent=adult, child=learner, parents=mentors)
             self.learners.append(learner)
-        # reset mentor/anchor maps
-        self.mentor_map = {}
-        self.anchor_map = {}
 
     def _component_map(self) -> Dict[int, List[int]]:
         comps: Dict[int, List[int]] = {}
@@ -238,12 +239,15 @@ class Population:
         k: int = 1,
         require_anchor: bool = True,
         seed: Optional[int] = None,
+        n: Optional[int] = None,
     ) -> None:
         """Assign mentors for each learner, constrained within components.
 
         mode: "connected" | "random" | "one_to_one"
+        n: if provided, use this many learner slots (allows running before learners exist).
         """
-        if not self.learners:
+        num = n if n is not None else len(self.learners)
+        if num <= 0:
             return
         mode = str(mode).lower()
         k = max(1, int(k))
@@ -252,7 +256,7 @@ class Population:
         adult_to_comp = net.node_to_component(self.graph)
         self.mentor_map = {}
         self.anchor_map = {}
-        for i, _ in enumerate(self.learners):
+        for i in range(num):
             anchor = i % len(self.agents)
             mentors = []
             # assigning a specific agent index to the learner
@@ -294,13 +298,15 @@ class Population:
             "compression_start",
             self.agent_params.get("compression_start", 0),
         )
+        # Assign mentors before building learners so random_from_k can inherit from k parents
+        mentorship = dict(self.ilm_params.get("mentorship", {}))
+        self.assign_mentors(n=self.num_agents, **mentorship)
         self.build_learners(
             adoption_params=learner_params["adoption_policy"],
             compression_params=compression_cfg,
             compression_interval=compression_interval,
             compression_start=compression_start,
         )
-        self.assign_mentors(**self.ilm_params["mentorship"])
         # Ensure learners receive semantics if enabled
         if getattr(self, "semantics_params", None):
             dim = int(self.semantics_params.get("dim", 8))

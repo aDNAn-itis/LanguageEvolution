@@ -32,7 +32,7 @@ class AdoptionPolicy(ABC):
 
 def _create_slot_proportion_weighting(
         policy: AdoptionPolicy,
-        listener: Agent,
+        listener: "Agent",
         stem_index: int,
         form: str,
 ) -> float:
