@@ -10,6 +10,7 @@ import core.population as pop_mod
 from core.population import Population
 from core.agent import Agent
 import core.forms.morphology as morph
+from core.forms.utils import stem_and_affix, make_form
 from core.phonology.phonrules import Cascade
 import core.network as net
 
@@ -31,8 +32,8 @@ def make_small_morph() -> morph.Morphology:
 
 
 def alt_form(form: str) -> str:
-    base, suf = morph.stem_and_suffix(form)
-    return morph.make_form(base + "_alt", suf)
+    base, suf = stem_and_affix(form)
+    return make_form(base + "_alt", suf)
 
 
 # --- minimal patches ONLY for morphology builders (keep real network) ---
@@ -74,7 +75,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=3,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             # Real builder: BA graph (m=1 default) → tree with n-1 edges
@@ -97,7 +98,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             # Build two disjoint ER components with fixed seed
@@ -119,14 +120,14 @@ class PopulationRealNetworkTester(absltest.TestCase):
         for ag in pop.agents:
             self.assertEqual(ag.component, comp_map[ag.idx])
 
-    def test_build_learners_and_copy_parent(self):
-        logging.info("test_build_learners_and_copy_parent()")
+    def test_build_learners_and_copy_mentor(self):
+        logging.info("test_build_learners_and_copy_mentor()")
         pop = Population(
             num_agents=4,
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "complete", "seed": 1, "num_components": 1},
@@ -134,14 +135,14 @@ class PopulationRealNetworkTester(absltest.TestCase):
             seed=1,
             ilm_params={"learner": {"method": "base"}},
         )
-        # mutate adult[0]
+        # mutate mentor[0]
         si, ai = 0, 1
         before = pop.agents[0].morphology.get_form(si, ai)
         pop.agents[0].morphology.set_form(si, ai, alt_form(before))
         # build learners and verify copy
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
-            lexupd_params={"steps": [], "schedule": {"k": 0}},
+            compression_params={"method": "drastic", "thresh": 1.0},
         )
         self.assertEqual(len(pop.learners), len(pop.agents))
         self.assertEqual(
@@ -156,7 +157,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "scale_free", "seed": 3, "num_components": 3},
@@ -166,7 +167,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
         )
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
-            lexupd_params={"steps": [], "schedule": {"k": 0}},
+            compression_params={"method": "drastic", "thresh": 1.0},
         )
         comp_map = net.node_to_component(pop.graph)
 
@@ -189,6 +190,101 @@ class PopulationRealNetworkTester(absltest.TestCase):
         for lid, mentors in pop.mentor_map.items():
             self.assertEqual(mentors, [lid % len(pop.agents)])
 
+    def test_assign_mentors_max_path_distance(self):
+        """max_path_distance restricts mentors to nodes within that path distance of anchor."""
+        logging.info("test_assign_mentors_max_path_distance()")
+        # Line graph 0--1--2--3: anchor 0, max_path_distance=1 -> only 0,1
+        pop = Population(
+            num_agents=4,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"learner": {"method": "base"}},
+        )
+        # Build a line graph manually for predictable distances
+        pop.graph.clear_edges()
+        pop.graph.add_edges_from([(0, 1), (1, 2), (2, 3)])
+        pop._sync_agents_with_graph(pop.agents, pop.graph)
+        pop.recompute_components()
+        pop.assign_mentors(n=4, mode="random", k=4, require_anchor=True, seed=7)
+        # Without filter, learner 0 could have mentors from entire component
+        pop.assign_mentors(n=4, mode="random", k=4, require_anchor=True, seed=7, max_path_distance=1)
+        # For anchor 0, only nodes 0,1 are within distance 1
+        self.assertIn(0, pop.mentor_map[0])
+        for m in pop.mentor_map[0]:
+            self.assertIn(m, {0, 1})
+        self.assertNotIn(2, pop.mentor_map[0])
+        self.assertNotIn(3, pop.mentor_map[0])
+
+    def test_assign_mentors_random_from_k_mode(self):
+        """random_from_k selects k agents arbitrarily at random from component."""
+        logging.info("test_assign_mentors_random_from_k_mode()")
+        pop = Population(
+            num_agents=6,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"learner": {"method": "base"}},
+        )
+        pop.build_learners(
+            adoption_params={"method": "bernoulli", "p": 0.0},
+            compression_params={"method": "drastic", "thresh": 1.0},
+        )
+        # With anchor: one learner per mentor, k mentors from component
+        pop.assign_mentors(mode="random_from_k", k=3, require_anchor=True, seed=42)
+        for lid, mentors in pop.mentor_map.items():
+            self.assertEqual(len(mentors), 3)
+            self.assertIn(lid % len(pop.agents), mentors)  # anchor included
+            for m in mentors:
+                self.assertIn(m, range(len(pop.agents)))
+        # Without anchor: k random from component (anchor still set for turnover)
+        pop.assign_mentors(mode="random_from_k", k=2, require_anchor=False, seed=43)
+        for lid, mentors in pop.mentor_map.items():
+            self.assertEqual(len(mentors), 2)
+            for m in mentors:
+                self.assertIn(m, range(len(pop.agents)))
+
+    def test_assign_mentors_distance_suppression_linear(self):
+        """distance_suppression=linear weights mentors by 1/(1+decay*d)."""
+        logging.info("test_assign_mentors_distance_suppression_linear()")
+        pop = Population(
+            num_agents=4,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"learner": {"method": "base"}},
+        )
+        pop.graph.clear_edges()
+        pop.graph.add_edges_from([(0, 1), (1, 2), (2, 3)])
+        pop._sync_agents_with_graph(pop.agents, pop.graph)
+        pop.recompute_components()
+        pop.assign_mentors(
+            n=4, mode="random", k=3, seed=99,
+            distance_suppression="linear", distance_decay=2.0,
+        )
+        # Should have mentors; anchor required when using suppression
+        for lid in range(4):
+            self.assertIn(lid, pop.mentor_map)
+            self.assertIn(lid % 4, pop.mentor_map[lid])  # anchor present
+
     def test_deliver_to_learners_and_clear_inboxes(self):
         logging.info("test_deliver_to_learners_and_clear_inboxes()")
         pop = Population(
@@ -196,7 +292,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=3,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={
@@ -211,7 +307,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
                 "learner": {"method": "base"},
                 "learners": {
                     "adoption_policy": {"method": "bernoulli", "p": 0.0},
-                    "lexicon_update": {"steps": [], "schedule": {"k": 0}},
+                    "compression_params": {"method": "drastic", "thresh": 0.6},
                 },
                 "mentorship": {
                     "mode": "connected",
@@ -235,7 +331,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "complete", "seed": 0, "num_components": 1},
@@ -245,7 +341,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
         )
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
-            lexupd_params={"steps": [], "schedule": {"k": 0}},
+            compression_params={"method": "drastic", "thresh": 1.0},
         )
         si, ai = 1, 1
         before = pop.agents[1].morphology.get_form(si, ai)
@@ -261,7 +357,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "scale_free", "seed": 3, "num_components": 2},
@@ -271,7 +367,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
         )
         pop2.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
-            lexupd_params={"steps": [], "schedule": {"k": 0}},
+            compression_params={"method": "drastic", "thresh": 1.0},
         )
         before_comps = nx.number_connected_components(pop2.graph)
         pop2.turnover(persistence="nonpersistent", rebuild_type="erdos_renyi", seed=13)
@@ -286,7 +382,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "scale_free", "seed": 10, "num_components": 1},
@@ -313,7 +409,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=3,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={
@@ -360,7 +456,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             utterance_length=2,
             agent_params={
                 "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
                 "contact_policy_params": {"method": "broadcast"},
             },
             network_params={"kind": "scale_free", "seed": 21, "num_components": 2},
