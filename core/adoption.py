@@ -30,6 +30,21 @@ class AdoptionPolicy(ABC):
     def __call__(self, *args, **kwargs) -> bool: ...
 
 
+def _create_slot_proportion_weighting(
+        policy: AdoptionPolicy,
+        listener: Agent,
+        stem_index: int,
+        form: str,
+) -> float:
+    if policy.slot_proportion_weighting:
+        s_prop, a_prop = listener.morphology.stem_affix_proportion(
+            stem_index=int(stem_id),
+            form=current,
+        )
+        return (1 - s_prop) * (1 - a_prop)
+    return 1.0
+
+
 class BernoulliAdoption(AdoptionPolicy):
     """Per-token probability; here consumed from listener.inbox in batch."""
 
@@ -75,6 +90,12 @@ class BernoulliAdoption(AdoptionPolicy):
                 current = listener.morphology.get_form(int(stem_id), int(slot_id))
                 if f != current:
                     is_novel = (int(stem_id), int(slot_id), f) not in seen
+                    weighting = _create_slot_proportion_weighting(
+                        policy=self,
+                        listener=listener,
+                        stem_index=int(stem_id),
+                        form=current,
+                    )
                     p_eff = min(
                         1.0,
                         max(
@@ -82,17 +103,7 @@ class BernoulliAdoption(AdoptionPolicy):
                             float(self.p)
                             * ((1.0 + self.novelty) if is_novel else (1.0 - self.novelty)),
                         ),
-                    )
-                    # s_prop, a_prop = listener.morphology.stem_affix_proportion(
-                    #    stem_index=int(stem_id),
-                    #    form=current,
-                    # )
-                    # TODO(rws): If proportional is set, and stem_form_is_target
-                    # or affix_form_is_target is set, make the adoption
-                    # proportional to the inverse of the proportion. Basically
-                    # we want to favor adoptions that are biased towards
-                    # elements that occupy fewer slots, whereas those occupying
-                    # more slots are discouraged.
+                    ) * weighting
                     adopted = p_eff > 0.0 and random.random() < p_eff
                     record_stats = getattr(listener, "record_adoption_stats", None)
                     if callable(record_stats):
@@ -159,17 +170,13 @@ class DegreeAdoption(AdoptionPolicy):
                 current = listener.morphology.get_form(int(stem_id), int(slot_id))
                 if str(form) != current:
                     speaker_degree = len(getattr(speaker, "other_agents", []) or [])
-                    # s_prop, a_prop = listener.morphology.stem_affix_proportion(
-                    #    stem_index=int(stem_id),
-                    #    form=current,
-                    # )
-                    # TODO(rws): If proportional is set, and stem_form_is_target
-                    # or affix_form_is_target is set, make the adoption
-                    # proportional to the inverse of the proportion. Basically
-                    # we want to favor adoptions that are biased towards
-                    # elements that occupy fewer slots, whereas those occupying
-                    # more slots are discouraged.
-                    p_eff = min(1.0, self.p * max(0, speaker_degree))
+                    weighting = _create_slot_proportion_weighting(
+                        policy=self,
+                        listener=listener,
+                        stem_index=int(stem_id),
+                        form=current,
+                    )
+                    p_eff = min(1.0, self.p * max(0, speaker_degree)) * weighting
                     if p_eff > 0 and random.random() < p_eff:
                         stem_change = (
                             listener.morphology.stem_list[int(stem_id)]
