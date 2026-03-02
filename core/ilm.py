@@ -6,33 +6,37 @@ from core.agent import Agent
 
 
 class LearnerFunction:
-    """Base learner: copy parent's morphology into the child.
+    """Base learner: copy mentor's morphology into the learner.
 
     Default behavior is intentionally simple and robust: deep-copy the
-    parent's morphology so learners start with a complete grammar.
+    mentor's morphology so learners start with a complete grammar.
     """
 
     def __call__(
         self,
-        parent: Agent,
-        child: Agent,
+        mentor: Agent,
+        learner: Agent,
         *,
-        parents: Optional[List[Agent]] = None,
+        mentors: Optional[List[Agent]] = None,
         **kwargs,
     ) -> None:
-        child.morphology = deepcopy(parent.morphology)
+        learner.morphology = deepcopy(mentor.morphology)
 
 
 class RandomFromKLearner(LearnerFunction):
-    """Mix morphology from k parents.
+    """Mix morphology from k mentors.
 
-    When ``parents`` is provided and non-empty, builds a mixed morphology.
-    Otherwise falls back to copying ``parent``.
+    When ``mentors`` is provided and non-empty, builds a mixed morphology.
+    Otherwise falls back to copying ``mentor``.
 
-    mix: "per_form" (default) – for each (stem, affix) cell, pick one parent
+    Works with mentorship.max_path_distance: when that is set, the mentors list
+    is pre-filtered to nodes within path distance of the learner's anchor, so
+    contributions from distant mentors are suppressed.
+
+    mix: "per_form" (default) – for each (stem, affix) cell, pick one mentor
          at random and copy that form.
-         "per_paradigm" – for each stem/lexeme, pick one parent at random and
-         copy that parent's entire paradigm (all affix forms for that stem).
+         "per_paradigm" – for each stem/lexeme, pick one mentor at random and
+         copy that mentor's entire paradigm (all affix forms for that stem).
     """
 
     def __init__(
@@ -47,18 +51,18 @@ class RandomFromKLearner(LearnerFunction):
 
     def __call__(
         self,
-        parent: Agent,
-        child: Agent,
+        mentor: Agent,
+        learner: Agent,
         *,
-        parents: Optional[List[Agent]] = None,
+        mentors: Optional[List[Agent]] = None,
         **kwargs,
     ) -> None:
-        sources = [parent]
-        if parents and len(parents) > 0:
-            sources = parents
+        sources = [mentor]
+        if mentors and len(mentors) > 0:
+            sources = mentors
 
         if len(sources) == 1:
-            child.morphology = deepcopy(sources[0].morphology)
+            learner.morphology = deepcopy(sources[0].morphology)
             return
 
         base = deepcopy(sources[0].morphology)
@@ -76,7 +80,7 @@ class RandomFromKLearner(LearnerFunction):
                     form = donor.morphology.word_forms[stem].forms[ai]
                     base.word_forms[stem].set_form(ai, form, reset_signature=True)
         base._compute_signatures_and_paradigms()
-        child.morphology = base
+        learner.morphology = base
 
 
 _POLICY_REGISTRY: dict[str, type] = {

@@ -1,19 +1,27 @@
 ilm:
   enabled: true
   ticks_per_generation: 5
-  utterances_per_learner: 200
+  # No learner-mentor communication; morphology inherited at instantiation via random_from_k
 
   network:
     persistence: rebuild
     rebuild_type: scale_free
 
   mentorship:
-    mode: connected
+    mode: random_from_k   # or connected, random, one_to_one
     k: 2
     require_anchor: true
+    # Suppression (both require anchor):
+    # max_path_distance: 2              # hard cutoff: exclude mentors beyond 2 hops
+    # distance_suppression: linear       # or exponential; soft weight by distance
+    # distance_decay: 1.0                # linear: 1/(1+decay*d); exp: exp(-decay*d)
+
+  learner:
+    method: random_from_k
+    mix: per_form
+    seed: null
 
   learners:
-    blank_init: true
     adoption_policy:
       method: bernoulli
       p: 1.0

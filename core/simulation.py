@@ -50,7 +50,8 @@ class Simulation:
     _ilm_ticks_per_generation : int
         Number of ticks per generation rollover when ILM is active.
     _ilm_utterances : int
-        Number of utterances mentors deliver to learners each tick under ILM.
+        (Deprecated) Previously: utterances per tick. ILM now uses morphology
+        inheritance only at instantiation; no learner-mentor communication.
     _ilm_tick_in_generation : int
         Tick counter within the current generation under ILM.
 
@@ -138,9 +139,9 @@ class Simulation:
         for idx in plan["refine_order"]:
             self.population.agents[idx].perform_scheduled_compression()
 
-        # ILM per-tick delivery and generation rollover
+        # ILM per-tick generation rollover (no learner-mentor communication;
+        # learners receive morphology only at instantiation via random_from_k)
         if self._ilm_cfg:
-            self.population.deliver_to_learners(self._ilm_utterances)
             self._ilm_tick_in_generation += 1
             if self._ilm_tick_in_generation >= self._ilm_ticks_per_generation:
                 self.population.generation_turnover()
