@@ -1,6 +1,6 @@
-import random
-from typing import List, Optional, Dict
 import math
+import random
+from typing import Dict, List, Optional
 from collections import defaultdict
 
 import networkx as nx
@@ -28,12 +28,12 @@ class Population:
     Parameters
     ----------
     num_agents : int
-        Number of adult agents (graph nodes) in the population.
+        Number of mentor agents (graph nodes) in the population.
     utterance_length : int
         Number of forms produced per utterance by an agent.
     agent_params : dict
         Parameters forwarded to ``core.agent.Agent`` construction (e.g., adoption
-        and compression policies for adults).
+        and compression policies for mentors).
     network_params : dict
         Graph configuration passed to network construction utilities
         (e.g., kind, density, preferential attachment settings).
@@ -50,28 +50,30 @@ class Population:
     Attributes
     ----------
     agents : List[core.agent.Agent]
-        Adult agents that occupy graph nodes.
+        Mentor agents that occupy graph nodes.
     graph : networkx.Graph
-        The social network connecting adult agents.
+        The social network connecting mentor agents.
     ilm_params : dict | None
         Intergenerational learning configuration if provided.
     learners : List[core.agent.Agent]
         Off-graph learner cohort created during ILM phases.
     mentor_map : Dict[int, List[int]]
-        Maps learner index to a list of adult mentor indices.
+        Maps learner index to a list of mentor agent indices.
     anchor_map : Dict[int, int]
-        Maps learner index to its anchoring adult (used in persistent turnover).
+        Maps learner index to its anchoring mentor (used in persistent turnover).
 
     Behavior
     --------
-    - ``build_learners(...)``: creates learners with blank morphologies structurally
-      matching their anchors (optionally with their own compression cadence).
-    - ``assign_mentors(mode, k, require_anchor, seed)``: assigns mentors per
-      learner constrained by connected components; modes include ``connected``,
-      ``random``, and ``one_to_one``.
-    - ``deliver_to_learners(utterances)``: mentors produce samples; learners hear,
-      adopt, and compress their morphologies.
-    - ``turnover(persistence, rebuild_type, seed)``: replaces adults with learners
+    - ``build_learners(...)``: creates learners with morphologies inherited from
+      mentors via the learner function (e.g., random_from_k). No learner-mentor
+      communication; morphology is set at instantiation only.
+    - ``assign_mentors(mode, k, require_anchor, seed, max_path_distance,
+      distance_suppression, distance_decay)``: assigns mentors per learner.
+      Modes: ``connected``, ``random``, ``one_to_one``, ``random_from_k``.
+      ``random_from_k`` selects k agents arbitrarily at random from the component
+      (anchor optional). Suppression: ``max_path_distance`` (hard cutoff) or
+      ``distance_suppression`` (linear/exponential). Both require anchor.
+    - ``turnover(persistence, rebuild_type, seed)``: replaces mentors with learners
       (anchored when persistent). In non-persistent mode, rewires edges within
       existing components and recomputes component labels.
     - ``split(num_components, ...)`` / ``merge(...)``: mutate the social graph,
@@ -116,7 +118,7 @@ class Population:
         )
         self.ilm_params = kwargs.get("ilm_params", None)
         self.semantics_params = kwargs.get("semantics_params", None)
-        # Initialize learner (defaults to base copy-parent behavior)
+        # Initialize learner (defaults to base copy-mentor behavior)
         if self.ilm_params:
             self.learner = make_learner(self.ilm_params.get("learner", {}))
         else:
@@ -192,16 +194,18 @@ class Population:
         compression_interval: int = 1,
         compression_start: int = 0,
     ) -> None:
-        """Instantiate a cohort of learners (off-graph) with blank morphologies.
+        """Instantiate a cohort of learners (off-graph) with morphologies from mentors.
 
-        Defaults: num_learners == number of adults; policies fall back to adults'.
+        Morphology is inherited via the learner function (e.g., random_from_k) from
+        mentor_map. No learner-mentor communication; morphology is set at instantiation.
+        Defaults: num_learners == number of mentors.
         """
         n = self.num_agents
         self.learners = []
         for i in range(n):
-            # Anchor adult by index if sizes match; else wrap-around
-            adult = self.agents[i % len(self.agents)]
-            m_blank = util_make_blank_morphology_like(adult.morphology)
+            # Anchor mentor by index if sizes match; else wrap-around
+            mentor = self.agents[i % len(self.agents)]
+            m_blank = util_make_blank_morphology_like(mentor.morphology)
             learner = Agent(
                 idx=len(self.agents) + i,  # off-graph index space
                 morphology=m_blank,
@@ -211,12 +215,12 @@ class Population:
                 compression_interval=compression_interval,
                 compression_start=compression_start,
             )
-            # Apply learner function: copy or inherit from parent(s)
-            mentors = [
+            # Apply learner function: copy or inherit from mentor(s)
+            mentors_list = [
                 self.agents[midx]
                 for midx in self.mentor_map.get(i, [i % len(self.agents)])
             ]
-            self.learner(parent=adult, child=learner, parents=mentors)
+            self.learner(mentor=mentor, learner=learner, mentors=mentors_list)
             self.learners.append(learner)
 
     def _component_map(self) -> Dict[int, List[int]]:
@@ -240,32 +244,65 @@ class Population:
         require_anchor: bool = True,
         seed: Optional[int] = None,
         n: Optional[int] = None,
+        max_path_distance: Optional[int] = None,
+        distance_suppression: Optional[str] = None,
+        distance_decay: float = 1.0,
     ) -> None:
         """Assign mentors for each learner, constrained within components.
 
-        mode: "connected" | "random" | "one_to_one"
+        mode: "connected" | "random" | "one_to_one" | "random_from_k"
+            - connected: neighbors of anchor
+            - random: anchor + (k-1) random from component
+            - one_to_one: just the anchor
+            - random_from_k: k agents arbitrarily at random from component (anchor
+              optional; if anchored, one learner per mentor)
         n: if provided, use this many learner slots (allows running before learners exist).
+
+        Suppression (both require anchor; "distance from what"):
+            - max_path_distance: hard cutoff; exclude mentors beyond this path distance.
+            - distance_suppression: "cutoff" | "linear" | "exponential" – soft suppression
+              by distance. "cutoff" uses max_path_distance. "linear": weight=1/(1+decay*d).
+              "exponential": weight=exp(-decay*d). distance_decay tunes the falloff.
         """
         num = n if n is not None else len(self.learners)
         if num <= 0:
             return
         mode = str(mode).lower()
         k = max(1, int(k))
+        # Any suppression requires an anchor (distance is measured from anchor)
+        using_suppression = (
+            (max_path_distance is not None and max_path_distance >= 0)
+            or (distance_suppression is not None and str(distance_suppression).lower() != "none")
+        )
+        if using_suppression:
+            require_anchor = True
         rng = random.Random(seed)
         comps = net.component_nodes(self.graph)
-        adult_to_comp = net.node_to_component(self.graph)
+        mentor_to_comp = net.node_to_component(self.graph)
         self.mentor_map = {}
         self.anchor_map = {}
         for i in range(num):
             anchor = i % len(self.agents)
+            self.anchor_map[i] = anchor  # always set for turnover (which agent this learner replaces)
             mentors = []
-            # assigning a specific agent index to the learner
             if require_anchor:
                 mentors.append(anchor)
-                self.anchor_map[i] = anchor
-            comp_id = adult_to_comp.get(anchor, 0)
+            comp_id = mentor_to_comp.get(anchor, 0)
             comp_nodes = comps.get(comp_id, [anchor])
-            if k > len(mentors):
+            if mode == "random_from_k":
+                # Select k agents arbitrarily at random from component
+                pool = list(comp_nodes)
+                rng.shuffle(pool)
+                if require_anchor:
+                    # Ensure anchor in set, then add k-1 others
+                    chosen = [anchor]
+                    for nid in pool:
+                        if nid not in chosen and len(chosen) < k:
+                            chosen.append(nid)
+                    mentors = chosen[:k]
+                else:
+                    mentors = pool[:k]
+            elif k > len(mentors):
                 need = k - len(mentors)
                 if mode == "connected":
                     nbrs = net.neighbors_within_component(self.graph, anchor)
@@ -279,6 +316,34 @@ class Population:
                     extra = []
                 mentors.extend(extra)
             mentors = list(dict.fromkeys(mentors))
+            if not mentors:
+                mentors = [anchor]
+            # Apply suppression (requires anchor)
+            if using_suppression and require_anchor:
+                supp = str(distance_suppression or "cutoff").lower()
+                if supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
+                    nearby = set(net.nodes_within_path_distance(
+                        self.graph, anchor, int(max_path_distance)
+                    ))
+                    mentors = [m for m in mentors if m in nearby]
+                elif supp in ("linear", "exponential"):
+                    dists = net.node_distances_from(self.graph, anchor)
+                    decay = max(1e-9, float(distance_decay))
+                    pool = [n for n in comp_nodes if n != anchor]
+                    weights = []
+                    for m in pool:
+                        d = dists.get(m, 999)
+                        if supp == "linear":
+                            w = 1.0 / (1.0 + decay * d)
+                        else:
+                            w = math.exp(-decay * d)
+                        weights.append(w)
+                    total = sum(weights)
+                    if total > 0 and pool:
+                        probs = [w / total for w in weights]
+                        extra = list(rng.choices(pool, weights=probs, k=min(k - 1, len(pool))))
+                        mentors = [anchor] + extra[: k - 1]
+                    # else keep mentors as-is (anchor + whatever we had)
             if not mentors:
                 mentors = [anchor]
             self.mentor_map[i] = mentors
@@ -298,7 +363,7 @@ class Population:
             "compression_start",
             self.agent_params.get("compression_start", 0),
         )
-        # Assign mentors before building learners so random_from_k can inherit from k parents
+        # Assign mentors before building learners so random_from_k can inherit from k mentors
         mentorship = dict(self.ilm_params.get("mentorship", {}))
         self.assign_mentors(n=self.num_agents, **mentorship)
         self.build_learners(
@@ -318,20 +383,10 @@ class Population:
         self.add_learners()
 
     def deliver_to_learners(self, utterances: int) -> None:
-        for i, learner in enumerate(self.learners):
-            mentors = self.mentor_map.get(i, [i % len(self.agents)])
-            for midx in mentors:
-                speaker = self.agents[midx]
-                samples = speaker.morphology.random_generation(utterances)
-                for stem_idx, aff_idx, form in samples:
-                    learner.hear(
-                        speaker=speaker,
-                        stem_index=int(stem_idx),
-                        affix_index=int(aff_idx),
-                        form=str(form),
-                    )
-            learner.adopt_heard()
-            learner.compress()
+        """Deprecated: learner-mentor communication disabled. Morphology is inherited
+        at instantiation only via the learner function (e.g., random_from_k).
+        This method is a no-op; kept for backward compatibility."""
+        pass
 
     def turnover(
         self,
@@ -339,13 +394,15 @@ class Population:
         rebuild_type: Optional[str] = None,
         seed: Optional[int] = None,
     ) -> None:
+        """Replace mentor agents with learners. Learners are created with morphology
+        from mentors at instantiation; they immediately replace mentors every n generations."""
         if str(persistence).lower() == "persistent":
-            # Replace adult morphologies at anchor positions if available; else by index
+            # Replace mentor morphologies at anchor positions if available; else by index
             for i, lr in enumerate(self.learners):
                 tgt = self.anchor_map.get(i, i % len(self.agents))
                 self.agents[tgt].morphology = lr.morphology
         else:
-            # Replace adults by index, then rewire within each existing component
+            # Replace mentors by index, then rewire within each existing component
             for i, lr in enumerate(self.learners):
                 if i < len(self.agents):
                     self.agents[i].morphology = lr.morphology
@@ -511,7 +568,7 @@ class Population:
         print(f"\tApplied cascade to {len(selected_agents)} agents")
 
     def _select_agents(self, strategy, params: dict, seed: int = None) -> List[int]:
-        """Select a subset of adult agents by strategy.
+        """Select a subset of mentor agents by strategy.
 
         Supported strategies (string):
         - "all"

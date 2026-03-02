@@ -461,6 +461,39 @@ def rebuild_within_components(
     return G_new
 
 
+def node_distances_from(
+    G: nx.Graph,
+    focus_node: int,
+) -> Dict[int, int]:
+    """Return mapping node -> shortest path distance from focus_node.
+
+    Only includes reachable nodes (same component). focus_node has distance 0.
+    """
+    try:
+        lengths = nx.single_source_shortest_path_length(G, focus_node)
+    except (nx.NetworkXError, nx.NodeNotFound):
+        return {focus_node: 0}
+    return dict(lengths)
+
+
+def nodes_within_path_distance(
+    G: nx.Graph,
+    focus_node: int,
+    max_distance: int,
+) -> List[int]:
+    """Return nodes within (inclusive) max_distance hops of focus_node.
+
+    Uses shortest path length. Only includes reachable nodes (same component).
+    """
+    if max_distance < 0:
+        return []
+    try:
+        lengths = nx.single_source_shortest_path_length(G, focus_node)
+    except (nx.NetworkXError, nx.NodeNotFound):
+        return [focus_node]
+    return sorted([n for n, d in lengths.items() if d <= max_distance])
+
+
 def sample_component_nodes(
     G: nx.Graph,
     focus_node_idx: int,
