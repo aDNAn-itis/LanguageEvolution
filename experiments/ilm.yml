@@ -4,7 +4,7 @@ ilm:
 
   network:
     persistence: rebuild
-    rebuild_type: scale_free
+    # kind/kind_params inherited from population.network_params
 
   mentorship:
     mode: random_from_k   # or connected, random, one_to_one

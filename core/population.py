@@ -73,9 +73,9 @@ class Population:
       ``random_from_k`` selects k agents arbitrarily at random from the component
       (anchor optional). Suppression: ``max_path_distance`` (hard cutoff) or
       ``distance_suppression`` (linear/exponential). Both require anchor.
-    - ``turnover(persistence, rebuild_type, seed)``: replaces mentors with learners
-      (anchored when persistent). In non-persistent mode, rewires edges within
-      existing components and recomputes component labels.
+    - ``turnover(persistence, seed)``: replaces mentors with learners (anchored when
+      persistent). In non-persistent mode, rewires edges within existing components
+      using kind/kind_params from network_params.
     - ``split(num_components, ...)`` / ``merge(...)``: mutate the social graph,
       resynchronize agent connections, and recompute components.
     - ``recompute_components()``: sets ``Agent.component`` from explicit node
@@ -382,7 +382,9 @@ class Population:
             attach_semantics_to_population(self, dim=dim, seed=seed_val)
 
     def generation_turnover(self) -> None:
-        self.turnover(**self.ilm_params["network"])
+        net_cfg = {k: v for k, v in self.ilm_params.get("network", {}).items()
+                   if k != "rebuild_type"}
+        self.turnover(**net_cfg)
         self.add_learners()
 
     def turnover(
@@ -403,12 +405,14 @@ class Population:
             for i, lr in enumerate(self.learners):
                 if i < len(self.agents):
                     self.agents[i].morphology = lr.morphology
-            # Rebuild edges per current connected component to preserve component count/IDs
+            # Rebuild edges per current connected component; inherit kind/kind_params from network_params
             kind = str(rebuild_type or self.network_params.get("kind", "scale_free"))
+            kind_params = dict(self.network_params.get("kind_params", {}) or {})
             self.graph = net.rebuild_within_components(
                 self.graph,
                 kind=kind,
                 seed=seed,
+                kind_params=kind_params,
             )
             self._sync_agents_with_graph(self.agents, self.graph)
             self.recompute_components()
