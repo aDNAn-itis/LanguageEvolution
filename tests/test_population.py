@@ -191,9 +191,9 @@ class PopulationRealNetworkTester(absltest.TestCase):
             self.assertEqual(mentors, [lid])  # one_to_one: learner i gets agent i
 
     def test_assign_mentors_max_path_distance(self):
-        """max_path_distance restricts mentors to nodes within that path distance of anchor."""
+        """max_path_distance zeroes donor weights beyond that path distance."""
         logging.info("test_assign_mentors_max_path_distance()")
-        # Line graph 0--1--2--3: anchor 0, max_path_distance=1 -> only 0,1
+        # Line graph 0--1--2--3: anchor 0, max_path_distance=1 -> only 0,1 keep donor weight.
         pop = Population(
             num_agents=4,
             utterance_length=2,
@@ -213,14 +213,16 @@ class PopulationRealNetworkTester(absltest.TestCase):
         pop._sync_agents_with_graph(pop.agents, pop.graph)
         pop.recompute_components()
         pop.assign_mentors(n=4, mode="random", k=4, require_anchor=True, seed=7)
-        # Without filter, learner 0 could have mentors from entire component
         pop.assign_mentors(n=4, mode="random", k=4, require_anchor=True, seed=7, max_path_distance=1)
-        # For anchor 0, only nodes 0,1 are within distance 1
-        self.assertIn(0, pop.mentor_map[0])
-        for m in pop.mentor_map[0]:
-            self.assertIn(m, {0, 1})
-        self.assertNotIn(2, pop.mentor_map[0])
-        self.assertNotIn(3, pop.mentor_map[0])
+        mentors = pop.mentor_map[0]
+        weights = pop.mentor_weight_map[0]
+        self.assertEqual(len(mentors), 4)
+        self.assertEqual(len(weights), len(mentors))
+        by_mentor = {m: w for m, w in zip(mentors, weights)}
+        self.assertGreater(by_mentor.get(0, 0.0), 0.0)
+        self.assertGreater(by_mentor.get(1, 0.0), 0.0)
+        self.assertEqual(by_mentor.get(2, 0.0), 0.0)
+        self.assertEqual(by_mentor.get(3, 0.0), 0.0)
 
     def test_assign_mentors_random_mode(self):
         """random selects k agents (anchor + k-1 random) from component."""
@@ -318,6 +320,52 @@ class PopulationRealNetworkTester(absltest.TestCase):
         for lid, mentors in pop.mentor_map.items():
             allowed = {lid} | set(net.neighbors_within_component(pop.graph, lid))
             self.assertTrue(set(mentors).issubset(allowed))
+
+    def test_cutoff_suppression_applies_at_mixing_time(self):
+        """Cutoff suppression can keep mentor list broad but force donor choice to anchor."""
+        logging.info("test_cutoff_suppression_applies_at_mixing_time()")
+        pop = Population(
+            num_agents=4,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1, "mix": "per_form"}},
+        )
+        base = pop.agents[0].morphology
+        for aid, ag in enumerate(pop.agents):
+            for si, stem in enumerate(base.stem_list):
+                for ai in range(len(base.affix_list)):
+                    ag.morphology.set_form(si, ai, f"{stem}_M{aid}_{ai}")
+
+        pop.assign_mentors(
+            n=4,
+            mode="random",
+            k=4,
+            seed=7,
+            max_path_distance=0,
+        )
+        for lid in range(4):
+            self.assertEqual(len(pop.mentor_map[lid]), 4)
+            self.assertEqual(len(pop.mentor_weight_map[lid]), 4)
+
+        pop.build_learners(
+            adoption_params={"method": "bernoulli", "p": 0.0},
+            compression_params={"method": "drastic", "thresh": 1.0},
+        )
+
+        for lid, lr in enumerate(pop.learners):
+            for si in range(len(base.stem_list)):
+                for ai in range(len(base.affix_list)):
+                    self.assertEqual(
+                        lr.morphology.get_form(si, ai),
+                        pop.agents[lid].morphology.get_form(si, ai),
+                    )
 
     def test_assign_mentors_distance_suppression_distinct_k(self):
         """Suppressed mentor sampling should return distinct mentors up to k."""

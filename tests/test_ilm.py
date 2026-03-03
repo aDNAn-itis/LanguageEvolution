@@ -186,6 +186,33 @@ class LearnerTester(absltest.TestCase):
             )
             self.assertGreater(diff, 0, f"Learner should differ from mentor {ment.idx}")
 
+    def test_weighted_per_form_uses_mentor_weights(self) -> None:
+        """mentor_weights bias donor choice during per_form mixing."""
+        logging.info("test_weighted_per_form_uses_mentor_weights()")
+        base = make_small_morph()
+        m0 = make_agent(0, base)
+        m1 = make_agent(1, base)
+        m2 = make_agent(2, base)
+        for si, stem in enumerate(base.stem_list):
+            for ai in range(len(base.affix_list)):
+                m0.morphology.set_form(si, ai, f"{stem}_W0_{ai}")
+                m1.morphology.set_form(si, ai, f"{stem}_W1_{ai}")
+                m2.morphology.set_form(si, ai, f"{stem}_W2_{ai}")
+        learner_ag = make_agent(99, base)
+        learner_fn = make_learner({"seed": 123, "mix": "per_form"})
+        learner_fn(
+            m0,
+            learner_ag,
+            mentors=[m0, m1, m2],
+            mentor_weights=[1.0, 0.0, 0.0],
+        )
+        for si in range(len(base.stem_list)):
+            for ai in range(len(base.affix_list)):
+                self.assertEqual(
+                    learner_ag.morphology.get_form(si, ai),
+                    m0.morphology.get_form(si, ai),
+                )
+
     def test_random_per_paradigm_inherits_whole_paradigm(self) -> None:
         """per_paradigm: each stem's full paradigm comes from one mentor."""
         logging.info("test_random_per_paradigm_inherits_whole_paradigm()")

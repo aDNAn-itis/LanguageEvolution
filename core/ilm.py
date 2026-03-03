@@ -30,6 +30,7 @@ class LearnerFunction:
         learner: Agent,
         *,
         mentors: Optional[List[Agent]] = None,
+        mentor_weights: Optional[List[float]] = None,
         **kwargs,
     ) -> None:
         sources = [mentor]
@@ -40,10 +41,21 @@ class LearnerFunction:
             learner.morphology = deepcopy(sources[0].morphology)
             return
 
+        weights: Optional[List[float]] = None
+        if mentor_weights and len(mentor_weights) == len(sources):
+            safe_weights = [max(0.0, float(w)) for w in mentor_weights]
+            if sum(safe_weights) > 0.0:
+                weights = safe_weights
+
+        def choose_donor() -> Agent:
+            if weights is not None:
+                return self._rng.choices(sources, weights=weights, k=1)[0]
+            return self._rng.choice(sources)
+
         base = deepcopy(sources[0].morphology)
         if self._mix == "per_paradigm":
             for stem in base.word_forms:
-                donor = self._rng.choice(sources)
+                donor = choose_donor()
                 donor_wf = donor.morphology.word_forms[stem]
                 base.word_forms[stem].set_forms(
                     list(donor_wf.forms), reset_signature=True
@@ -51,7 +63,7 @@ class LearnerFunction:
         else:
             for stem in base.word_forms:
                 for ai in range(len(base.word_forms[stem].forms)):
-                    donor = self._rng.choice(sources)
+                    donor = choose_donor()
                     form = donor.morphology.word_forms[stem].forms[ai]
                     base.word_forms[stem].set_form(ai, form, reset_signature=True)
         base._compute_signatures_and_paradigms()

@@ -7,7 +7,6 @@ import networkx as nx
 
 import core.network as net
 from core.agent import Agent
-import random
 from core.ilm import make_learner
 from core.semantics import attach_semantics_to_population
 from core.population_utils import (
@@ -59,6 +58,9 @@ class Population:
         Off-graph learner cohort created during ILM phases.
     mentor_map : Dict[int, List[int]]
         Maps learner index to a list of mentor agent indices.
+    mentor_weight_map : Dict[int, List[float]]
+        Maps learner index to donor-sampling weights aligned to mentor_map.
+        Used by learner morphology mixing (per_form / per_paradigm).
     anchor_map : Dict[int, int]
         Maps learner index to its anchoring mentor (used in persistent turnover).
 
@@ -71,8 +73,8 @@ class Population:
       distance_suppression, distance_decay)``: assigns mentors per learner.
       Modes: ``connected``, ``random``, ``one_to_one``.
       ``random`` selects k agents (anchor + k-1 random from component).
-      (anchor optional). Suppression: ``max_path_distance`` (hard cutoff) or
-      ``distance_suppression`` (linear/exponential). Both require anchor.
+      Suppression parameters compute donor weights from anchor distance and
+      are applied during form/paradigm mixing (not mentor-list membership).
     - ``turnover(persistence, seed)``: replaces mentors with learners (anchored when
       persistent). In non-persistent mode, rewires edges within existing components
       using kind/kind_params from network_params.
@@ -133,6 +135,7 @@ class Population:
         self.recompute_components()
         self.learners = []
         self.mentor_map = {}
+        self.mentor_weight_map = {}
         self.anchor_map = {}
 
         # Optional semantics: attach a shared space if provided
@@ -224,7 +227,13 @@ class Population:
                 self.agents[midx]
                 for midx in self.mentor_map.get(i, [i])
             ]
-            self.learner(mentor=mentor, learner=learner, mentors=mentors_list)
+            mentor_weights = self.mentor_weight_map.get(i)
+            self.learner(
+                mentor=mentor,
+                learner=learner,
+                mentors=mentors_list,
+                mentor_weights=mentor_weights,
+            )
             self.learners.append(learner)
 
     def _component_map(self) -> Dict[int, List[int]]:
@@ -262,11 +271,11 @@ class Population:
         n: if provided, use this many learner slots (allows running before learners exist).
 
         Suppression (both require anchor; "distance from what"):
-            - max_path_distance: hard cutoff; exclude mentors beyond this path distance.
-            - distance_suppression: "cutoff" | "linear" | "exponential" – soft suppression
+            - max_path_distance: hard cutoff for donor weight (distance > threshold gets weight 0).
+            - distance_suppression: "cutoff" | "linear" | "exponential" donor weighting
               by distance. "cutoff" uses max_path_distance. "linear": weight=1/(1+decay*d).
               "exponential": weight=exp(-decay*d). distance_decay tunes the falloff.
-            Suppression is applied within the candidate mentor pool defined by mode.
+            Suppression affects per-form/per-paradigm donor choice, not mentor list membership.
         """
         num = n if n is not None else len(self.learners)
         if num <= 0:
@@ -288,38 +297,10 @@ class Population:
         )
         rng = random.Random(seed)
 
-        def weighted_sample_without_replacement(
-            pool: List[int], weights: List[float], count: int
-        ) -> List[int]:
-            """Weighted sampling without replacement (distinct mentors)."""
-            items = [
-                (node, max(0.0, float(w)))
-                for node, w in zip(pool, weights)
-            ]
-            selected: List[int] = []
-            need = min(max(0, int(count)), len(items))
-            for _ in range(need):
-                total = sum(w for _, w in items)
-                if total <= 0.0:
-                    remaining = [node for node, _ in items]
-                    rng.shuffle(remaining)
-                    selected.extend(remaining[: need - len(selected)])
-                    break
-                draw = rng.random() * total
-                acc = 0.0
-                pick_idx = len(items) - 1
-                for idx, (_, w) in enumerate(items):
-                    acc += w
-                    if draw <= acc:
-                        pick_idx = idx
-                        break
-                node, _ = items.pop(pick_idx)
-                selected.append(node)
-            return selected
-
         comps = net.component_nodes(self.graph)
         mentor_to_comp = net.node_to_component(self.graph)
         self.mentor_map = {}
+        self.mentor_weight_map = {}
         self.anchor_map = {}
         for i in range(num):
             anchor = i  # 1:1: learner i replaces agent i
@@ -342,49 +323,38 @@ class Population:
             extra_count = max(0, k - 1)
             extras: List[int] = []
 
-            # Apply suppression inside the mode-defined pool.
-            supp = str(distance_suppression or "cutoff").lower()
-            dists = net.node_distances_from(self.graph, anchor) if using_suppression else {}
-            if using_suppression and supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
-                max_d = int(max_path_distance)
-                candidate_pool = [
-                    n
-                    for n in candidate_pool
-                    if dists.get(n, 10**9) <= max_d
-                ]
-
             if extra_count > 0 and candidate_pool:
-                if using_suppression and supp in ("linear", "exponential"):
-                    decay = max(1e-9, float(distance_decay))
-                    weights = []
-                    for n in candidate_pool:
-                        d = dists.get(n, 10**9)
-                        if supp == "linear":
-                            w = 1.0 / (1.0 + decay * d)
-                        else:
-                            w = math.exp(-decay * d)
-                        weights.append(w)
-                    total = sum(weights)
-                    if total > 0:
-                        probs = [w / total for w in weights]
-                        extras = weighted_sample_without_replacement(
-                            candidate_pool,
-                            probs,
-                            min(extra_count, len(candidate_pool)),
-                        )
-                    else:
-                        shuffled = list(candidate_pool)
-                        rng.shuffle(shuffled)
-                        extras = shuffled[: min(extra_count, len(shuffled))]
-                else:
-                    shuffled = list(candidate_pool)
-                    rng.shuffle(shuffled)
-                    extras = shuffled[: min(extra_count, len(shuffled))]
+                shuffled = list(candidate_pool)
+                rng.shuffle(shuffled)
+                extras = shuffled[: min(extra_count, len(shuffled))]
 
             mentors = [anchor] + extras
             if not mentors:
                 mentors = [anchor]
+            mentor_weights = [1.0] * len(mentors)
+            if using_suppression:
+                supp = str(distance_suppression or "cutoff").lower()
+                dists = net.node_distances_from(self.graph, anchor)
+                if supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
+                    max_d = int(max_path_distance)
+                    mentor_weights = [
+                        1.0 if dists.get(m, 10**9) <= max_d else 0.0
+                        for m in mentors
+                    ]
+                elif supp in ("linear", "exponential"):
+                    decay = max(1e-9, float(distance_decay))
+                    mentor_weights = []
+                    for m in mentors:
+                        d = dists.get(m, 10**9)
+                        if supp == "linear":
+                            w = 1.0 / (1.0 + decay * d)
+                        else:
+                            w = math.exp(-decay * d)
+                        mentor_weights.append(w)
+            if sum(mentor_weights) <= 0.0:
+                mentor_weights = [1.0 if m == anchor else 0.0 for m in mentors]
             self.mentor_map[i] = mentors
+            self.mentor_weight_map[i] = mentor_weights
 
     def add_learners(self) -> None:
         # Learners use the same adoption/compression policies as mentors (agents).
@@ -454,6 +424,7 @@ class Population:
         # Clear learners for next generation
         self.learners = []
         self.mentor_map = {}
+        self.mentor_weight_map = {}
         self.anchor_map = {}
 
     def split(self, num_components: int, **kwargs) -> None:
