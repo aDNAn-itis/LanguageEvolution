@@ -12,6 +12,7 @@ import core.population as pop_mod
 from core.population import Population
 from core.agent import Agent
 import core.forms.morphology as morph
+from core.forms.utils import stem_and_affix, make_form
 from core.phonology.phonrules import Cascade
 
 
@@ -32,14 +33,14 @@ def make_small_morph() -> morph.Morphology:
 
 
 def alt_form(form: str) -> str:
-    base, suf = morph.stem_and_suffix(form)
-    return morph.make_form(base + "_ALT", suf)
+    base, suf = stem_and_affix(form)
+    return make_form(base + "_ALT", suf)
 
 
 # ------- Minimal scheduler & collector test doubles (keep real network) -------
 
 
-class TestScheduler:
+class SchedulerStub:
     """Deterministic scheduler: one emit group (all agents), configurable mode/order."""
 
     def __init__(
@@ -57,16 +58,16 @@ class TestScheduler:
         }
 
 
-def test_make_scheduler(*, kind: str, n: int, seed=None, **cfg) -> TestScheduler:
+def make_scheduler_stub(*, kind: str, n: int, seed=None, **cfg) -> SchedulerStub:
     # honor "update_mode" and optional "refine_order" from cfg
-    return TestScheduler(
+    return SchedulerStub(
         n=n,
         update_mode=cfg.get("update_mode", "barrier"),
         refine_order=cfg.get("refine_order"),
     )
 
 
-class TestCollector:
+class CollectorStub:
     """Records calls for assertions; no I/O."""
 
     def __init__(self, **kwargs):
@@ -122,8 +123,8 @@ class SimulationTester(absltest.TestCase):
         # Patch scheduler + collector in the simulation module under test.
         self._orig_make_sched = sim_mod.make_scheduler
         self._orig_collector = sim_mod.DataCollector
-        sim_mod.make_scheduler = test_make_scheduler
-        sim_mod.DataCollector = TestCollector
+        sim_mod.make_scheduler = make_scheduler_stub
+        sim_mod.DataCollector = CollectorStub
 
         # Patch ONLY the population_utils functions used inside core.population.
         self._orig_build = pop_mod.util_build_morphologies_with_cache
@@ -159,7 +160,7 @@ class SimulationTester(absltest.TestCase):
                         "method": "bernoulli",
                         "p": 1.0,
                     },  # adopt deterministically
-                    "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                    "compression_params": {"method": "drastic", "thresh": 1.0},
                     "contact_policy_params": {"method": "broadcast"},
                 },
                 # real network builder (complete graph for partner selection simplicity)
@@ -235,15 +236,15 @@ class SimulationTester(absltest.TestCase):
             pop.agents[2].morphology.get_form(stem_id, slot_id), changed_form
         )
 
-    def test_refine_order_invokes_lexicon_update_on_selected_agents(self):
-        """Agents listed in refine_order should have their pipeline invoked (counter++)."""
-        logging.info("test_refine_order_invokes_lexicon_update_on_selected_agents()")
+    def test_refine_order_invokes_compression_scheduler_on_selected_agents(self):
+        """Agents in refine_order should advance compression schedule; others should not."""
+        logging.info("test_refine_order_invokes_compression_scheduler_on_selected_agents()")
         sim = self._mk_sim(sched_mode="barrier", refine_order=[1, 2])
         pop = sim.population
 
-        c0 = pop.agents[0].lexicon_update.counter
-        c1 = pop.agents[1].lexicon_update.counter
-        c2 = pop.agents[2].lexicon_update.counter
+        c0 = pop.agents[0]._compression_tick
+        c1 = pop.agents[1]._compression_tick
+        c2 = pop.agents[2]._compression_tick
 
         # Make emission empty to avoid irrelevant adoption noise
         orig_pm = Agent.produce_messages
@@ -253,9 +254,9 @@ class SimulationTester(absltest.TestCase):
         finally:
             Agent.produce_messages = orig_pm
 
-        self.assertEqual(pop.agents[0].lexicon_update.counter, c0)  # not refined
-        self.assertEqual(pop.agents[1].lexicon_update.counter, c1 + 1)  # refined
-        self.assertEqual(pop.agents[2].lexicon_update.counter, c2 + 1)  # refined
+        self.assertEqual(pop.agents[0]._compression_tick, c0)  # not refined
+        self.assertEqual(pop.agents[1]._compression_tick, c1 + 1)  # refined
+        self.assertEqual(pop.agents[2]._compression_tick, c2 + 1)  # refined
 
     def test_events_split_then_merge(self):
         """Scheduled split/merge events mutate the network and component labels."""
@@ -280,7 +281,7 @@ class SimulationTester(absltest.TestCase):
                 "utterance_length": 1,
                 "agent_params": {
                     "adoption_params": {"method": "bernoulli", "p": 0.0},
-                    "lexicon_update_params": {"steps": [], "schedule": {"k": 0}},
+                    "compression_params": {"method": "drastic", "thresh": 1.0},
                     "contact_policy_params": {"method": "broadcast"},
                 },
                 "network_params": {
@@ -340,7 +341,7 @@ class SimulationTester(absltest.TestCase):
         """run() should report tick 0, then each step, then finalise."""
         logging.info("test_run_calls_collector_including_tick_zero_and_finalise()")
         sim = self._mk_sim(sched_mode="barrier")
-        self.assertIsInstance(sim.collector, TestCollector)
+        self.assertIsInstance(sim.collector, CollectorStub)
 
         sim.run()
         # ticks should include 0..iterations

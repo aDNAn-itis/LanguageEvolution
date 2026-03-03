@@ -36,10 +36,14 @@ def _create_slot_proportion_weighting(
         stem_index: int,
         form: str,
 ) -> float:
-    if policy.slot_proportion_weighting:
+    enabled = bool(
+        getattr(policy, "slot_proportional_weighting", False)
+        or getattr(policy, "slot_proportion_weighting", False)
+    )
+    if enabled:
         s_prop, a_prop = listener.morphology.stem_affix_proportion(
-            stem_index=int(stem_id),
-            form=current,
+            stem_index=int(stem_index),
+            form=str(form),
         )
         return (1 - s_prop) * (1 - a_prop)
     return 1.0
