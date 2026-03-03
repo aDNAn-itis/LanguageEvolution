@@ -186,9 +186,9 @@ class PopulationRealNetworkTester(absltest.TestCase):
                 self.assertEqual(comp_map[m], comp_map[anchor])
 
         # one_to_one: exactly the anchor
-        pop.assign_mentors(mode="one_to_one", k=1, require_anchor=True)
+        pop.assign_mentors(mode="one_to_one", k=1)
         for lid, mentors in pop.mentor_map.items():
-            self.assertEqual(mentors, [lid % len(pop.agents)])
+            self.assertEqual(mentors, [lid])  # one_to_one: learner i gets agent i
 
     def test_assign_mentors_max_path_distance(self):
         """max_path_distance restricts mentors to nodes within that path distance of anchor."""
@@ -242,17 +242,17 @@ class PopulationRealNetworkTester(absltest.TestCase):
             adoption_params={"method": "bernoulli", "p": 0.0},
             compression_params={"method": "drastic", "thresh": 1.0},
         )
-        # With anchor: one learner per mentor, k mentors from component
-        pop.assign_mentors(mode="random_from_k", k=3, require_anchor=True, seed=42)
+        # Anchor universal: learner i replaces agent i; k mentors from component
+        pop.assign_mentors(mode="random_from_k", k=3, seed=42)
         for lid, mentors in pop.mentor_map.items():
             self.assertEqual(len(mentors), 3)
-            self.assertIn(lid % len(pop.agents), mentors)  # anchor included
+            self.assertIn(lid, mentors)  # anchor (lid) always included
             for m in mentors:
                 self.assertIn(m, range(len(pop.agents)))
-        # Without anchor: k random from component (anchor still set for turnover)
-        pop.assign_mentors(mode="random_from_k", k=2, require_anchor=False, seed=43)
+        pop.assign_mentors(mode="random_from_k", k=2, seed=43)
         for lid, mentors in pop.mentor_map.items():
             self.assertEqual(len(mentors), 2)
+            self.assertIn(lid, mentors)
             for m in mentors:
                 self.assertIn(m, range(len(pop.agents)))
 
@@ -283,45 +283,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
         # Should have mentors; anchor required when using suppression
         for lid in range(4):
             self.assertIn(lid, pop.mentor_map)
-            self.assertIn(lid % 4, pop.mentor_map[lid])  # anchor present
-
-    def test_deliver_to_learners_and_clear_inboxes(self):
-        logging.info("test_deliver_to_learners_and_clear_inboxes()")
-        pop = Population(
-            num_agents=5,
-            utterance_length=3,
-            agent_params={
-                "adoption_params": {"method": "bernoulli", "p": 0.0},
-                "compression_params": {"method": "drastic", "thresh": 1.0},
-                "contact_policy_params": {"method": "broadcast"},
-            },
-            network_params={
-                "kind": "erdos_renyi",
-                "seed": 8,
-                "num_components": 1,
-                "kind_params": {"p": 0.5},
-            },
-            language_params={},
-            seed=22,
-            ilm_params={
-                "learner": {"method": "base"},
-                "learners": {
-                    "adoption_policy": {"method": "bernoulli", "p": 0.0},
-                    "compression_params": {"method": "drastic", "thresh": 0.6},
-                },
-                "mentorship": {
-                    "mode": "connected",
-                    "k": 2,
-                    "require_anchor": True,
-                    "seed": 5,
-                },
-                "network": {"persistence": "persistent"},
-            },
-        )
-        pop.add_learners()
-        pop.deliver_to_learners(utterances=4)
-        for lr in pop.learners:
-            self.assertEqual(sum(lr.inbox.values()), 0)
+            self.assertIn(lid, pop.mentor_map[lid])  # anchor (lid) always present
 
     def test_turnover_persistent_and_nonpersistent(self):
         logging.info("test_turnover_persistent_and_nonpersistent()")
@@ -346,7 +308,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
         si, ai = 1, 1
         before = pop.agents[1].morphology.get_form(si, ai)
         pop.learners[1].morphology.set_form(si, ai, alt_form(before))
-        pop.assign_mentors(mode="one_to_one", k=1, require_anchor=True)
+        pop.assign_mentors(mode="one_to_one", k=1)
         pop.turnover(persistence="persistent")
         self.assertEqual(pop.agents[1].morphology.get_form(si, ai), alt_form(before))
         self.assertEqual(pop.learners, [])

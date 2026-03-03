@@ -203,8 +203,7 @@ class Population:
         n = self.num_agents
         self.learners = []
         for i in range(n):
-            # Anchor mentor by index if sizes match; else wrap-around
-            mentor = self.agents[i % len(self.agents)]
+            mentor = self.agents[i]  # 1:1: learner i anchored to agent i
             m_blank = util_make_blank_morphology_like(mentor.morphology)
             learner = Agent(
                 idx=len(self.agents) + i,  # off-graph index space
@@ -218,7 +217,7 @@ class Population:
             # Apply learner function: copy or inherit from mentor(s)
             mentors_list = [
                 self.agents[midx]
-                for midx in self.mentor_map.get(i, [i % len(self.agents)])
+                for midx in self.mentor_map.get(i, [i])
             ]
             self.learner(mentor=mentor, learner=learner, mentors=mentors_list)
             self.learners.append(learner)
@@ -241,7 +240,7 @@ class Population:
         self,
         mode: str = "one_to_one",
         k: int = 1,
-        require_anchor: bool = True,
+        require_anchor: bool = True,  # ignored; anchor is always used (universal)
         seed: Optional[int] = None,
         n: Optional[int] = None,
         max_path_distance: Optional[int] = None,
@@ -254,8 +253,8 @@ class Population:
             - connected: neighbors of anchor
             - random: anchor + (k-1) random from component
             - one_to_one: just the anchor
-            - random_from_k: k agents arbitrarily at random from component (anchor
-              optional; if anchored, one learner per mentor)
+            - random_from_k: k agents arbitrarily at random from component
+        Anchor is universal (1:1): learner i replaces agent i. Every mentor is sampled.
         n: if provided, use this many learner slots (allows running before learners exist).
 
         Suppression (both require anchor; "distance from what"):
@@ -267,41 +266,40 @@ class Population:
         num = n if n is not None else len(self.learners)
         if num <= 0:
             return
+        if num != len(self.agents):
+            raise ValueError(
+                f"assign_mentors requires num_learners == num_agents (1:1); got n={num}, num_agents={len(self.agents)}"
+            )
         mode = str(mode).lower()
         k = max(1, int(k))
+        # Anchor is universal: every mentor gets one learner; ensures no mentor is unsampled
+        require_anchor = True
         # Any suppression requires an anchor (distance is measured from anchor)
         using_suppression = (
             (max_path_distance is not None and max_path_distance >= 0)
             or (distance_suppression is not None and str(distance_suppression).lower() != "none")
         )
-        if using_suppression:
-            require_anchor = True
         rng = random.Random(seed)
         comps = net.component_nodes(self.graph)
         mentor_to_comp = net.node_to_component(self.graph)
         self.mentor_map = {}
         self.anchor_map = {}
         for i in range(num):
-            anchor = i % len(self.agents)
+            anchor = i  # 1:1: learner i replaces agent i
             self.anchor_map[i] = anchor  # always set for turnover (which agent this learner replaces)
-            mentors = []
-            if require_anchor:
-                mentors.append(anchor)
+            mentors = [anchor]  # anchor always included (universal)
             comp_id = mentor_to_comp.get(anchor, 0)
             comp_nodes = comps.get(comp_id, [anchor])
             if mode == "random_from_k":
                 # Select k agents arbitrarily at random from component
                 pool = list(comp_nodes)
                 rng.shuffle(pool)
-                if require_anchor:
-                    # Ensure anchor in set, then add k-1 others
-                    chosen = [anchor]
-                    for nid in pool:
-                        if nid not in chosen and len(chosen) < k:
-                            chosen.append(nid)
-                    mentors = chosen[:k]
-                else:
-                    mentors = pool[:k]
+                # Anchor always in set (universal), then add k-1 others
+                chosen = [anchor]
+                for nid in pool:
+                    if nid not in chosen and len(chosen) < k:
+                        chosen.append(nid)
+                mentors = chosen[:k]
             elif k > len(mentors):
                 need = k - len(mentors)
                 if mode == "connected":
@@ -318,8 +316,8 @@ class Population:
             mentors = list(dict.fromkeys(mentors))
             if not mentors:
                 mentors = [anchor]
-            # Apply suppression (requires anchor)
-            if using_suppression and require_anchor:
+            # Apply suppression (anchor always present)
+            if using_suppression:
                 supp = str(distance_suppression or "cutoff").lower()
                 if supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
                     nearby = set(net.nodes_within_path_distance(
@@ -382,12 +380,6 @@ class Population:
         self.turnover(**self.ilm_params["network"])
         self.add_learners()
 
-    def deliver_to_learners(self, utterances: int) -> None:
-        """Deprecated: learner-mentor communication disabled. Morphology is inherited
-        at instantiation only via the learner function (e.g., random_from_k).
-        This method is a no-op; kept for backward compatibility."""
-        pass
-
     def turnover(
         self,
         persistence: str = "persistent",
@@ -397,9 +389,9 @@ class Population:
         """Replace mentor agents with learners. Learners are created with morphology
         from mentors at instantiation; they immediately replace mentors every n generations."""
         if str(persistence).lower() == "persistent":
-            # Replace mentor morphologies at anchor positions if available; else by index
+            # Replace mentor morphologies: learner i replaces agent i (1:1)
             for i, lr in enumerate(self.learners):
-                tgt = self.anchor_map.get(i, i % len(self.agents))
+                tgt = self.anchor_map.get(i, i)
                 self.agents[tgt].morphology = lr.morphology
         else:
             # Replace mentors by index, then rewire within each existing component

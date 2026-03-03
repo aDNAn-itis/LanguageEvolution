@@ -10,7 +10,7 @@ ilm:
   mentorship:
     mode: random_from_k   # or connected, random, one_to_one
     k: 2
-    require_anchor: true
+    # Anchor universal: learner i replaces agent i; every mentor sampled
     # Suppression (both require anchor):
     # max_path_distance: 2              # hard cutoff: exclude mentors beyond 2 hops
     # distance_suppression: linear       # or exponential; soft weight by distance
