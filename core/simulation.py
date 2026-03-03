@@ -93,7 +93,6 @@ class Simulation:
             self._ilm_ticks_per_generation = int(
                 self._ilm_cfg.get("ticks_per_generation", 1)
             )
-            self.population.add_learners()
             self._ilm_tick_in_generation = 0
 
         # Optional semantics are now handled by Population

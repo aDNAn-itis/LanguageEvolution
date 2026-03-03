@@ -1,4 +1,5 @@
 import random
+import warnings
 from pathlib import Path
 from typing import Optional, Union
 import yaml
@@ -105,7 +106,16 @@ def normalise_yaml(cfg):
 
     ilm_block = cfg.get("ilm")
     if ilm_block is not None:
-        config["ilm_params"] = ilm_block
+        ilm_cfg = dict(ilm_block) if isinstance(ilm_block, dict) else ilm_block
+        if isinstance(ilm_cfg, dict) and "enabled" in ilm_cfg:
+            warnings.warn(
+                "The 'ilm.enabled' flag is ignored. ILM is enabled whenever "
+                "the 'ilm' block is present; remove the 'ilm' block to disable ILM.",
+                UserWarning,
+                stacklevel=2,
+            )
+            ilm_cfg.pop("enabled", None)
+        config["ilm_params"] = ilm_cfg
 
     semantics_block = cfg.get("semantics")
     if semantics_block is not None:

@@ -306,7 +306,7 @@ class SimulationTester(absltest.TestCase):
         )  # component labels retained
 
     def test_ilm_turnover_occurs_on_schedule(self):
-        """With ticks_per_generation=1, turnover should happen every step."""
+        """With ticks_per_generation=1, turnover should replace morphologies each step."""
         logging.info("test_ilm_turnover_occurs_on_schedule()")
         ilm_cfg = {
             "ticks_per_generation": 1,
@@ -319,16 +319,22 @@ class SimulationTester(absltest.TestCase):
             "network": {"persistence": "persistent"},
         }
         sim = self._mk_sim(n_agents=4, sched_mode="barrier", ilm=ilm_cfg)
+        pop = sim.population
 
-        # Learners exist right after __init__
-        first_ids = [id(lr) for lr in sim.population.learners]
-        self.assertEqual(len(first_ids), 4)
+        # Learners are built just-in-time at turnover and cleared afterwards.
+        self.assertEqual(pop.learners, [])
+        morph_ids_before = [id(ag.morphology) for ag in pop.agents]
 
         # One step should roll generation (ticks_per_generation=1)
-        sim.step(1)
-        second_ids = [id(lr) for lr in sim.population.learners]
-        self.assertEqual(len(second_ids), 4)
-        self.assertNotEqual(first_ids, second_ids)
+        orig_pm = Agent.produce_messages
+        Agent.produce_messages = lambda self, partners: []
+        try:
+            sim.step(1)
+        finally:
+            Agent.produce_messages = orig_pm
+        morph_ids_after = [id(ag.morphology) for ag in pop.agents]
+        self.assertNotEqual(morph_ids_before, morph_ids_after)
+        self.assertEqual(pop.learners, [])
 
     def test_run_calls_collector_including_tick_zero_and_finalise(self):
         """run() should report tick 0, then each step, then finalise."""

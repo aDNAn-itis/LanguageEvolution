@@ -286,6 +286,36 @@ class Population:
             or (distance_suppression is not None and str(distance_suppression).lower() != "none")
         )
         rng = random.Random(seed)
+
+        def weighted_sample_without_replacement(
+            pool: List[int], weights: List[float], count: int
+        ) -> List[int]:
+            """Weighted sampling without replacement (distinct mentors)."""
+            items = [
+                (node, max(0.0, float(w)))
+                for node, w in zip(pool, weights)
+            ]
+            selected: List[int] = []
+            need = min(max(0, int(count)), len(items))
+            for _ in range(need):
+                total = sum(w for _, w in items)
+                if total <= 0.0:
+                    remaining = [node for node, _ in items]
+                    rng.shuffle(remaining)
+                    selected.extend(remaining[: need - len(selected)])
+                    break
+                draw = rng.random() * total
+                acc = 0.0
+                pick_idx = len(items) - 1
+                for idx, (_, w) in enumerate(items):
+                    acc += w
+                    if draw <= acc:
+                        pick_idx = idx
+                        break
+                node, _ = items.pop(pick_idx)
+                selected.append(node)
+            return selected
+
         comps = net.component_nodes(self.graph)
         mentor_to_comp = net.node_to_component(self.graph)
         self.mentor_map = {}
@@ -340,7 +370,11 @@ class Population:
                     total = sum(weights)
                     if total > 0 and pool:
                         probs = [w / total for w in weights]
-                        extra = list(rng.choices(pool, weights=probs, k=min(k - 1, len(pool))))
+                        extra = weighted_sample_without_replacement(
+                            pool,
+                            probs,
+                            min(k - 1, len(pool)),
+                        )
                         mentors = [anchor] + extra[: k - 1]
                     # else keep mentors as-is (anchor + whatever we had)
             if not mentors:
@@ -379,8 +413,8 @@ class Population:
     def generation_turnover(self) -> None:
         net_cfg = {k: v for k, v in self.ilm_params.get("network", {}).items()
                    if k != "rebuild_type"}
-        self.turnover(**net_cfg)
         self.add_learners()
+        self.turnover(**net_cfg)
 
     def turnover(
         self,
@@ -408,6 +442,7 @@ class Population:
                 kind=kind,
                 seed=seed,
                 kind_params=kind_params,
+                respect_component_ids=True,
             )
             self._sync_agents_with_graph(self.agents, self.graph)
             self.recompute_components()

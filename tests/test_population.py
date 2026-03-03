@@ -285,6 +285,35 @@ class PopulationRealNetworkTester(absltest.TestCase):
             self.assertIn(lid, pop.mentor_map)
             self.assertIn(lid, pop.mentor_map[lid])  # anchor (lid) always present
 
+    def test_assign_mentors_distance_suppression_distinct_k(self):
+        """Suppressed mentor sampling should return distinct mentors up to k."""
+        logging.info("test_assign_mentors_distance_suppression_distinct_k()")
+        pop = Population(
+            num_agents=6,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
+        )
+        pop.assign_mentors(
+            n=6,
+            mode="random",
+            k=4,
+            seed=123,
+            distance_suppression="exponential",
+            distance_decay=1.0,
+        )
+        for lid, mentors in pop.mentor_map.items():
+            self.assertEqual(len(mentors), 4)
+            self.assertEqual(len(set(mentors)), 4)
+            self.assertIn(lid, mentors)
+
     def test_turnover_persistent_and_nonpersistent(self):
         logging.info("test_turnover_persistent_and_nonpersistent()")
         # Persistent
@@ -336,6 +365,41 @@ class PopulationRealNetworkTester(absltest.TestCase):
         after_comps = nx.number_connected_components(pop2.graph)
         self.assertEqual(before_comps, after_comps)
         self.assertEqual(pop2.learners, [])
+
+    def test_turnover_nonpersistent_respects_component_ids(self):
+        """Non-persistent turnover rebuilds within component_id groups."""
+        logging.info("test_turnover_nonpersistent_respects_component_ids()")
+        pop = Population(
+            num_agents=8,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "scale_free", "seed": 3, "num_components": 2},
+            language_params={},
+            seed=7,
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
+        )
+
+        pop.merge(strategy="chain", seed=41)
+        self.assertEqual(nx.number_connected_components(pop.graph), 1)
+        self.assertEqual(
+            len(set(nx.get_node_attributes(pop.graph, "component_id").values())),
+            2,
+        )
+
+        pop.build_learners(
+            adoption_params={"method": "bernoulli", "p": 0.0},
+            compression_params={"method": "drastic", "thresh": 1.0},
+        )
+        pop.turnover(persistence="nonpersistent", rebuild_type="erdos_renyi", seed=13)
+
+        self.assertEqual(nx.number_connected_components(pop.graph), 2)
+        for nodes in nx.connected_components(pop.graph):
+            cids = {pop.graph.nodes[n]["component_id"] for n in nodes}
+            self.assertEqual(len(cids), 1)
 
     def test_split_and_merge_real_network(self):
         logging.info("test_split_and_merge_real_network()")

@@ -436,14 +436,26 @@ def rebuild_within_components(
     kind: str = "scale_free",
     seed: Optional[int] = None,
     kind_params: Optional[Mapping[str, Any]] = None,
+    respect_component_ids: bool = False,
 ) -> nx.Graph:
     """Rewire edges inside each current connected component; keep components disjoint.
 
     - Node set is preserved exactly.
-    - If keep_component_ids, copy 'component_id' from the source graph.
+    - If respect_component_ids, rebuild within component_id groups when present.
+    - Always preserves node attribute 'component_id' from the source graph.
     """
     kind_params = dict(kind_params or {})
-    comps = [sorted(list(c)) for c in nx.connected_components(G)]
+    if respect_component_ids:
+        comp_attr = nx.get_node_attributes(G, "component_id")
+        if comp_attr and set(comp_attr.keys()) == set(G.nodes()):
+            comp_map: Dict[int, List[int]] = {}
+            for node, cid in comp_attr.items():
+                comp_map.setdefault(int(cid), []).append(int(node))
+            comps = [sorted(nodes) for _, nodes in sorted(comp_map.items())]
+        else:
+            comps = [sorted(list(c)) for c in nx.connected_components(G)]
+    else:
+        comps = [sorted(list(c)) for c in nx.connected_components(G)]
     G_new = nx.Graph()
     G_new.add_nodes_from(G.nodes())
     for comp_index, nodes in enumerate(comps):

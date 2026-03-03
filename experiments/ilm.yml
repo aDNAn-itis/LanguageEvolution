@@ -1,5 +1,4 @@
 ilm:
-  enabled: true
   ticks_per_generation: 5
 
   network:
