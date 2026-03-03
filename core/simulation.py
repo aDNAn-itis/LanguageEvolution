@@ -136,7 +136,7 @@ class Simulation:
             self.population.agents[idx].perform_scheduled_compression()
 
         # ILM per-tick generation rollover (no learner-mentor communication;
-        # learners receive morphology only at instantiation via random_from_k)
+        # learners receive morphology only at instantiation via mentorship mode)
         if self._ilm_cfg:
             self._ilm_tick_in_generation += 1
             if self._ilm_tick_in_generation >= self._ilm_ticks_per_generation:

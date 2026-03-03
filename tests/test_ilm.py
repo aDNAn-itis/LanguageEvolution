@@ -1,4 +1,4 @@
-"""Tests for learner factory and LearnerFunction (deep-copy behavior)."""
+"""Tests for learner factory and LearnerFunction (build from mentor list)."""
 
 from absl import logging
 from absl.testing import absltest
@@ -7,7 +7,7 @@ import core.forms.morphology as morph
 from core.forms.utils import stem_and_affix, make_form
 from core.phonology.phonrules import Cascade
 from core.agent import Agent
-from core.ilm import LearnerFunction, RandomFromKLearner, make_learner
+from core.ilm import LearnerFunction, make_learner
 
 
 # ----------------- helpers -----------------
@@ -49,18 +49,12 @@ def make_agent(idx: int, base_morph: morph.Morphology) -> Agent:
 class LearnerTester(absltest.TestCase):
 
     def test_make_learner_defaults_and_named(self) -> None:
-        """Factory returns the base learner both by default and when named."""
+        """Factory returns LearnerFunction with defaults or explicit mix."""
         logging.info("test_make_learner_defaults_and_named()")
         l_default = make_learner({})
-        l_named = make_learner({"method": "base"})
+        l_named = make_learner({"mix": "per_form"})
         self.assertIsInstance(l_default, LearnerFunction)
         self.assertIsInstance(l_named, LearnerFunction)
-
-    def test_make_learner_raises_on_unknown(self) -> None:
-        """Unknown method should raise KeyError from the registry lookup."""
-        logging.info("test_make_learner_raises_on_unknown()")
-        with self.assertRaises(KeyError):
-            _ = make_learner({"method": "not_a_method"})
 
     def test_base_learner_deepcopies_mentor_morphology(self) -> None:
         """Learner gets a deep-copied morphology: equal values, distinct objects."""
@@ -77,7 +71,7 @@ class LearnerTester(absltest.TestCase):
             learner_ag.morphology.get_form(si, ai),
         )
 
-        learner_fn = make_learner({"method": "base"})
+        learner_fn = make_learner({})
         learner_fn(mentor, learner_ag)
 
         # Values match after learning
@@ -111,7 +105,7 @@ class LearnerTester(absltest.TestCase):
         parent_initial = parent.morphology.get_form(si, ai)
         parent.morphology.set_form(si, ai, alt_form(parent_initial))
 
-        learner = LearnerFunction()
+        learner = LearnerFunction(mix="per_form")
         learner(parent, child)
 
         # After copy: signatures equal row-wise
@@ -147,7 +141,7 @@ class LearnerTester(absltest.TestCase):
             learner_ag.morphology.get_form(si, ai),
         )
 
-        LearnerFunction()(mentor, learner_ag)
+        LearnerFunction(mix="per_form")(mentor, learner_ag)
 
         # Post: learner exactly equals mentor's entry for that cell
         self.assertEqual(
@@ -162,9 +156,9 @@ class LearnerTester(absltest.TestCase):
             learner_ag.morphology.get_form(si, ai),
         )
 
-    def test_random_from_k_per_form_mixes_cells(self) -> None:
+    def test_random_per_form_mixes_cells(self) -> None:
         """per_form: each (stem, affix) cell comes from one of k mentors at random."""
-        logging.info("test_random_from_k_per_form_mixes_cells()")
+        logging.info("test_random_per_form_mixes_cells()")
         base = make_small_morph()
         # Create 3 mentors with distinct forms per cell
         m0 = make_agent(0, base)
@@ -176,7 +170,7 @@ class LearnerTester(absltest.TestCase):
                 m1.morphology.set_form(si, ai, f"{stem}_P1_{ai}")
                 m2.morphology.set_form(si, ai, f"{stem}_P2_{ai}")
         learner_ag = make_agent(99, base)
-        learner_fn = make_learner({"method": "random_from_k", "seed": 42, "mix": "per_form"})
+        learner_fn = make_learner({"seed": 42, "mix": "per_form"})
         learner_fn(m0, learner_ag, mentors=[m0, m1, m2])
         # With fixed seed, learner forms must come from one of the three mentors
         mentor_forms = [{f"{stem}_P{i}_{ai}" for si, stem in enumerate(base.stem_list) for ai in range(len(base.affix_list))} for i in (0, 1, 2)]
@@ -192,9 +186,9 @@ class LearnerTester(absltest.TestCase):
             )
             self.assertGreater(diff, 0, f"Learner should differ from mentor {ment.idx}")
 
-    def test_random_from_k_per_paradigm_inherits_whole_paradigm(self) -> None:
+    def test_random_per_paradigm_inherits_whole_paradigm(self) -> None:
         """per_paradigm: each stem's full paradigm comes from one mentor."""
-        logging.info("test_random_from_k_per_paradigm_inherits_whole_paradigm()")
+        logging.info("test_random_per_paradigm_inherits_whole_paradigm()")
         base = make_small_morph()
         m0 = make_agent(0, base)
         m1 = make_agent(1, base)
@@ -205,7 +199,7 @@ class LearnerTester(absltest.TestCase):
                 m1.morphology.set_form(si, ai, f"{stem}_P1_{ai}")
                 m2.morphology.set_form(si, ai, f"{stem}_P2_{ai}")
         learner_ag = make_agent(99, base)
-        learner_fn = make_learner({"method": "random_from_k", "seed": 7, "mix": "per_paradigm"})
+        learner_fn = make_learner({"seed": 7, "mix": "per_paradigm"})
         learner_fn(m0, learner_ag, mentors=[m0, m1, m2])
         # Each stem's paradigm must match one mentor's paradigm for that stem
         for si, stem in enumerate(base.stem_list):

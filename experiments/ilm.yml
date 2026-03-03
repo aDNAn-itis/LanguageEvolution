@@ -7,10 +7,9 @@ ilm:
     # kind/kind_params inherited from population.network_params
 
   mentorship:
-    mode: random_from_k   # or connected, random, one_to_one
+    mode: random          # or connected, one_to_one
     k: 2
     mix: per_form         # when N>1 mentors: per_form | per_paradigm
-    learner_method: random_from_k  # or base (simple copy, for one_to_one only)
     seed: null
     # Suppression (both require anchor):
     # max_path_distance: 2

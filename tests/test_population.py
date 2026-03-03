@@ -133,7 +133,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "complete", "seed": 1, "num_components": 1},
             language_params={},
             seed=1,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         # mutate mentor[0]
         si, ai = 0, 1
@@ -163,7 +163,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "scale_free", "seed": 3, "num_components": 3},
             language_params={},
             seed=11,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
@@ -205,7 +205,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "complete", "seed": 1, "num_components": 1},
             language_params={},
             seed=1,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         # Build a line graph manually for predictable distances
         pop.graph.clear_edges()
@@ -222,9 +222,9 @@ class PopulationRealNetworkTester(absltest.TestCase):
         self.assertNotIn(2, pop.mentor_map[0])
         self.assertNotIn(3, pop.mentor_map[0])
 
-    def test_assign_mentors_random_from_k_mode(self):
-        """random_from_k selects k agents arbitrarily at random from component."""
-        logging.info("test_assign_mentors_random_from_k_mode()")
+    def test_assign_mentors_random_mode(self):
+        """random selects k agents (anchor + k-1 random) from component."""
+        logging.info("test_assign_mentors_random_mode()")
         pop = Population(
             num_agents=6,
             utterance_length=2,
@@ -236,20 +236,20 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "complete", "seed": 1, "num_components": 1},
             language_params={},
             seed=1,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
             compression_params={"method": "drastic", "thresh": 1.0},
         )
         # Anchor universal: learner i replaces agent i; k mentors from component
-        pop.assign_mentors(mode="random_from_k", k=3, seed=42)
+        pop.assign_mentors(mode="random", k=3, seed=42)
         for lid, mentors in pop.mentor_map.items():
             self.assertEqual(len(mentors), 3)
             self.assertIn(lid, mentors)  # anchor (lid) always included
             for m in mentors:
                 self.assertIn(m, range(len(pop.agents)))
-        pop.assign_mentors(mode="random_from_k", k=2, seed=43)
+        pop.assign_mentors(mode="random", k=2, seed=43)
         for lid, mentors in pop.mentor_map.items():
             self.assertEqual(len(mentors), 2)
             self.assertIn(lid, mentors)
@@ -270,7 +270,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "complete", "seed": 1, "num_components": 1},
             language_params={},
             seed=1,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         pop.graph.clear_edges()
         pop.graph.add_edges_from([(0, 1), (1, 2), (2, 3)])
@@ -299,7 +299,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "complete", "seed": 0, "num_components": 1},
             language_params={},
             seed=99,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         pop.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},
@@ -325,7 +325,7 @@ class PopulationRealNetworkTester(absltest.TestCase):
             network_params={"kind": "scale_free", "seed": 3, "num_components": 2},
             language_params={},
             seed=7,
-            ilm_params={"learner": {"method": "base"}},
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
         )
         pop2.build_learners(
             adoption_params={"method": "bernoulli", "p": 0.0},

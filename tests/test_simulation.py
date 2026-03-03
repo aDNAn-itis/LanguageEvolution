@@ -310,12 +310,6 @@ class SimulationTester(absltest.TestCase):
         logging.info("test_ilm_turnover_occurs_on_schedule()")
         ilm_cfg = {
             "ticks_per_generation": 1,
-            "utterances": 2,
-            "learner": {"method": "base"},
-            "learners": {
-                "adoption_policy": {"method": "bernoulli", "p": 0.0},
-                "lexicon_update": {"steps": [], "schedule": {"k": 0}},
-            },
             "mentorship": {
                 "mode": "connected",
                 "k": 1,

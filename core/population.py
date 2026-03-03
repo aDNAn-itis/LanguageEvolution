@@ -64,13 +64,13 @@ class Population:
 
     Behavior
     --------
-    - ``build_learners(...)``: creates learners with morphologies inherited from
-      mentors via the learner function (e.g., random_from_k). No learner-mentor
-      communication; morphology is set at instantiation only.
+    - ``build_learners(...)``: creates learners with morphologies built from the
+      mentor list (1 mentor → copy, N>1 → mix). No learner-mentor communication;
+      morphology is set at instantiation only.
     - ``assign_mentors(mode, k, require_anchor, seed, max_path_distance,
       distance_suppression, distance_decay)``: assigns mentors per learner.
-      Modes: ``connected``, ``random``, ``one_to_one``, ``random_from_k``.
-      ``random_from_k`` selects k agents arbitrarily at random from the component
+      Modes: ``connected``, ``random``, ``one_to_one``.
+      ``random`` selects k agents (anchor + k-1 random from component).
       (anchor optional). Suppression: ``max_path_distance`` (hard cutoff) or
       ``distance_suppression`` (linear/exponential). Both require anchor.
     - ``turnover(persistence, seed)``: replaces mentors with learners (anchored when
@@ -118,11 +118,10 @@ class Population:
         )
         self.ilm_params = kwargs.get("ilm_params", None)
         self.semantics_params = kwargs.get("semantics_params", None)
-        # Morphology built from ALL mentors in mentor list (1=copy, N>1=mix)
+        # Morphology built from mentor list: 1 mentor → copy, N>1 → mix (per_form/per_paradigm)
         if self.ilm_params:
             mentorship = self.ilm_params.get("mentorship", {})
             learner_cfg = {
-                "method": mentorship.get("learner_method", "random_from_k"),
                 "mix": mentorship.get("mix", "per_form"),
                 "seed": mentorship.get("seed"),
             }
@@ -202,8 +201,8 @@ class Population:
     ) -> None:
         """Instantiate a cohort of learners (off-graph) with morphologies from mentors.
 
-        Morphology is inherited via the learner function (e.g., random_from_k) from
-        mentor_map. No learner-mentor communication; morphology is set at instantiation.
+        Morphology is inherited from mentor_map: 1 mentor → copy, N>1 → mix.
+        No learner-mentor communication; morphology is set at instantiation.
         Defaults: num_learners == number of mentors.
         """
         n = self.num_agents
@@ -255,11 +254,10 @@ class Population:
     ) -> None:
         """Assign mentors for each learner, constrained within components.
 
-        mode: "connected" | "random" | "one_to_one" | "random_from_k"
-            - connected: neighbors of anchor
-            - random: anchor + (k-1) random from component
+        mode: "connected" | "random" | "one_to_one"
+            - connected: anchor + anchor's neighbors (up to k-1 neighbors when k>1)
+            - random: anchor + (k-1) random agents from component
             - one_to_one: just the anchor
-            - random_from_k: k agents arbitrarily at random from component
         Anchor is universal (1:1): learner i replaces agent i. Every mentor is sampled.
         n: if provided, use this many learner slots (allows running before learners exist).
 
@@ -277,6 +275,8 @@ class Population:
                 f"assign_mentors requires num_learners == num_agents (1:1); got n={num}, num_agents={len(self.agents)}"
             )
         mode = str(mode).lower()
+        if mode == "random_from_k":
+            mode = "random"  # merged: same behavior
         k = max(1, int(k))
         # Anchor is universal: every mentor gets one learner; ensures no mentor is unsampled
         require_anchor = True
@@ -296,28 +296,23 @@ class Population:
             mentors = [anchor]  # anchor always included (universal)
             comp_id = mentor_to_comp.get(anchor, 0)
             comp_nodes = comps.get(comp_id, [anchor])
-            if mode == "random_from_k":
-                # Select k agents arbitrarily at random from component
+            if mode == "random":
+                # Anchor + (k-1) random from component
                 pool = list(comp_nodes)
                 rng.shuffle(pool)
-                # Anchor always in set (universal), then add k-1 others
                 chosen = [anchor]
                 for nid in pool:
                     if nid not in chosen and len(chosen) < k:
                         chosen.append(nid)
                 mentors = chosen[:k]
-            elif k > len(mentors):
+            elif mode == "connected" and k > len(mentors):
+                # Anchor + anchor's neighbors (up to k-1)
                 need = k - len(mentors)
-                if mode == "connected":
-                    nbrs = net.neighbors_within_component(self.graph, anchor)
-                    rng.shuffle(nbrs)
-                    extra = nbrs[:need]
-                elif mode == "random":
-                    pool = [n for n in comp_nodes if n != anchor and n not in mentors]
-                    rng.shuffle(pool)
-                    extra = pool[:need]
-                else:
-                    extra = []
+                nbrs = net.neighbors_within_component(self.graph, anchor)
+                rng.shuffle(nbrs)
+                mentors.extend(nbrs[:need])
+            elif k > len(mentors):
+                extra = []
                 mentors.extend(extra)
             mentors = list(dict.fromkeys(mentors))
             if not mentors:
