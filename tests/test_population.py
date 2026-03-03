@@ -285,6 +285,40 @@ class PopulationRealNetworkTester(absltest.TestCase):
             self.assertIn(lid, pop.mentor_map)
             self.assertIn(lid, pop.mentor_map[lid])  # anchor (lid) always present
 
+    def test_assign_mentors_suppression_respects_connected_mode_pool(self):
+        """Suppression should only reweight/filter the mode-defined candidate pool."""
+        logging.info("test_assign_mentors_suppression_respects_connected_mode_pool()")
+        pop = Population(
+            num_agents=4,
+            utterance_length=2,
+            agent_params={
+                "adoption_params": {"method": "bernoulli", "p": 0.0},
+                "compression_params": {"method": "drastic", "thresh": 1.0},
+                "contact_policy_params": {"method": "broadcast"},
+            },
+            network_params={"kind": "complete", "seed": 1, "num_components": 1},
+            language_params={},
+            seed=1,
+            ilm_params={"mentorship": {"mode": "one_to_one", "k": 1}},
+        )
+        # Line graph 0--1--2--3 gives predictable connected-mode pools.
+        pop.graph.clear_edges()
+        pop.graph.add_edges_from([(0, 1), (1, 2), (2, 3)])
+        pop._sync_agents_with_graph(pop.agents, pop.graph)
+        pop.recompute_components()
+
+        pop.assign_mentors(
+            n=4,
+            mode="connected",
+            k=3,
+            seed=31,
+            distance_suppression="linear",
+            distance_decay=1.0,
+        )
+        for lid, mentors in pop.mentor_map.items():
+            allowed = {lid} | set(net.neighbors_within_component(pop.graph, lid))
+            self.assertTrue(set(mentors).issubset(allowed))
+
     def test_assign_mentors_distance_suppression_distinct_k(self):
         """Suppressed mentor sampling should return distinct mentors up to k."""
         logging.info("test_assign_mentors_distance_suppression_distinct_k()")

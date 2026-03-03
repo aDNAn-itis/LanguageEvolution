@@ -266,6 +266,7 @@ class Population:
             - distance_suppression: "cutoff" | "linear" | "exponential" – soft suppression
               by distance. "cutoff" uses max_path_distance. "linear": weight=1/(1+decay*d).
               "exponential": weight=exp(-decay*d). distance_decay tunes the falloff.
+            Suppression is applied within the candidate mentor pool defined by mode.
         """
         num = n if n is not None else len(self.learners)
         if num <= 0:
@@ -323,60 +324,64 @@ class Population:
         for i in range(num):
             anchor = i  # 1:1: learner i replaces agent i
             self.anchor_map[i] = anchor  # always set for turnover (which agent this learner replaces)
-            mentors = [anchor]  # anchor always included (universal)
             comp_id = mentor_to_comp.get(anchor, 0)
             comp_nodes = comps.get(comp_id, [anchor])
-            if mode == "random":
-                # Anchor + (k-1) random from component
-                pool = list(comp_nodes)
-                rng.shuffle(pool)
-                chosen = [anchor]
-                for nid in pool:
-                    if nid not in chosen and len(chosen) < k:
-                        chosen.append(nid)
-                mentors = chosen[:k]
-            elif mode == "connected" and k > len(mentors):
-                # Anchor + anchor's neighbors (up to k-1)
-                need = k - len(mentors)
-                nbrs = net.neighbors_within_component(self.graph, anchor)
-                rng.shuffle(nbrs)
-                mentors.extend(nbrs[:need])
-            elif k > len(mentors):
-                extra = []
-                mentors.extend(extra)
-            mentors = list(dict.fromkeys(mentors))
-            if not mentors:
-                mentors = [anchor]
-            # Apply suppression (anchor always present)
-            if using_suppression:
-                supp = str(distance_suppression or "cutoff").lower()
-                if supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
-                    nearby = set(net.nodes_within_path_distance(
-                        self.graph, anchor, int(max_path_distance)
-                    ))
-                    mentors = [m for m in mentors if m in nearby]
-                elif supp in ("linear", "exponential"):
-                    dists = net.node_distances_from(self.graph, anchor)
+            if mode == "connected":
+                candidate_pool = net.neighbors_within_component(self.graph, anchor)
+            elif mode == "random":
+                candidate_pool = [n for n in comp_nodes if n != anchor]
+            else:
+                candidate_pool = []
+
+            # Deduplicate and remove anchor from extras pool.
+            candidate_pool = [
+                n
+                for n in dict.fromkeys(candidate_pool)
+                if n != anchor
+            ]
+            extra_count = max(0, k - 1)
+            extras: List[int] = []
+
+            # Apply suppression inside the mode-defined pool.
+            supp = str(distance_suppression or "cutoff").lower()
+            dists = net.node_distances_from(self.graph, anchor) if using_suppression else {}
+            if using_suppression and supp == "cutoff" and max_path_distance is not None and max_path_distance >= 0:
+                max_d = int(max_path_distance)
+                candidate_pool = [
+                    n
+                    for n in candidate_pool
+                    if dists.get(n, 10**9) <= max_d
+                ]
+
+            if extra_count > 0 and candidate_pool:
+                if using_suppression and supp in ("linear", "exponential"):
                     decay = max(1e-9, float(distance_decay))
-                    pool = [n for n in comp_nodes if n != anchor]
                     weights = []
-                    for m in pool:
-                        d = dists.get(m, 999)
+                    for n in candidate_pool:
+                        d = dists.get(n, 10**9)
                         if supp == "linear":
                             w = 1.0 / (1.0 + decay * d)
                         else:
                             w = math.exp(-decay * d)
                         weights.append(w)
                     total = sum(weights)
-                    if total > 0 and pool:
+                    if total > 0:
                         probs = [w / total for w in weights]
-                        extra = weighted_sample_without_replacement(
-                            pool,
+                        extras = weighted_sample_without_replacement(
+                            candidate_pool,
                             probs,
-                            min(k - 1, len(pool)),
+                            min(extra_count, len(candidate_pool)),
                         )
-                        mentors = [anchor] + extra[: k - 1]
-                    # else keep mentors as-is (anchor + whatever we had)
+                    else:
+                        shuffled = list(candidate_pool)
+                        rng.shuffle(shuffled)
+                        extras = shuffled[: min(extra_count, len(shuffled))]
+                else:
+                    shuffled = list(candidate_pool)
+                    rng.shuffle(shuffled)
+                    extras = shuffled[: min(extra_count, len(shuffled))]
+
+            mentors = [anchor] + extras
             if not mentors:
                 mentors = [anchor]
             self.mentor_map[i] = mentors
