@@ -118,9 +118,14 @@ class Population:
         )
         self.ilm_params = kwargs.get("ilm_params", None)
         self.semantics_params = kwargs.get("semantics_params", None)
-        # Initialize learner (defaults to base copy-mentor behavior)
+        # Morphology built from ALL mentors in mentor list (1=copy, N>1=mix)
         if self.ilm_params:
-            self.learner = make_learner(self.ilm_params.get("learner", {}))
+            mentorship = self.ilm_params.get("mentorship", {})
+            self.learner = make_learner({
+                "method": "random_from_k",  # always use; handles 1 or N mentors
+                "mix": mentorship.get("mix", "per_form"),
+                "seed": mentorship.get("seed"),
+            })
         else:
             self.learner = None
         self.graph = net.build_graph(num_agents, network_params)
@@ -361,9 +366,13 @@ class Population:
             "compression_start",
             self.agent_params.get("compression_start", 0),
         )
-        # Assign mentors before building learners so random_from_k can inherit from k mentors
+        # Assign mentors (mix/seed are for learner fn, not assign_mentors)
         mentorship = dict(self.ilm_params.get("mentorship", {}))
-        self.assign_mentors(n=self.num_agents, **mentorship)
+        assign_params = {
+            k: v for k, v in mentorship.items()
+            if k in ("mode", "k", "require_anchor", "seed", "n", "max_path_distance", "distance_suppression", "distance_decay")
+        }
+        self.assign_mentors(n=self.num_agents, **assign_params)
         self.build_learners(
             adoption_params=learner_params["adoption_policy"],
             compression_params=compression_cfg,

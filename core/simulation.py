@@ -29,8 +29,8 @@ class Simulation:
         language setup). ``ilm_params`` may be supplied here or via ``**kwargs``.
     **kwargs
         Additional parameters forwarded to ``Population``. Recognized key:
-        ``ilm_params`` to enable ILM with keys ``ticks_per_generation`` and
-        ``utterances``. Mentorship and learner details are handled by
+        ``ilm_params`` to enable ILM with key ``ticks_per_generation``.
+        Mentorship and learner details are handled by
         ``Population`` once ILM is enabled.
 
     Attributes
@@ -49,9 +49,6 @@ class Simulation:
         ILM configuration if provided.
     _ilm_ticks_per_generation : int
         Number of ticks per generation rollover when ILM is active.
-    _ilm_utterances : int
-        (Deprecated) Previously: utterances per tick. ILM now uses morphology
-        inheritance only at instantiation; no learner-mentor communication.
     _ilm_tick_in_generation : int
         Tick counter within the current generation under ILM.
 
@@ -96,7 +93,6 @@ class Simulation:
             self._ilm_ticks_per_generation = int(
                 self._ilm_cfg.get("ticks_per_generation", 1)
             )
-            self._ilm_utterances = int(self._ilm_cfg.get("utterances", 100))
             self.population.add_learners()
             self._ilm_tick_in_generation = 0
 

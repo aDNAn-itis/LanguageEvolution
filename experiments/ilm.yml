@@ -1,7 +1,6 @@
 ilm:
   enabled: true
   ticks_per_generation: 5
-  # No learner-mentor communication; morphology inherited at instantiation via random_from_k
 
   network:
     persistence: rebuild
@@ -10,16 +9,12 @@ ilm:
   mentorship:
     mode: random_from_k   # or connected, random, one_to_one
     k: 2
-    # Anchor universal: learner i replaces agent i; every mentor sampled
-    # Suppression (both require anchor):
-    # max_path_distance: 2              # hard cutoff: exclude mentors beyond 2 hops
-    # distance_suppression: linear       # or exponential; soft weight by distance
-    # distance_decay: 1.0                # linear: 1/(1+decay*d); exp: exp(-decay*d)
-
-  learner:
-    method: random_from_k
-    mix: per_form
+    mix: per_form         # when N>1 mentors: per_form | per_paradigm
     seed: null
+    # Suppression (both require anchor):
+    # max_path_distance: 2
+    # distance_suppression: linear   # or exponential
+    # distance_decay: 1.0
 
   learners:
     adoption_policy:
