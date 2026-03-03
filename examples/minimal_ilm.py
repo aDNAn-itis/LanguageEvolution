@@ -2,7 +2,7 @@ from core.simulation import Simulation
 
 def main():
     iterations = 30
-    subroutine_params = {"kind": "phased"}
+    scheduler_params = {"kind": "sync"}
     events = {}
 
     collector_params = {
@@ -16,15 +16,7 @@ def main():
 
     ilm_params = {
         "ticks_per_generation": 5,
-        "utterances": 20,
-        "learners": {
-            "adoption_policy": {"method": "cumulative", "combine": "argmax", "weight": "uniform", "window": "per_tick"},
-            "lexicon_update": {
-                "steps": [{"induction": {"method": "tree", "prob": 1e-3}}],
-                "schedule": {"k": 0, "repeat": True, "stages": []},
-            },
-        },
-        "mentorship": {"mode": "one_to_one", "k": 1, "require_anchor": True, "seed": 7},
+        "mentorship": {"mode": "one_to_one", "k": 1, "seed": 7},
         "network": {"persistence": "persistent"},
     }
 
@@ -33,7 +25,8 @@ def main():
         "utterance_length": 20,
         "agent_params": {
             "adoption_params": {"method": "bernoulli", "p": 0.02},
-            "lexicon_update_params": {"steps": [{"compression": {"method": "drastic", "thresh": 0.9}}], "schedule": {"k": 0}},
+            "compression_params": {"method": "drastic", "thresh": 0.9},
+            "contact_policy_params": {"method": "broadcast"},
         },
         "network_params": {"kind": "erdos_renyi", "kind_params": {"p": 0.2}, "seed": 11},
         "language_params": {
@@ -49,7 +42,7 @@ def main():
 
     sim = Simulation(
         iterations=iterations,
-        subroutine_params=subroutine_params,
+        scheduler_params=scheduler_params,
         events=events,
         collector_params=collector_params,
         population_params=population_params,
