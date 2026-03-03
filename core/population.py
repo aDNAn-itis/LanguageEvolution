@@ -121,11 +121,12 @@ class Population:
         # Morphology built from ALL mentors in mentor list (1=copy, N>1=mix)
         if self.ilm_params:
             mentorship = self.ilm_params.get("mentorship", {})
-            self.learner = make_learner({
-                "method": "random_from_k",  # always use; handles 1 or N mentors
+            learner_cfg = {
+                "method": mentorship.get("learner_method", "random_from_k"),
                 "mix": mentorship.get("mix", "per_form"),
                 "seed": mentorship.get("seed"),
-            })
+            }
+            self.learner = make_learner(learner_cfg)
         else:
             self.learner = None
         self.graph = net.build_graph(num_agents, network_params)
@@ -352,20 +353,15 @@ class Population:
             self.mentor_map[i] = mentors
 
     def add_learners(self) -> None:
-        learner_params = self.ilm_params["learners"]
-        compression_cfg = learner_params.get("compression_policy") or learner_params.get(
-            "compression_params"
+        # Learners use the same adoption/compression policies as mentors (agents).
+        adoption_cfg = self.agent_params.get("adoption_policy") or self.agent_params.get(
+            "adoption_params", {}
         )
-        if compression_cfg is None:
-            compression_cfg = self.agent_params.get("compression_params", {})
-        compression_interval = learner_params.get(
-            "compression_interval",
-            self.agent_params.get("compression_interval", 1),
+        compression_cfg = self.agent_params.get("compression_policy") or self.agent_params.get(
+            "compression_params", {}
         )
-        compression_start = learner_params.get(
-            "compression_start",
-            self.agent_params.get("compression_start", 0),
-        )
+        compression_interval = self.agent_params.get("compression_interval", 1)
+        compression_start = self.agent_params.get("compression_start", 0)
         # Assign mentors (mix/seed are for learner fn, not assign_mentors)
         mentorship = dict(self.ilm_params.get("mentorship", {}))
         assign_params = {
@@ -374,7 +370,7 @@ class Population:
         }
         self.assign_mentors(n=self.num_agents, **assign_params)
         self.build_learners(
-            adoption_params=learner_params["adoption_policy"],
+            adoption_params=adoption_cfg,
             compression_params=compression_cfg,
             compression_interval=compression_interval,
             compression_start=compression_start,
