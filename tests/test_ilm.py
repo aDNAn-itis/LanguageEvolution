@@ -26,6 +26,18 @@ def make_small_morph() -> morph.Morphology:
     )
 
 
+def make_small_morph_with_stems(stems) -> morph.Morphology:
+    """3 lexemes × 3 slots morphology with custom stem keys."""
+    affixes = ["-a", "-b", "-c"]
+    slot_freqs = [1.0, 1.0, 1.0]
+    return morph.Morphology(
+        stem_list=stems,
+        affix_list=affixes,
+        slot_frequencies=slot_freqs,
+        cascade=Cascade(*[]),
+    )
+
+
 def alt_form(form: str) -> str:
     base, suf = stem_and_affix(form)
     return make_form(base + "_alt", suf)
@@ -235,6 +247,35 @@ class LearnerTester(absltest.TestCase):
             m1_paradigm = tuple(m1.morphology.get_form(si, ai) for ai in range(len(base.affix_list)))
             m2_paradigm = tuple(m2.morphology.get_form(si, ai) for ai in range(len(base.affix_list)))
             self.assertIn(learner_paradigm, (m0_paradigm, m1_paradigm, m2_paradigm))
+
+    def test_mixing_uses_lexeme_slot_indices_not_stem_keys(self) -> None:
+        """Mixing should work when mentors have different stem keys."""
+        logging.info("test_mixing_uses_lexeme_slot_indices_not_stem_keys()")
+        base = make_small_morph_with_stems(["a0", "a1", "a2"])
+        m0 = make_agent(0, make_small_morph_with_stems(["a0", "a1", "a2"]))
+        m1 = make_agent(1, make_small_morph_with_stems(["b0", "b1", "b2"]))
+        m2 = make_agent(2, make_small_morph_with_stems(["c0", "c1", "c2"]))
+
+        for si in range(3):
+            for ai in range(3):
+                m0.morphology.set_form(si, ai, f"IDX{si}_{ai}_M0")
+                m1.morphology.set_form(si, ai, f"IDX{si}_{ai}_M1")
+                m2.morphology.set_form(si, ai, f"IDX{si}_{ai}_M2")
+
+        learner_ag = make_agent(99, base)
+        learner_fn = make_learner({"seed": 11, "mix": "per_form"})
+        learner_fn(m0, learner_ag, mentors=[m0, m1, m2])
+
+        for si in range(3):
+            for ai in range(3):
+                self.assertIn(
+                    learner_ag.morphology.get_form(si, ai),
+                    {
+                        f"IDX{si}_{ai}_M0",
+                        f"IDX{si}_{ai}_M1",
+                        f"IDX{si}_{ai}_M2",
+                    },
+                )
 
 
 if __name__ == "__main__":

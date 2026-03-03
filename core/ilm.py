@@ -53,19 +53,28 @@ class LearnerFunction:
             return self._rng.choice(sources)
 
         base = deepcopy(sources[0].morphology)
+        nstems = len(base.stem_list)
+        nslots = len(base.affix_list)
+
         if self._mix == "per_paradigm":
-            for stem in base.word_forms:
+            for si in range(nstems):
                 donor = choose_donor()
-                donor_wf = donor.morphology.word_forms[stem]
-                base.word_forms[stem].set_forms(
-                    list(donor_wf.forms), reset_signature=True
+                base_stem = base.stem_list[si]
+                donor_forms = []
+                for ai in range(nslots):
+                    donor_forms.append(donor.morphology.get_form(si, ai))
+                base.word_forms[base_stem].set_forms(
+                    donor_forms, reset_signature=True
                 )
         else:
-            for stem in base.word_forms:
-                for ai in range(len(base.word_forms[stem].forms)):
+            for si in range(nstems):
+                base_stem = base.stem_list[si]
+                for ai in range(nslots):
                     donor = choose_donor()
-                    form = donor.morphology.word_forms[stem].forms[ai]
-                    base.word_forms[stem].set_form(ai, form, reset_signature=True)
+                    form = donor.morphology.get_form(si, ai)
+                    base.word_forms[base_stem].set_form(
+                        ai, form, reset_signature=True
+                    )
         base._compute_signatures_and_paradigms()
         learner.morphology = base
 
