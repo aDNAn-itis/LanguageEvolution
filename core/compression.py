@@ -482,11 +482,26 @@ class DecisionTreeSimplify2(CompressionPolicy):
         return mutated
 
 
+class NullCompression(CompressionPolicy):
+    """No-op compression policy.  Always returns False (no change)."""
+
+    def __init__(self, **kwargs) -> None:
+        pass
+
+    def __call__(
+        self,
+        m: morph.Morphology,
+        tick: Optional[int] = None,
+    ) -> bool:
+        return False
+
+
 _POLICY_REGISTRY: dict[str, type[CompressionPolicy]] = {
     "drastic": DrasticSimplify,
     "snap_to_shape": SnapToShapeSimplify,
     "decision_tree": DecisionTreeSimplify,
     "decision_tree_2": DecisionTreeSimplify2,
+    "none": NullCompression,
 }
 
 

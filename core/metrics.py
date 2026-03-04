@@ -318,6 +318,8 @@ def _write_agent_adoption_stats(
                 "seen_adopted",
                 "novel_p_eff_avg",
                 "seen_p_eff_avg",
+                "objective_j_before",
+                "objective_j_after",
             ]
         )
         path.write_text(header + "\n")
@@ -336,6 +338,8 @@ def _write_agent_adoption_stats(
                 novel_sum / novel_candidates if novel_candidates > 0 else float("nan")
             )
             seen_avg = seen_sum / seen_candidates if seen_candidates > 0 else float("nan")
+            j_before = stats.get("objective_j_before")
+            j_after = stats.get("objective_j_after")
             stm.write(
                 "\t".join(
                     [
@@ -347,6 +351,8 @@ def _write_agent_adoption_stats(
                         str(seen_adopted),
                         f"{novel_avg:.6f}" if novel_avg == novel_avg else "nan",
                         f"{seen_avg:.6f}" if seen_avg == seen_avg else "nan",
+                        f"{j_before:.6f}" if j_before is not None else "nan",
+                        f"{j_after:.6f}" if j_after is not None else "nan",
                     ]
                 )
                 + "\n"

@@ -809,5 +809,33 @@ class Population:
             )
         else:
             reward["component_size_entropy"] = 0.0
+        # Objective cost metrics from StructuredAdoption (when used).
+        # Detect whether any agent uses StructuredAdoption so the columns are
+        # present from tick 0 onward (even before the first adoption call) to
+        # keep the pop_statistics.txt header stable.
+        from core.adoption import StructuredAdoption as _SA
+        has_structured = any(
+            isinstance(getattr(ag, "adoption_policy", None), _SA)
+            for ag in self.agents
+        )
+        obj_costs = []
+        obj_deltas = []
+        for agent in self.agents:
+            stats = getattr(agent, "_adoption_stats", None)
+            if stats is None:
+                continue
+            j_before = stats.get("objective_j_before")
+            j_after = stats.get("objective_j_after")
+            if j_before is not None and j_after is not None:
+                obj_costs.append(float(j_after))
+                obj_deltas.append(float(j_after) - float(j_before))
+        if obj_costs:
+            reward["mean_objective_cost"] = sum(obj_costs) / len(obj_costs)
+            reward["mean_objective_delta"] = sum(obj_deltas) / len(obj_deltas)
+        elif has_structured:
+            # No data yet (tick 0); emit zeros so the TSV header includes them.
+            reward["mean_objective_cost"] = 0.0
+            reward["mean_objective_delta"] = 0.0
+
         reward["total"] = sum(reward.values())
         return reward

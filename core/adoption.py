@@ -3,8 +3,11 @@ from abc import ABC, abstractmethod
 from copy import deepcopy
 from typing import Tuple
 import numpy as np
-from collections import Counter
+from collections import Counter, defaultdict
 import math
+
+from core.forms.utils import stem_and_affix, make_form, rem_accent
+from core.forms.wordforms import strings_to_signature
 
 
 def _get_seen_set(listener) -> set[tuple[int, int, str]]:
@@ -710,12 +713,278 @@ class ObjectiveAdoption(AdoptionPolicy):
         return changed_any
 
 
+class StructuredAdoption(AdoptionPolicy):
+    """Template-level batch adoption minimising λ·error + (1−λ)·memory.
+
+    Agents reason over stem-alternation templates (signatures) rather than
+    individual (stem, slot) cells. For each lexeme with enough heard slots the
+    policy:
+
+    1. Aggregates the inbox into best-heard-form-per-slot (argmax over mass).
+    2. Enumerates candidate templates (all unique signatures already in the
+       agent's morphology, plus the "natural" template derived from the heard
+       stems).
+    3. Scores each candidate with
+       ``cost(T) = λ·error(T) + (1−λ)·memory(T)`` where
+       ``error(T)`` = fraction of heard slots where the predicted form ≠ heard
+       form, and ``memory(T) = (k(T) + I_novel(T)) / (n_slots + 1)``,
+       with k(T) = number of distinct stem classes in T and I_novel ∈ {0,1}.
+    4. Adopts the winner template: heard slots are set directly; unheard slots
+       are optionally reconstructed (``generalize=True``) by applying the
+       winning stem to the existing surface affix.
+
+    Parameters
+    ----------
+    lam : float
+        λ ∈ [0, 1]. Weight on the error term. (1−λ) weights memory.
+        λ=1 → pure error minimisation (memorise everything heard).
+        λ=0 → pure memory minimisation (maximally regularise).
+    generalize : bool
+        When True, unheard slots are reconstructed from the winning template
+        (full paradigm levelling). When False, only heard slots are updated.
+    min_heard_slots : int
+        Skip lexemes whose inbox contains fewer than this many distinct slots.
+    clear_inbox_after_adopt : bool
+        Clear ``listener.inbox`` after processing (default True).
+    seed : int | None
+        Unused (reserved for future stochastic tie-breaking).
+    """
+
+    def __init__(
+        self,
+        lam: float = 0.5,
+        generalize: bool = True,
+        min_heard_slots: int = 1,
+        clear_inbox_after_adopt: bool = True,
+        seed: int = None,
+        **kwargs,
+    ) -> None:
+        self.lam = float(max(0.0, min(1.0, float(lam))))
+        self.generalize = bool(generalize)
+        self.min_heard_slots = int(min_heard_slots)
+        self.clear_inbox_after_adopt = bool(clear_inbox_after_adopt)
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _compute_J(
+        self,
+        morph,
+        heard_per_lexeme: dict,
+        n_slots: int,
+        template_inventory: set,
+    ) -> float:
+        """Compute J = mean_l [λ·error_l + (1−λ)·memory_l] over all lexemes.
+
+        error_l = fraction of heard slots that differ from current forms.
+        memory_l = (k(T_l) + I_novel(T_l)) / (n_slots + 1).
+        """
+        n_stems = len(morph.stem_list)
+        if n_stems == 0:
+            return 0.0
+        total = 0.0
+        for stem_id in range(n_stems):
+            T_l = morph.signatures[stem_id]
+            heard = heard_per_lexeme.get(stem_id, {})
+            # error_l
+            if heard:
+                errors = sum(
+                    1
+                    for j, hf in heard.items()
+                    if morph.get_form(stem_id, j) != hf
+                )
+                error_l = errors / len(heard)
+            else:
+                error_l = 0.0
+            # memory_l
+            k_l = len(set(T_l))
+            I_novel = 0 if T_l in template_inventory else 1
+            memory_l = (k_l + I_novel) / (n_slots + 1)
+            total += self.lam * error_l + (1.0 - self.lam) * memory_l
+        return total / n_stems
+
+    # ------------------------------------------------------------------
+    # Main call
+    # ------------------------------------------------------------------
+
+    def __call__(self, *, listener) -> bool:
+        inbox: Counter = getattr(listener, "inbox", Counter())
+        if not inbox:
+            return False
+
+        morph = listener.morphology
+        n_slots = len(morph.affix_list)
+        if n_slots == 0:
+            if self.clear_inbox_after_adopt:
+                listener.inbox.clear()
+            return False
+
+        boundary = morph.boundary
+
+        # Template inventory at the start of this tick (used for novelty).
+        initial_templates: set = set(morph.signatures)
+
+        # ----------------------------------------------------------------
+        # Step 1 — Aggregate inbox: stem_id → slot_id → form → mass
+        # ----------------------------------------------------------------
+        per_lexeme: dict[int, dict[int, dict[str, float]]] = {}
+        for (sender_id, stem_id, slot_id, form), count in inbox.items():
+            sid = int(stem_id)
+            slid = int(slot_id)
+            slot_dict = per_lexeme.setdefault(sid, {}).setdefault(slid, {})
+            fstr = str(form)
+            slot_dict[fstr] = slot_dict.get(fstr, 0.0) + float(count)
+
+        # Best heard form per slot per lexeme (argmax).
+        heard_per_lexeme: dict[int, dict[int, str]] = {
+            sid: {
+                slid: max(form_masses, key=form_masses.__getitem__)
+                for slid, form_masses in slot_dict.items()
+            }
+            for sid, slot_dict in per_lexeme.items()
+        }
+
+        # J_before
+        j_before = self._compute_J(morph, heard_per_lexeme, n_slots, initial_templates)
+
+        changed_any = False
+
+        # ----------------------------------------------------------------
+        # Step 2 — Per lexeme
+        # ----------------------------------------------------------------
+        for stem_id_int, heard_forms in heard_per_lexeme.items():
+            if len(heard_forms) < self.min_heard_slots:
+                continue
+            if stem_id_int >= len(morph.stem_list):
+                continue
+
+            # Current surface affixes and raw stems per slot.
+            surface_affixes: dict[int, str] = {}
+            current_raw_stems: dict[int, str] = {}
+            for j in range(n_slots):
+                cf = morph.get_form(stem_id_int, j)
+                s, a = stem_and_affix(cf, boundary=boundary)
+                surface_affixes[j] = a
+                current_raw_stems[j] = s
+
+            current_deac_stems = {j: rem_accent(s) for j, s in current_raw_stems.items()}
+
+            # Heard stems — raw (for form construction) and deaccented (for signatures).
+            heard_raw_stems: dict[int, str] = {}
+            heard_deac_stems: dict[int, str] = {}
+            for j, hf in heard_forms.items():
+                s, _ = stem_and_affix(hf, boundary=boundary)
+                heard_raw_stems[j] = s
+                heard_deac_stems[j] = rem_accent(s)
+
+            # Natural template: heard deac stems for heard slots, current otherwise.
+            natural_stems_deac = [
+                heard_deac_stems.get(j, current_deac_stems[j]) for j in range(n_slots)
+            ]
+            natural_template = strings_to_signature(natural_stems_deac)
+
+            # Candidate templates.
+            candidates = initial_templates | {natural_template}
+
+            # --------------------------------------------------------
+            # Evaluate each candidate template
+            # --------------------------------------------------------
+            best_T = None
+            best_cost = float("inf")
+            best_raw_stems_for_T: dict[int, str] = {}
+
+            for T in candidates:
+                # Group heard raw stems by equivalence class.
+                class_to_raw: dict[int, list] = defaultdict(list)
+                for j in range(n_slots):
+                    if j in heard_raw_stems:
+                        class_to_raw[T[j]].append(heard_raw_stems[j])
+
+                # Best raw stem per class: majority vote, fallback to current.
+                stem_by_class: dict[int, str] = {}
+                for c in set(T):
+                    if class_to_raw[c]:
+                        votes = Counter(class_to_raw[c])
+                        stem_by_class[c] = votes.most_common(1)[0][0]
+                    else:
+                        for j in range(n_slots):
+                            if T[j] == c:
+                                stem_by_class[c] = current_raw_stems[j]
+                                break
+
+                # error(T)
+                n_heard = len(heard_forms)
+                errors = 0
+                for j, hf in heard_forms.items():
+                    predicted = make_form(
+                        stem_by_class[T[j]], surface_affixes[j], boundary=boundary
+                    )
+                    if predicted != hf:
+                        errors += 1
+                error_T = errors / n_heard
+
+                # memory(T)
+                k_T = len(set(T))
+                I_novel = 0 if T in initial_templates else 1
+                memory_T = (k_T + I_novel) / (n_slots + 1)
+
+                cost = self.lam * error_T + (1.0 - self.lam) * memory_T
+                if cost < best_cost:
+                    best_cost = cost
+                    best_T = T
+                    best_raw_stems_for_T = dict(stem_by_class)
+
+            if best_T is None:
+                continue
+
+            # --------------------------------------------------------
+            # Apply winner template
+            # --------------------------------------------------------
+            # Heard slots: adopt directly (record_transfer=True).
+            for j, hf in heard_forms.items():
+                current = morph.get_form(stem_id_int, j)
+                if hf != current:
+                    morph.set_form(stem_id_int, j, hf, record_transfer=True)
+                    changed_any = True
+
+            # Unheard slots: reconstruct if generalize=True (record_transfer=False).
+            if self.generalize:
+                for j in range(n_slots):
+                    if j not in heard_forms:
+                        new_form = make_form(
+                            best_raw_stems_for_T[best_T[j]],
+                            surface_affixes[j],
+                            boundary=boundary,
+                        )
+                        current = morph.get_form(stem_id_int, j)
+                        if new_form != current:
+                            morph.set_form(stem_id_int, j, new_form, record_transfer=False)
+                            changed_any = True
+
+        # ----------------------------------------------------------------
+        # J_after — uses updated forms and the updated template inventory.
+        # ----------------------------------------------------------------
+        j_after = self._compute_J(morph, heard_per_lexeme, n_slots, set(morph.signatures))
+
+        # Store in agent adoption stats (read by population.compute_system_rewards).
+        adoption_stats = getattr(listener, "_adoption_stats", None)
+        if adoption_stats is not None:
+            adoption_stats["objective_j_before"] = float(j_before)
+            adoption_stats["objective_j_after"] = float(j_after)
+
+        if self.clear_inbox_after_adopt:
+            listener.inbox.clear()
+        return changed_any
+
+
 _POLICY_REGISTRY: dict[str, type[AdoptionPolicy]] = {
     "bernoulli": BernoulliAdoption,
     "degree": DegreeAdoption,
     "semantic_router": SemanticRouter,
     "cumulative": CumulativeAdoption,
     "objective": ObjectiveAdoption,
+    "structured": StructuredAdoption,
 }
 
 

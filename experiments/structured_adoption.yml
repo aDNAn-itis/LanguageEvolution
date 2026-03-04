@@ -1,0 +1,20 @@
+agent:
+  adoption_policy:
+    method: structured
+    lam: 0.75          # λ=0 → pure memory minimisation; λ=1 → pure error minimisation
+    generalize: true  # reconstruct unheard slots from winning template (paradigm levelling)
+    min_heard_slots: 1
+
+  compression_policy:
+    method: none      # regularisation comes from adoption alone
+
+simulation:
+  iterations: 100
+
+population:
+  num_agents: 10
+
+output:
+  log_frequency: 1
+  data_dir: "structured_adoption_0.75"
+  overwrite_output_dir: true
