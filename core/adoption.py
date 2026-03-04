@@ -78,6 +78,7 @@ class BernoulliAdoption(AdoptionPolicy):
         **kwargs,
     ) -> None:
         self.p = p
+        self._rng = random.Random(seed)
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
@@ -121,7 +122,7 @@ class BernoulliAdoption(AdoptionPolicy):
                             * ((1.0 + self.novelty) if is_novel else (1.0 - self.novelty)),
                         ),
                     ) * weighting
-                    adopted = p_eff > 0.0 and random.random() < p_eff
+                    adopted = p_eff > 0.0 and self._rng.random() < p_eff
                     record_stats = getattr(listener, "record_adoption_stats", None)
                     if callable(record_stats):
                         record_stats(is_novel=is_novel, adopted=adopted, p_eff=p_eff)
@@ -164,6 +165,7 @@ class DegreeAdoption(AdoptionPolicy):
         slot_proportional_weighting: bool = False,
     ) -> None:
         self.p = p
+        self._rng = random.Random(seed)
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
@@ -197,7 +199,7 @@ class DegreeAdoption(AdoptionPolicy):
                     )
                     self.slot_proportional_weighting_verbose = False
                     p_eff = min(1.0, self.p * max(0, speaker_degree)) * weighting
-                    if p_eff > 0 and random.random() < p_eff:
+                    if p_eff > 0 and self._rng.random() < p_eff:
                         stem_change = (
                             listener.morphology.stem_list[int(stem_id)]
                             != speaker.morphology.stem_list[int(stem_id)]

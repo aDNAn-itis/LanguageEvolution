@@ -12,7 +12,6 @@ agent:
 
 semantics:
   dim: 8
-  seed: 123
 
 
 output:

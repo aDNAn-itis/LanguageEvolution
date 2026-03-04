@@ -12,7 +12,9 @@ def main():
 
     cfg_dict = build_merged_config(args.cfg)
 
-    # Set global seeds before constructing any random-dependent objects
+    # Safety net: seed global RNGs so any stray random.random() / np.random
+    # calls are reproducible. Module-level instance RNGs (derived in
+    # normalise_yaml) are the primary determinism mechanism.
     global_seed = cfg_dict.get("seed")
     if global_seed is not None:
         random.seed(global_seed)

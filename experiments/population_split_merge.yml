@@ -12,13 +12,11 @@ simulation:
         num_components: 2
         within_kind: keep
         partition_method: random
-        seed: 101
 
     - tick: 10
       type: "merge"
       params:
         strategy: chain
-        seed: 202
 
 
 output:

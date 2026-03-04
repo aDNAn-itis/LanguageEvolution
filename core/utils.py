@@ -63,26 +63,23 @@ def normalise_yaml(cfg):
     }
     _apply_aliases(config["population_params"]["agent_params"], agent_aliases)
 
+    # Derive all module seeds unconditionally from the top-level seed.
+    # Sub-module seed overrides in YAML are silently replaced.
     sched_params = config.setdefault("scheduler_params", {})
-    if "seed" not in sched_params:
-        sched_params["seed"] = rng.getrandbits(32)
+    sched_params["seed"] = rng.getrandbits(32)
 
     net_params = config["population_params"].setdefault("network_params", {})
-    if "seed" not in net_params:
-        net_params["seed"] = rng.getrandbits(32)
+    net_params["seed"] = rng.getrandbits(32)
 
     ag_params = config["population_params"].setdefault("agent_params", {})
     contact = ag_params.setdefault("contact_policy_params", {})
-    if "seed" not in contact:
-        contact["seed"] = rng.getrandbits(32)
+    contact["seed"] = rng.getrandbits(32)
 
     adoption = ag_params.setdefault("adoption_params", {})
-    if "seed" not in adoption:
-        adoption["seed"] = rng.getrandbits(32)
+    adoption["seed"] = rng.getrandbits(32)
 
     compression = ag_params.setdefault("compression_params", {})
-    if "seed" not in compression:
-        compression["seed"] = rng.getrandbits(32)
+    compression["seed"] = rng.getrandbits(32)
 
     ag_params.setdefault("compression_interval", 1)
     ag_params.setdefault("compression_start", 0)
@@ -97,7 +94,7 @@ def normalise_yaml(cfg):
         # - split/merge: graph partitioning/rewiring
         # - cascade: agent selection can be random/degree-based
         # - compression_policy: agent selection can be random/degree-based
-        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"} and "seed" not in params:
+        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"}:
             params["seed"] = rng.getrandbits(32)
         ev["params"] = params
         if t not in config["events"]:
@@ -115,10 +112,15 @@ def normalise_yaml(cfg):
                 stacklevel=2,
             )
             ilm_cfg.pop("enabled", None)
+        if isinstance(ilm_cfg, dict):
+            mentorship = ilm_cfg.setdefault("mentorship", {})
+            mentorship["seed"] = rng.getrandbits(32)
         config["ilm_params"] = ilm_cfg
 
     semantics_block = cfg.get("semantics")
     if semantics_block is not None:
+        if isinstance(semantics_block, dict):
+            semantics_block["seed"] = rng.getrandbits(32)
         config["semantics_params"] = semantics_block
 
     return config

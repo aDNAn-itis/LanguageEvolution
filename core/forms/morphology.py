@@ -90,7 +90,7 @@ class Morphology:
         slot_frequencies: Sequence[float],
         cascade: phonrules.Cascade,
         origin_dialect_idx: int = 0,
-        seed: int = -1,
+        seed: int = 0,
         boundary: str = MORPH_BOUNDARY,
     ) -> None:
         self.boundary = boundary
@@ -117,10 +117,7 @@ class Morphology:
         self._initialize_rng()
 
     def _initialize_rng(self):
-        if self.seed > -1:
-            self.rng = np.random.default_rng(seed=self.seed)
-        else:
-            self.rng = np.random.default_rng()
+        self.rng = np.random.default_rng(seed=self.seed)
 
     def _gen_forms(self, cumulative: bool = False):
         for stem, stem_prob in zip(self.stem_list, self.stem_probabilities):

@@ -54,7 +54,6 @@ simulation:
         num_components: 2
         within_kind: keep
         partition_method: random
-        seed: 101
 
     # ============================================================
     # STEP 2: At tick 10, apply DIFFERENT cascades to EACH component
@@ -70,7 +69,6 @@ simulation:
         selection_params:
           component_id: 0
         cumulative: true
-        seed: 200
 
     # Component 1 gets IntervocalicVoicing (p→b, t→d, k→g between vowels)
     - tick: 10
@@ -81,7 +79,6 @@ simulation:
         selection_params:
           component_id: 1
         cumulative: true
-        seed: 201
 
     # ============================================================
     # OPTIONAL: Add more cascades later to simulate further divergence
@@ -96,7 +93,6 @@ simulation:
         selection_params:
           component_id: 0
         cumulative: true
-        seed: 300
 
     # At tick 15, component 1 gets Fronting instead
     - tick: 15
@@ -107,7 +103,6 @@ simulation:
         selection_params:
           component_id: 1
         cumulative: true
-        seed: 301
 
 
 output:

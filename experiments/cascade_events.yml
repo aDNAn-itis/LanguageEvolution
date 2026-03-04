@@ -8,8 +8,7 @@ simulation:
         selection_params:
           fraction: 0.3
         cumulative: true
-        seed: 123
-  
+
     - tick: 20
       type: "cascade"
       params:
@@ -18,8 +17,7 @@ simulation:
         selection_params:
           fraction: 0.4
         cumulative: true
-        seed: 456
-    
+
     - tick: 30
       type: "cascade"
       params:
@@ -28,15 +26,13 @@ simulation:
         selection_params:
           component_id: 0
         cumulative: true
-        seed: 789
-    
+
     - tick: 40
       type: "cascade"
       params:
         cascade_rules: ["Deaccent", "IambicReversal", "ReduceVowelAfterNonAccent", "NasalAssimilation"]
         agent_selection: "all"
         cumulative: false  # Replace existing cascade
-        seed: 101112
 
 output:
   data_dir: "cascade_events"
