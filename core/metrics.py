@@ -161,6 +161,17 @@ class DataCollector:
         net_ent_dir = self.pop_stats_dir / "network_entropy"
         net_cmp_dir = self.pop_stats_dir / "network_complexity"
 
+        # ILM turnover records (written whenever there are pending records)
+        pending = getattr(population, "_pending_turnover_records", [])
+        if pending:
+            for record in pending:
+                _write_agent_turnover_tsv(tick, self.pop_stats_dir, record["mentor_map"])
+                if self.agent_stats.get("detailed_stats", False):
+                    _write_turnover_to_detailed_stats(
+                        tick, detailed_dir, record["mentor_map"], record.get("form_examples", {})
+                    )
+            population._pending_turnover_records = []
+
         if self.summary_stats.get("gifs", {}).get("build_during_run", False):
             if self.pop_stats.get("network_frames", False):
                 build_gif(
@@ -496,6 +507,32 @@ def _write_signature_prevalence(population, pop_stats_dir: Path, tick: int) -> N
         k: presence_counts[k] / float(agent_count) for k in presence_counts.keys()
     }
     _append_wide_timeseries(pop_stats_dir / "signature_prevalence.tsv", tick, sig_prev)
+
+
+def _write_agent_turnover_tsv(tick: int, pop_stats_dir: Path, mentor_map: dict) -> None:
+    path = pop_stats_dir / "agent_turnover.tsv"
+    if not path.exists():
+        path.write_text("tick\tagent_id\tmentors\n")
+    with path.open("a") as stm:
+        for agent_id in sorted(mentor_map.keys()):
+            mentors = mentor_map[agent_id]
+            stm.write(f"{tick}\t{agent_id}\t{','.join(str(m) for m in mentors)}\n")
+
+
+def _write_turnover_to_detailed_stats(
+    tick: int, detailed_dir: Path, mentor_map: dict, form_examples: dict
+) -> None:
+    detailed_dir.mkdir(parents=True, exist_ok=True)
+    for agent_id in sorted(mentor_map.keys()):
+        mentors = mentor_map[agent_id]
+        detailed_path = detailed_dir / f"agent_{agent_id}.txt"
+        with detailed_path.open("a") as stm:
+            stm.write(f"--- Turnover at tick {tick} | mentors: {mentors} ---\n")
+            examples = form_examples.get(agent_id, [])
+            if examples:
+                stm.write("  adopted from non-anchor mentors:\n")
+                for stem, affix, anchor_form, learner_form in examples:
+                    stm.write(f"    {stem}+{affix}: {anchor_form} -> {learner_form}\n")
 
 
 def _write_network_frames(

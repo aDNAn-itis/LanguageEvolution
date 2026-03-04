@@ -137,6 +137,7 @@ class Population:
         self.mentor_map = {}
         self.mentor_weight_map = {}
         self.anchor_map = {}
+        self._pending_turnover_records: list = []
 
         # Optional semantics: attach a shared space if provided
         if self.semantics_params:
@@ -234,6 +235,22 @@ class Population:
                 mentors=mentors_list,
                 mentor_weights=mentor_weights,
             )
+            # Record forms that differ from the anchor (only meaningful with multiple mentors)
+            track_form_changes = self.ilm_params.get("mentorship", {}).get("track_form_changes", True)
+            if len(mentors_list) > 1 and track_form_changes:
+                anchor_morph = mentor.morphology
+                diffs = []
+                for si in range(len(learner.morphology.stem_list)):
+                    for ai in range(len(learner.morphology.affix_list)):
+                        lf = learner.morphology.get_form(si, ai)
+                        af = anchor_morph.get_form(si, ai)
+                        if lf != af:
+                            stem = learner.morphology.stem_list[si]
+                            affix = learner.morphology.affix_list[ai]
+                            diffs.append((stem, affix, af, lf))
+                learner._cross_mentor_forms = random.sample(diffs, min(5, len(diffs))) if diffs else []
+            else:
+                learner._cross_mentor_forms = []
             self.learners.append(learner)
 
     def _component_map(self) -> Dict[int, List[int]]:
@@ -399,6 +416,12 @@ class Population:
     ) -> None:
         """Replace mentor agents with learners. Learners are created with morphology
         from mentors at instantiation; they immediately replace mentors every n generations."""
+        # Snapshot turnover record (form_examples already computed during build_learners)
+        self._pending_turnover_records.append({
+            "mentor_map": {i: list(self.mentor_map.get(i, [i])) for i in range(len(self.agents))},
+            "anchor_map": dict(self.anchor_map),
+            "form_examples": {i: getattr(lr, "_cross_mentor_forms", []) for i, lr in enumerate(self.learners)},
+        })
         if str(persistence).lower() == "persistent":
             # Replace mentor morphologies: learner i replaces agent i (1:1)
             for i, lr in enumerate(self.learners):
