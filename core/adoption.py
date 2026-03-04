@@ -48,8 +48,10 @@ def _create_slot_proportion_weighting(
             form=str(form),
         )
         prop = s_prop
+        # Don't allow the proportion below 0.1:
+        prop = min(0.1, 1 - prop)
         if verbose:
-            print(f"_create_slot_proportion_weighting('{form}') -> {s_prop}")
+            print(f"_create_slot_proportion_weighting('{form}') -> {prop}")
         return prop
     return 1.0
 
