@@ -273,7 +273,7 @@ class Population:
     def assign_mentors(
         self,
         mode: str = "one_to_one",
-        k: int = 1,
+        k: Optional[int] = None,
         require_anchor: bool = True,  # ignored; anchor is always used (universal)
         seed: Optional[int] = None,
         n: Optional[int] = None,
@@ -284,8 +284,9 @@ class Population:
         """Assign mentors for each learner, constrained within components.
 
         mode: "connected" | "random" | "one_to_one"
-            - connected: anchor + anchor's neighbors (up to k-1 neighbors when k>1)
-            - random: anchor + (k-1) random agents from component
+            - connected: anchor + all graph neighbours (when k is unset); or anchor +
+              up to k-1 neighbours (when k is set).
+            - random: anchor + (k-1) random agents from component. k defaults to 1.
             - one_to_one: just the anchor
         Anchor is universal (1:1): learner i replaces agent i. Every mentor is sampled.
         n: if provided, use this many learner slots (allows running before learners exist).
@@ -307,7 +308,9 @@ class Population:
         mode = str(mode).lower()
         if mode == "random_from_k":
             mode = "random"  # merged: same behavior
-        k = max(1, int(k))
+        # For connected mode, k=None means "all neighbours" (no cap).
+        # For other modes, k=None falls back to 1 (anchor only).
+        k_int: Optional[int] = None if (k is None and mode == "connected") else max(1, int(k if k is not None else 1))
         # Anchor is universal: every mentor gets one learner; ensures no mentor is unsampled
         require_anchor = True
         # Any suppression requires an anchor (distance is measured from anchor)
@@ -340,13 +343,16 @@ class Population:
                 for n in dict.fromkeys(candidate_pool)
                 if n != anchor
             ]
-            extra_count = max(0, k - 1)
             extras: List[int] = []
-
-            if extra_count > 0 and candidate_pool:
-                shuffled = list(candidate_pool)
-                rng.shuffle(shuffled)
-                extras = shuffled[: min(extra_count, len(shuffled))]
+            if k_int is None:
+                # connected mode, no cap: use all neighbours
+                extras = list(candidate_pool)
+            else:
+                extra_count = max(0, k_int - 1)
+                if extra_count > 0 and candidate_pool:
+                    shuffled = list(candidate_pool)
+                    rng.shuffle(shuffled)
+                    extras = shuffled[: min(extra_count, len(shuffled))]
 
             mentors = [anchor] + extras
             if not mentors:
