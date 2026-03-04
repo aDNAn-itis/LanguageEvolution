@@ -46,7 +46,7 @@ def _create_slot_proportion_weighting(
             stem_index=int(stem_index),
             form=str(form),
         )
-        prop = (1 - s_prop) * (1 - a_prop)
+        prop = s_prop * a_prop
         if verbose:
             print(f"_create_slot_proportion_weighting('{form}') -> {prop}")
         return prop
