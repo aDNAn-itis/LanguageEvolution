@@ -35,6 +35,7 @@ def _create_slot_proportion_weighting(
         listener: "Agent",
         stem_index: int,
         form: str,
+        verbose: bool=False,
 ) -> float:
     enabled = bool(
         getattr(policy, "slot_proportional_weighting", False)
@@ -45,7 +46,10 @@ def _create_slot_proportion_weighting(
             stem_index=int(stem_index),
             form=str(form),
         )
-        return (1 - s_prop) * (1 - a_prop)
+        prop = (1 - s_prop) * (1 - a_prop)
+        if verbose:
+            print(f"_create_slot_proportion_weighting() -> {prop}")
+        return prop
     return 1.0
 
 
@@ -71,6 +75,7 @@ class BernoulliAdoption(AdoptionPolicy):
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
+        self.slot_proportional_weighting_verbose = True
         self.novelty = max(0.0, min(1.0, float(novelty or 0.0)))
 
     def __call__(self, *, listener) -> bool:
@@ -99,7 +104,9 @@ class BernoulliAdoption(AdoptionPolicy):
                         listener=listener,
                         stem_index=int(stem_id),
                         form=current,
+                        verbose=self.slot_proportional_weighting_verbose,
                     )
+                    self.slot_proportional_weighting_verbose = False
                     p_eff = min(
                         1.0,
                         max(
@@ -154,6 +161,7 @@ class DegreeAdoption(AdoptionPolicy):
         self.stem_form_is_target = stem_form_is_target
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
+        self.slot_proportional_weighting_verbose = True
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -179,7 +187,9 @@ class DegreeAdoption(AdoptionPolicy):
                         listener=listener,
                         stem_index=int(stem_id),
                         form=current,
+                        verbose=self.slot_proportional_weighting_verbose,
                     )
+                    self.slot_proportional_weighting_verbose = False
                     p_eff = min(1.0, self.p * max(0, speaker_degree)) * weighting
                     if p_eff > 0 and random.random() < p_eff:
                         stem_change = (
