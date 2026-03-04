@@ -42,14 +42,14 @@ def _create_slot_proportion_weighting(
         or getattr(policy, "slot_proportion_weighting", False)
     )
     if enabled:
-        # Stem prop for now
-        s_prop, _ = listener.morphology.stem_affix_proportion(
+        s_prop, a_prop = listener.morphology.stem_affix_proportion(
             stem_index=int(stem_index),
             form=str(form),
         )
-        prop = s_prop
+        # s_prop for now
+        prop = (1 - s_prop)
         # Don't allow the proportion below 0.1:
-        prop = min(0.1, 1 - prop)
+        prop = min(0.1, prop)
         if verbose:
             print(f"_create_slot_proportion_weighting('{form}') -> {prop}")
         return prop
