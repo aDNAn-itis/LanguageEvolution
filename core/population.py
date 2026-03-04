@@ -128,6 +128,9 @@ class Population:
                 "seed": mentorship.get("seed"),
             }
             self.learner = make_learner(learner_cfg)
+            # Persistent RNG for mentor assignment: seeded once so the sequence is
+            # reproducible, but advances each generation so assignments vary.
+            self._mentor_assign_rng = random.Random(mentorship.get("seed"))
         else:
             self.learner = None
         self.graph = net.build_graph(num_agents, network_params)
@@ -387,8 +390,9 @@ class Population:
         mentorship = dict(self.ilm_params.get("mentorship", {}))
         assign_params = {
             k: v for k, v in mentorship.items()
-            if k in ("mode", "k", "require_anchor", "seed", "n", "max_path_distance", "distance_suppression", "distance_decay")
+            if k in ("mode", "k", "require_anchor", "n", "max_path_distance", "distance_suppression", "distance_decay")
         }
+        assign_params["seed"] = self._mentor_assign_rng.getrandbits(32)
         self.assign_mentors(n=self.num_agents, **assign_params)
         self.build_learners(
             adoption_params=adoption_cfg,
