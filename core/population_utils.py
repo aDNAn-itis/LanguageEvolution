@@ -148,6 +148,7 @@ def make_blank_morphology_like(src: Morphology) -> Morphology:
         cascade=src.cascade,
         slot_frequencies=list(src.slot_probabilities),
         origin_dialect_idx=src.origin_dialect_idx,
+        seed=getattr(src, "seed", 0),
         boundary=src.boundary,
     )
     # Set all forms to empty variants preserving structure

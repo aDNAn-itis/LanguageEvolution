@@ -115,6 +115,9 @@ def normalise_yaml(cfg):
         if isinstance(ilm_cfg, dict):
             mentorship = ilm_cfg.setdefault("mentorship", {})
             mentorship["seed"] = rng.getrandbits(32)
+            network = ilm_cfg.setdefault("network", {})
+            if isinstance(network, dict):
+                network["seed"] = rng.getrandbits(32)
         config["ilm_params"] = ilm_cfg
 
     semantics_block = cfg.get("semantics")
