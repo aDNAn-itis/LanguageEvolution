@@ -1,4 +1,4 @@
-seed: 123
+seed: 950
 
 language:
   stems:
@@ -45,14 +45,12 @@ simulation:
         selection_params:
           fraction: 1.0  ## All agents get Proto-Celtic
         cumulative: true
-        seed: 950
     - tick: 10   ## Split into Brythonic and Goidelic branches
       type: "split"
       params:
         num_components: 2
         within_kind: keep
         partition_method: preserve_structure
-        seed: 101
     - tick: 11   ## Apply initial rules to Brythonic branch
       type: "cascade"
       params:
@@ -62,7 +60,6 @@ simulation:
           component_id: 0
           fraction: 1.0  ## All agents in the Brythonic branch
         cumulative: true
-        seed: 950
     - tick: 11   ## Apply initial rules to Goidelic branch
       type: "cascade"
       params:
@@ -72,7 +69,6 @@ simulation:
           component_id: 1
           fraction: 1.0  ## All agents in the Goidelic branch
         cumulative: true
-        seed: 950
     - tick: 12  # Brythonic
       type: "cascade"
       params:
@@ -83,7 +79,6 @@ simulation:
           component_id: 0
           fraction: {{ mutation_prob }}
         cumulative: true
-        seed: 950
     - tick: 12  # Goidelic
       type: "cascade"
       params:
@@ -94,7 +89,6 @@ simulation:
           component_id: 1
           fraction:  {{ mutation_prob }}
         cumulative: true
-        seed: 950
     - tick: 15
       type: "cascade"
       params:
@@ -104,7 +98,6 @@ simulation:
           component_id: 0
           fraction:  {{ mutation_prob }}
         cumulative: true
-        seed: 950
     - tick: 15
       type: "cascade"
       params:
@@ -114,7 +107,6 @@ simulation:
           component_id: 1
           fraction:  {{ mutation_prob }}
         cumulative: true
-        seed: 950
     - tick: 900   # Brythonic
       type: "compression_policy"
       params:
@@ -149,7 +141,6 @@ simulation:
         selection_params:
           fraction: 1.0
         cumulative: true
-        seed: 950
 
 output:
   log_frequency: 1

@@ -205,33 +205,33 @@ CLEANUP_RULE = Rule(
 ## Lexical change rules
 
 _VADO = [
-  "vad+ō",
-  "vad+is",
-  "vad+it",
-  "vad+imus",
-  "vad+itis",
-  "vad+unt",
-  "vad+iebam",
-  "vad+iebās",
-  "vad+iebat",
-  "vad+iebāmus",
-  "vad+iebātis",
-  "vad+iebant",
+  f"vad{MB}ō",
+  f"vad{MB}is",
+  f"vad{MB}it",
+  f"vad{MB}imus",
+  f"vad{MB}itis",
+  f"vad{MB}unt",
+  f"vad{MB}iebam",
+  f"vad{MB}iebās",
+  f"vad{MB}iebat",
+  f"vad{MB}iebāmus",
+  f"vad{MB}iebātis",
+  f"vad{MB}iebant",
 ]
 
 _AMBULO = [
-  "ambul+ō",
-  "ambul+ās",
-  "ambul+at",
-  "ambul+āmus",
-  "ambul+ātis",
-  "ambul+ant",
-  "ambul+abam",
-  "ambul+abās",
-  "ambul+abat",
-  "ambul+abāmus",
-  "ambul+abātis",
-  "ambul+abant",
+  f"ambul{MB}ō",
+  f"ambul{MB}ās",
+  f"ambul{MB}at",
+  f"ambul{MB}āmus",
+  f"ambul{MB}ātis",
+  f"ambul{MB}ant",
+  f"ambul{MB}abam",
+  f"ambul{MB}abās",
+  f"ambul{MB}abat",
+  f"ambul{MB}abāmus",
+  f"ambul{MB}abātis",
+  f"ambul{MB}abant",
 ]
 
 
@@ -282,7 +282,6 @@ def create_isc_augment() -> Sequence[Tuple[str, str]]:
       oforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
   return zip(iforms, oforms)
 
-
 ISC_AUGMENT_RULE = Rule(
   u(*[t(v, a) for (v, a) in create_isc_augment()]),
   "[BOS]",
@@ -292,7 +291,7 @@ ISC_AUGMENT_RULE = Rule(
 )
 
 UDIRE_RULE = Rule(
-  u(t("od+`imo", "ud+`imo"), t("od+`ite", "ud+`ite")),
+  u(t(f"od{MB}`imo", f"ud{MB}`imo"), t(f"od{MB}`ite", f"ud{MB}`ite")),
   "[BOS]",
   "[EOS]",
   SIGSTAR,

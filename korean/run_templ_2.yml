@@ -1,5 +1,5 @@
 # TODO(rws): Experiment with introducing the vowel/consonant tree immediately.
-seed: 123
+seed: 950
 
 language:
   stems:
@@ -46,7 +46,6 @@ simulation:
         selection_params:
           fraction: 1.0  ## All agents get the nominative -i rule
         cumulative: true
-        seed: 950
     - tick: 5   ## Apply -ka rule to some agents
       type: "cascade"
       params:
@@ -55,7 +54,6 @@ simulation:
         selection_params:
           fraction: {{ change_prob }}
         cumulative: true
-        seed: 950
     # At tick {{ first_tree }}, we start compression
     - tick: {{ first_tree }}
       type: "compression_policy"

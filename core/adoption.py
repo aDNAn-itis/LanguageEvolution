@@ -38,21 +38,28 @@ def _create_slot_proportion_weighting(
         listener: "Agent",
         stem_index: int,
         form: str,
+        stem_form_is_target: bool=False,
+        affix_form_is_target: bool=False,
         verbose: bool=False,
 ) -> float:
     enabled = bool(
         getattr(policy, "slot_proportional_weighting", False)
         or getattr(policy, "slot_proportion_weighting", False)
+        or not (stem_form_is_target or affix_form_is_target)
     )
+
+    def sigmoid(p, scale=100):
+        p = (p - 0.5) * scale
+        return 1 / (1 + math.exp(-p))
+
     if enabled:
         s_prop, a_prop = listener.morphology.stem_affix_proportion(
             stem_index=int(stem_index),
             form=str(form),
         )
-        # s_prop for now
+        s_prop = sigmoid(s_prop) if stem_form_is_target else 0.0
+        a_prop = sigmoid(a_prop) if affix_form_is_target else 0.0
         prop = (1 - s_prop) * (1 - a_prop)
-        # Don't allow the proportion below 0.01:
-        prop = max(0.1, prop)
         if verbose:
             print(f"_create_slot_proportion_weighting('{form}') -> {prop}")
         return prop
@@ -111,6 +118,8 @@ class BernoulliAdoption(AdoptionPolicy):
                         listener=listener,
                         stem_index=int(stem_id),
                         form=current,
+                        stem_form_is_target=self.stem_form_is_target,
+                        affix_form_is_target=self.affix_form_is_target,
                         verbose=self.slot_proportional_weighting_verbose,
                     )
                     self.slot_proportional_weighting_verbose = False
@@ -195,6 +204,8 @@ class DegreeAdoption(AdoptionPolicy):
                         listener=listener,
                         stem_index=int(stem_id),
                         form=current,
+                        stem_form_is_target=self.stem_form_is_target,
+                        affix_form_is_target=self.affix_form_is_target,
                         verbose=self.slot_proportional_weighting_verbose,
                     )
                     self.slot_proportional_weighting_verbose = False

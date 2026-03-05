@@ -29,6 +29,11 @@ OSCRIPT = flags.DEFINE_string(
   "romance/run_batch.sh",
   "Name for the output script",
 )
+MAX_TASKS = flags.DEFINE_integer(
+  "max_tasks",
+  10,
+  "Maximum number of tasks to spawn",
+)
 
 SBATCH_HDR = Template(
 
@@ -51,10 +56,20 @@ SBATCH_HDR = Template(
 def main(unused_argv):
   script_lines = []
   with open(SCRIPT.value) as fp:
+    cmd = []
     for line in fp:
+      if line.strip().startswith("#"):
+        continue
+      line = line.strip().strip("\\")
       if line.startswith("python"):
-        script_lines.append(line.strip())
-  ntasks = len(script_lines)
+        if cmd:
+          script_lines.append(" ".join(cmd))
+        cmd = [line]
+      else:
+        cmd.append(line)
+  if cmd:
+    script_lines.append(" ".join(cmd))
+  ntasks = MAX_TASKS.value
   hdr = SBATCH_HDR.render(
     name=NAME.value,
     sbatch_output_dir=SBATCH_OUTPUT_DIR.value,
@@ -63,9 +78,14 @@ def main(unused_argv):
   with open(OSCRIPT.value, "w") as s:
     s.write(f"{hdr}\n")
     s.write("\n")
-    for script in script_lines:
-      s.write(f"{script} &\n")
-    s.write("wait\n")
+    i = 0
+    j = ntasks
+    while i < len(script_lines):
+      for script in script_lines[i:j]:
+        s.write(f"{script} &\n")
+      s.write("wait\n")
+      i = j
+      j += ntasks
   os.chmod(OSCRIPT.value, 0o755)
   cmd = f"sbatch {OSCRIPT.value}"
   print(cmd)

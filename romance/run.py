@@ -40,8 +40,8 @@ AFFIX_FORM_IS_TARGET = flags.DEFINE_bool(
   False,
   "Affix form is target",
 )
-SLOT_PROPORTION_WEIGHTING = flags.DEFINE_bool(
-  "slot_proportion_weighting",
+SLOT_PROPORTIONAL_WEIGHTING = flags.DEFINE_bool(
+  "slot_proportional_weighting",
   True,
   "Use slot-proportion-weighting in adoption policy",
 )
@@ -56,20 +56,34 @@ COMPRESSION_THRESH = flags.DEFINE_float(
   0.7,
   "Compression threshold",
 )
+ADOPTION_METHOD = flags.DEFINE_enum(
+  "adoption_method",
+  "bernoulli",
+  ["bernoulli", "degree"],
+  "Adoption method",
+)
+MENTORSHIP_MODE = flags.DEFINE_enum(
+  "mentorship_mode",
+  "connected",
+  ["connected", "random", "one_to_one"],
+  "Mentorship mode for new agents",
+)
 BASE_DIR_DUMP = flags.DEFINE_string(
   "base_dir_dump",
   "scratch/base_dir.txt",
   "Dump for info on base directory",
 )
+FORMS = flags.DEFINE_string("forms", "verbs.txt", "Base forms to use")
 
 
 def build_template() -> Tuple[str, str]:
   base = pathlib.Path(__file__).parent.resolve()
   templ = open(f"{base}/{YAML.value}").read().strip()
-  forms = "verbs.txt"
+  forms = FORMS.value
   forms = f"{base}/{forms}"
   affixes = ", ".join([f'"{f}"' for f in FEATS])
   nutts = NUTTS.value
+  adoption_method = ADOPTION_METHOD.value
   adoption_prob = ADOPTION_PROB.value
   change_prob = CHANGE_PROB.value
   yaml = YAML.value.replace(".yml", "")
@@ -80,14 +94,18 @@ def build_template() -> Tuple[str, str]:
   affix_form_is_target = str(AFFIX_FORM_IS_TARGET.value).lower()
   compression_policy = COMPRESSION_POLICY.value
   compression_thresh = COMPRESSION_THRESH.value
-  slot_proportion_weighting = SLOT_PROPORTION_WEIGHTING.value
+  slot_proportional_weighting = str(SLOT_PROPORTIONAL_WEIGHTING.value).lower()
+  mentorship_mode = MENTORSHIP_MODE.value
   base_dir = (
-    f"romance_{yaml}_{nutts}_{num_agents}_{adoption_prob}_{change_prob}_"
+    f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
+    f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
-    f"{compression_policy}_{compression_thresh}_spw-{slot_proportion_weighting}"
+    f"{compression_policy}_{compression_thresh}_"
+    f"spw-{slot_proportional_weighting}_{mentorship_mode}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
+    adoption_method=adoption_method,
     change_prob=change_prob,
     num_agents=num_agents,
     nutts=nutts,
@@ -101,7 +119,8 @@ def build_template() -> Tuple[str, str]:
     affix_form_is_target=affix_form_is_target,
     compression_policy=compression_policy,
     compression_thresh=compression_thresh,
-    slot_proportion_weighting=slot_proportion_weighting,
+    slot_proportional_weighting=slot_proportional_weighting,
+    mentorship_mode=mentorship_mode,
   )
   return templ, base_dir
 

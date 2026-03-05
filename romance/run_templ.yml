@@ -17,15 +17,31 @@ language:
 
 agent:
   adoption_policy:
-    method: bernoulli
+    method: {{ adoption_method }}
     p: {{ adoption_prob }}
+    {% if adoption_method == "bernoulli" %}
     novelty: {{ novelty }}  # boost/suppress unseen/seen form adoption prob. by 100 * {{ novelty }}%
+    {% endif %}
     stem_form_is_target: {{ stem_form_is_target }}
     affix_form_is_target: {{ affix_form_is_target }}
-    slot_proportional_weighting: {{ slot_proportion_weighting }}  # Test new idea.
+    # Weight adoption probability downwards for forms that occupy more slots
+    slot_proportional_weighting: {{ slot_proportional_weighting }}
 
   contact_policy:
     method: broadcast
+
+# ilm:
+#   ticks_per_generation: 10
+
+#   mentorship:
+#     mode: random           # one_to_one | connected | random
+#     k: 5
+#     mix: per_paradigm      # per_form | per_paradigm
+#     seed: 950
+    # optional suppression:
+    # max_path_distance: 2
+    # distance_suppression: linear   # or exponential
+    # distance_decay: 1.0
 
 population:
   num_agents: {{ num_agents }}
@@ -49,18 +65,16 @@ simulation:
         selection_params:
           fraction: 1.0  ## All agents get base set of rules
         cumulative: true
-        seed: 950
     - tick: 2   ## Apply stem alternation rules to some agents.
       type: "cascade"
       params:
-        cascade_rules: ["Ambulare", "-isc augment", "Udire"]
+        cascade_rules: ["Ambulare", "-isc augment"]  # Remove "Udire" for now
         agent_selection: "degree_high"
         selection_params:
           fraction: {{ change_prob }}
         cumulative: true
-        seed: 950
-    # At tick 100, we start compression
-    - tick: 100
+    # At tick 50, we start compression
+    - tick: 50
       type: "compression_policy"
       params:
         policy:
@@ -76,7 +90,6 @@ simulation:
         selection_params:
           fraction: {{ change_prob }}
         cumulative: true
-        seed: 950
 
 output:
   log_frequency: 1

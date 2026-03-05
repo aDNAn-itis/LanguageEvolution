@@ -1,4 +1,4 @@
-seed: 123
+seed: 950
 
 language:
   stems:
@@ -44,7 +44,6 @@ simulation:
         selection_params:
           fraction: 1.0  ## All agents get the nominative -i rule
         cumulative: true
-        seed: 950
     - tick: 5   ## Apply -ka rule to some agents
       type: "cascade"
       params:
@@ -53,7 +52,6 @@ simulation:
         selection_params:
           fraction: {{ change_prob }}
         cumulative: true
-        seed: 950
     # At tick 60, we start compression
     - tick: 60
       type: "compression_policy"
