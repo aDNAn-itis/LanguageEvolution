@@ -265,22 +265,30 @@ ANTI_AMBULARE_RULE = Rule(
   "Anti-ambulare",
 )
 
+
 def create_isc_augment() -> Sequence[Tuple[str, str]]:
-  verbs = ["impart/3a", "praesāg/3a", "ērud/3a",
-           "farc/3a", "ōrd/3a", "barr/3a", "grunn/3a",
-           "larg/3a", "flōr/3a", "disquīr/3"]
+  stems = ["impart", "praesāg", "ērud",
+           "farc", "ōrd", "barr", "grunn",
+           "larg", "flōr", "disquīr"]
+  verbs = []
+  verbs_isc = []
+  # The above verbs are all 3 or 3a, but in principle if during the evolution
+  # affixes get borrowed across paradigms, we need to be prepared that these
+  # will behave like other classes.
+  for stem in stems:
+    for tag in ["1", "1a", "2", "2a", "3", "3a", "4"]:
+      verbs.append(f"{stem}/{tag}")
+      verbs_isc.append(f"{stem}isc/3")
   iforms = []
   for v in verbs:
     for f in FEATS:
       iforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
-  verbs = ["impartisc/3", "praesāgisc/3", "ērudisc/3",
-           "farcisc/3", "ōrdisc/3", "barrisc/3", "grunnisc/3",
-           "largisc/3", "flōrisc/3", "disquīrisc/3"]
   oforms = []
-  for v in verbs:
+  for v in verbs_isc:
     for f in FEATS:
       oforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
   return zip(iforms, oforms)
+
 
 ISC_AUGMENT_RULE = Rule(
   u(*[t(v, a) for (v, a) in create_isc_augment()]),
@@ -290,15 +298,12 @@ ISC_AUGMENT_RULE = Rule(
   "-isc augment",
 )
 
-UDIRE_RULE = Rule(
-  u(t(f"od{MB}`imo", f"ud{MB}`imo"), t(f"od{MB}`ite", f"ud{MB}`ite")),
-  "[BOS]",
-  "[EOS]",
-  SIGSTAR,
-  "Udire",
-)
+# Deletes lexical stress, as in French
+DESTRESS_RULE = Rule(d("`"), "", "", SIGSTAR, "Destress")
 
-# Palatalization rules come later
+
+# Palatalization rules that simulate to some extent the palatalization that
+# occurred in Italian. Note that this is not used in the current simulations.
 
 PALATALS = [
   t("ni", "ɲi"),

@@ -73,18 +73,8 @@ class LatinTest(absltest.TestCase):
     for i, o in lat.create_isc_augment():
       self.assertEqual(lat.ISC_AUGMENT_RULE.tostring(i), o)
 
-  def test_udire(self) -> None:
-    forms = []
-    for f in lat.FEATS:
-      forms.append(
-        lat.UDIRE_RULE.tostring(
-          lat.ROMANCE_CASCADE.tostring(
-            lat.verb_form("aud/3a", f),
-          )
-        )
-      )
-    self.assertEqual(forms[3], "ud+`imo")
-    self.assertEqual(forms[4], "ud+`ite")
+  def test_destress(self) -> None:
+    self.assertEqual(lat.DESTRESS_RULE.tostring("amb`ul+ano"), "ambul+ano")
 
   def test_signatures(self) -> None:
     cascade = Cascade(lat.AMBULARE_RULE, lat.ISC_AUGMENT_RULE)
@@ -96,131 +86,86 @@ class LatinTest(absltest.TestCase):
     self.assertEqual(sigs["000110111111"], 278)
 
   def test_palatalization(self) -> None:
-    golden = [
-      "impart`isk+o",
-      "impart`iʃ+is",
-      "impart`iʃ+e",
-      "impartiʃ+`imo",
-      "impartiʃ+`ite",
-      "impart`isk+ono",
-      "impartiʃ+i`evo",
-      "impartiʃ+i`evas",
-      "impartiʃ+i`evat",
-      "impartiʃ+iev`amo",
-      "impartiʃ+iev`ate",
-      "impartiʃ+i`evano",
-      "praesadʒ`isk+o",
-      "praesadʒ`iʃ+is",
-      "praesadʒ`iʃ+e",
-      "praesadʒiʃ+`imo",
-      "praesadʒiʃ+`ite",
-      "praesadʒ`isk+ono",
-      "praesadʒiʃ+i`evo",
-      "praesadʒiʃ+i`evas",
-      "praesadʒiʃ+i`evat",
-      "praesadʒiʃ+iev`amo",
-      "praesadʒiʃ+iev`ate",
-      "praesadʒiʃ+i`evano",
-      "erud`isk+o",
-      "erud`iʃ+is",
-      "erud`iʃ+e",
-      "erudiʃ+`imo",
-      "erudiʃ+`ite",
-      "erud`isk+ono",
-      "erudiʃ+i`evo",
-      "erudiʃ+i`evas",
-      "erudiʃ+i`evat",
-      "erudiʃ+iev`amo",
-      "erudiʃ+iev`ate",
-      "erudiʃ+i`evano",
-      "fartʃ`isk+o",
-      "fartʃ`iʃ+is",
-      "fartʃ`iʃ+e",
-      "fartʃiʃ+`imo",
-      "fartʃiʃ+`ite",
-      "fartʃ`isk+ono",
-      "fartʃiʃ+i`evo",
-      "fartʃiʃ+i`evas",
-      "fartʃiʃ+i`evat",
-      "fartʃiʃ+iev`amo",
-      "fartʃiʃ+iev`ate",
-      "fartʃiʃ+i`evano",
-      "ord`isk+o",
-      "ord`iʃ+is",
-      "ord`iʃ+e",
-      "ordiʃ+`imo",
-      "ordiʃ+`ite",
-      "ord`isk+ono",
-      "ordiʃ+i`evo",
-      "ordiʃ+i`evas",
-      "ordiʃ+i`evat",
-      "ordiʃ+iev`amo",
-      "ordiʃ+iev`ate",
-      "ordiʃ+i`evano",
-      "barr`isk+o",
-      "barr`iʃ+is",
-      "barr`iʃ+e",
-      "barriʃ+`imo",
-      "barriʃ+`ite",
-      "barr`isk+ono",
-      "barriʃ+i`evo",
-      "barriʃ+i`evas",
-      "barriʃ+i`evat",
-      "barriʃ+iev`amo",
-      "barriʃ+iev`ate",
-      "barriʃ+i`evano",
-      "grunɲ`isk+o",
-      "grunɲ`iʃ+is",
-      "grunɲ`iʃ+e",
-      "grunɲiʃ+`imo",
-      "grunɲiʃ+`ite",
-      "grunɲ`isk+ono",
-      "grunɲiʃ+i`evo",
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("grunnisk+i`evas"),
       "grunɲiʃ+i`evas",
-      "grunɲiʃ+i`evat",
-      "grunɲiʃ+iev`amo",
-      "grunɲiʃ+iev`ate",
-      "grunɲiʃ+i`evano",
-      "lardʒ`isk+o",
-      "lardʒ`iʃ+is",
-      "lardʒ`iʃ+e",
-      "lardʒiʃ+`imo",
-      "lardʒiʃ+`ite",
-      "lardʒ`isk+ono",
-      "lardʒiʃ+i`evo",
-      "lardʒiʃ+i`evas",
-      "lardʒiʃ+i`evat",
-      "lardʒiʃ+iev`amo",
-      "lardʒiʃ+iev`ate",
-      "lardʒiʃ+i`evano",
-      "flor`isk+o",
-      "flor`iʃ+is",
-      "flor`iʃ+e",
-      "floriʃ+`imo",
-      "floriʃ+`ite",
-      "flor`isk+ono",
-      "floriʃ+i`evo",
-      "floriʃ+i`evas",
-      "floriʃ+i`evat",
-      "floriʃ+iev`amo",
-      "floriʃ+iev`ate",
-      "floriʃ+i`evano",
-      "diskwir`isk+o",
-      "diskwir`iʃ+is",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("praesag`isk+e"),
+      "praesadʒ`iʃ+e",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("diskwir`isk+e"),
       "diskwir`iʃ+e",
-      "diskwiriʃ+`imo",
-      "diskwiriʃ+`ite",
-      "diskwir`isk+ono",
-      "diskwiriʃ+i`evo",
-      "diskwiriʃ+i`evas",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("barrisk+i`evat"),
+      "barriʃ+i`evat",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("praesagisk+i`evo"),
+      "praesadʒiʃ+i`evo",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("largisk+iev`ate"),
+      "lardʒiʃ+iev`ate",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("impartisk+i`evat"),
+      "impartiʃ+i`evat",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("grunnisk+i`evat"),
+      "grunɲiʃ+i`evat",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("erud`isk+e"),
+      "erud`iʃ+e",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("praesagisk+i`evas"),
+      "praesadʒiʃ+i`evas",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("florisk+i`evano"),
+      "floriʃ+i`evano",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("florisk+iev`ate"),
+      "floriʃ+iev`ate",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("erud`isk+e"),
+      "erud`iʃ+e",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("barr`isk+o"),
+      "barr`isk+o",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("grunnisk+iev`amo"),
+      "grunɲiʃ+iev`amo",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("diskwirisk+i`evat"),
       "diskwiriʃ+i`evat",
-      "diskwiriʃ+iev`amo",
-      "diskwiriʃ+iev`ate",
-      "diskwiriʃ+i`evano",
-    ]
-    for i, (_, o) in enumerate(lat.create_isc_augment()):
-      o = lat.PALATALIZATION_CASCADE.tostring(o)
-      self.assertEqual(o, golden[i])
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("praesag`isk+is"),
+      "praesadʒ`iʃ+is",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("ordisk+i`evo"),
+      "ordiʃ+i`evo",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("erud`isk+e"),
+      "erud`iʃ+e",
+    )
+    self.assertEqual(
+      lat.PALATALIZATION_CASCADE.tostring("farkisk+iev`ate"),
+      "fartʃiʃ+iev`ate",
+    )
 
 
 if __name__ == "__main__":
