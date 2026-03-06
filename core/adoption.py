@@ -41,6 +41,7 @@ def _create_slot_proportion_weighting(
         stem_form_is_target: bool=False,
         affix_form_is_target: bool=False,
         verbose: bool=False,
+        sigmoid_scale: float=100,
 ) -> float:
     enabled = bool(
         getattr(policy, "slot_proportional_weighting", False)
@@ -48,7 +49,7 @@ def _create_slot_proportion_weighting(
         or not (stem_form_is_target or affix_form_is_target)
     )
 
-    def sigmoid(p, scale=100):
+    def sigmoid(p, scale=sigmoid_scale):
         p = (p - 0.5) * scale
         return 1 / (1 + math.exp(-p))
 
@@ -82,6 +83,7 @@ class BernoulliAdoption(AdoptionPolicy):
         # - seen form:   p_eff = p * (1 - novelty)
         # Clamped into [0, 1]. novelty is clamped into [0, 1].
         novelty: float = 0.0,
+        sigmoid_scale: float = 100,
         **kwargs,
     ) -> None:
         self.p = p
@@ -91,6 +93,7 @@ class BernoulliAdoption(AdoptionPolicy):
         self.slot_proportional_weighting = slot_proportional_weighting
         self.slot_proportional_weighting_verbose = True
         self.novelty = max(0.0, min(1.0, float(novelty or 0.0)))
+        self.sigmoid_scale = sigmoid_scale
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -121,6 +124,7 @@ class BernoulliAdoption(AdoptionPolicy):
                         stem_form_is_target=self.stem_form_is_target,
                         affix_form_is_target=self.affix_form_is_target,
                         verbose=self.slot_proportional_weighting_verbose,
+                        sigmoid_scale=self.sigmoid_scale,
                     )
                     self.slot_proportional_weighting_verbose = False
                     p_eff = min(
@@ -172,6 +176,7 @@ class DegreeAdoption(AdoptionPolicy):
         stem_form_is_target: bool = False,
         affix_form_is_target: bool = False,
         slot_proportional_weighting: bool = False,
+        sigmoid_scale: float = 100,
     ) -> None:
         self.p = p
         self._rng = random.Random(seed)
@@ -179,6 +184,7 @@ class DegreeAdoption(AdoptionPolicy):
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
         self.slot_proportional_weighting_verbose = True
+        self.sigmoid_scale = sigmoid_scale,
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -207,6 +213,7 @@ class DegreeAdoption(AdoptionPolicy):
                         stem_form_is_target=self.stem_form_is_target,
                         affix_form_is_target=self.affix_form_is_target,
                         verbose=self.slot_proportional_weighting_verbose,
+                        sigmoid_scale=self.sigmoid_scale,
                     )
                     self.slot_proportional_weighting_verbose = False
                     p_eff = min(1.0, self.p * max(0, speaker_degree)) * weighting

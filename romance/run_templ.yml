@@ -26,6 +26,7 @@ agent:
     affix_form_is_target: {{ affix_form_is_target }}
     # Weight adoption probability downwards for forms that occupy more slots
     slot_proportional_weighting: {{ slot_proportional_weighting }}
+    sigmoid_scale: {{ sigmoid_scale }}
 
   contact_policy:
     method: broadcast

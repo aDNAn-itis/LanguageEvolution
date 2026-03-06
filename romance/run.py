@@ -45,6 +45,11 @@ SLOT_PROPORTIONAL_WEIGHTING = flags.DEFINE_bool(
   True,
   "Use slot-proportion-weighting in adoption policy",
 )
+SIGMOID_SCALE = flags.DEFINE_float(
+  "sigmoid_scale",
+  100,
+  "Sigmoid scale for slot proportion weighting sigmoid",
+)
 COMPRESSION_POLICY = flags.DEFINE_enum(
   "compression_policy",
   "snap_to_shape",
@@ -96,12 +101,13 @@ def build_template() -> Tuple[str, str]:
   compression_thresh = COMPRESSION_THRESH.value
   slot_proportional_weighting = str(SLOT_PROPORTIONAL_WEIGHTING.value).lower()
   mentorship_mode = MENTORSHIP_MODE.value
+  sigmoid_scale = SIGMOID_SCALE.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
     f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
     f"{compression_policy}_{compression_thresh}_"
-    f"spw-{slot_proportional_weighting}_{mentorship_mode}"
+    f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -121,6 +127,7 @@ def build_template() -> Tuple[str, str]:
     compression_thresh=compression_thresh,
     slot_proportional_weighting=slot_proportional_weighting,
     mentorship_mode=mentorship_mode,
+    sigmoid_scale=sigmoid_scale,
   )
   return templ, base_dir
 
