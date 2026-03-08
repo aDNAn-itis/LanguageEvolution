@@ -79,6 +79,16 @@ BASE_DIR_DUMP = flags.DEFINE_string(
   "Dump for info on base directory",
 )
 FORMS = flags.DEFINE_string("forms", "verbs.txt", "Base forms to use")
+ISC_INTRODUCTION = flags.DEFINE_integer(
+  "isc_introduction",
+  50,
+  "Tick at which -isc affix is introduced",
+)
+SPLIT_POINT = flags.DEFINE_integer(
+  "split_point",
+  70,
+  "Tick at which dialect split is introduced",
+)
 
 
 def build_template() -> Tuple[str, str]:
@@ -102,12 +112,15 @@ def build_template() -> Tuple[str, str]:
   slot_proportional_weighting = str(SLOT_PROPORTIONAL_WEIGHTING.value).lower()
   mentorship_mode = MENTORSHIP_MODE.value
   sigmoid_scale = SIGMOID_SCALE.value
+  isc_introduction = ISC_INTRODUCTION.value
+  split_point = SPLIT_POINT.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
     f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
     f"{compression_policy}_{compression_thresh}_"
-    f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}"
+    f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}_"
+    f"isc_{isc_introduction}_split_{split_point}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -128,6 +141,8 @@ def build_template() -> Tuple[str, str]:
     slot_proportional_weighting=slot_proportional_weighting,
     mentorship_mode=mentorship_mode,
     sigmoid_scale=sigmoid_scale,
+    isc_introduction=isc_introduction,
+    split_point=split_point,
   )
   return templ, base_dir
 
