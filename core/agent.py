@@ -81,6 +81,7 @@ class Agent:
         compression_interval: int = 1,
         compression_start: int = 0,
         contact_policy_params: dict = {"method": "broadcast"},
+        unique_utterances_per_partner: bool = False,
     ) -> None:
         # Deep-copy so each agent can diverge.
         self.idx = idx
@@ -95,6 +96,7 @@ class Agent:
         self.compression_start = max(0, int(compression_start or 0))
         self._compression_tick = 0
         self.contact_policy = make_contact(contact_policy_params)
+        self.unique_utterances_per_partner = unique_utterances_per_partner
         # Inbox for synchronous adoption policies: key = (sender_id, stem, slot, form) -> weight
         self.inbox: Counter[tuple[int, int, int, str]] = Counter()
         self._adoption_stats = {
@@ -155,8 +157,11 @@ class Agent:
         messages: list[tuple[int, int, int, int, str]] = []
         if not partners:
             return messages
-        forms = self.morphology.random_generation(self.utterance_length)
+        if not self.unique_utterances_per_partner:
+            forms = self.morphology.random_generation(self.utterance_length)
         for partner in partners:
+            if self.unique_utterances_per_partner:
+                forms = self.morphology.random_generation(self.utterance_length)
             for stem_idx, aff_idx, form in forms:
                 messages.append(
                     (self.idx, partner.idx, int(stem_idx), int(aff_idx), str(form))
