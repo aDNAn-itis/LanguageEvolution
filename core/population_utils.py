@@ -1,7 +1,10 @@
 import hashlib
 import importlib
+import logging
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
+
+logger = logging.getLogger(__name__)
 
 import core.phonology.rule_library as rl
 import core.phonology.phonrules as phonrules
@@ -190,6 +193,15 @@ def build_morphologies_with_cache(
         if snapshot and isinstance(snapshot, dict):
             payloads = snapshot.get("morphologies")
             if payloads:
+                if not include_seed:
+                    logger.warning(
+                        "Loading cached morphologies with include_seed=False. "
+                        "Initial agent configurations are fixed regardless of "
+                        "the top-level seed. Set include_seed=True (default) "
+                        "if this is not intended."
+                    )
+                else:
+                    logger.info("Loaded initial morphologies from cache.")
                 return [Morphology.from_serializable(p) for p in payloads]
 
     (
