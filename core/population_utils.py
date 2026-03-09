@@ -229,6 +229,14 @@ def build_morphologies_with_cache(
         rng,
     )
 
+    shared_slot_freqs = language_params.get("shared_slot_frequencies", False)
+    # Pre-compute a single frequency vector when agents share slot probabilities.
+    if shared_slot_freqs:
+        ref_affs = per_agent_affixes[0] if per_agent_affixes else (
+            dial_affixes[0]
+        )
+        _shared_freqs = gen_relative_frequencies(ref_affs)
+
     morphs: List[Morphology] = []
     for idx in range(num_agents):
         d_idx = (
@@ -237,11 +245,12 @@ def build_morphologies_with_cache(
             else rng.randrange(language_params.get("dialects", 1))
         )
         affs = per_agent_affixes[idx] if per_agent_affixes else dial_affixes[d_idx]
+        slot_freqs = _shared_freqs if shared_slot_freqs else gen_relative_frequencies(affs)
         morph = Morphology(
             stem_list=dial_stems[d_idx],
             affix_list=affs,
             cascade=cascades[d_idx],
-            slot_frequencies=gen_relative_frequencies(affs),
+            slot_frequencies=slot_freqs,
             origin_dialect_idx=int(d_idx),
             seed=seed,
             boundary=boundary,
