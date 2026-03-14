@@ -300,6 +300,33 @@ class MorphologyTester(absltest.TestCase):
         self.assertEqual(sp, 1.0)
         self.assertEqual(ap, 0.25)
 
+    def test_lexeme_classes(self) -> None:
+        stem_list = [
+            "aba", "kebo", "kibi", "ilba", "ken", "go",
+            "nodo", "bodo", "godo", "frodo", "blodo", "zodo",
+        ]
+        affix_list = ["ko", "ku", "ki", "ka"]
+        slot_frequencies = list(range(1, len(affix_list) + 1))[-1::-1]
+        cascade = []
+        morphology = morph.Morphology(
+            stem_list=stem_list,
+            affix_list=affix_list,
+            slot_frequencies=slot_frequencies,
+            cascade=cascade,
+            seed=666,
+        )
+        lexeme_classes = [0, 0, 1, 1, 2, -1, 1, 1, 0, 1, 1, 2]
+        lexeme_classes_fn = lambda m: lexeme_classes
+        self.assertEqual(morphology.class_cohorts(2), set())
+        morphology.set_lexeme_classes(lexeme_classes_fn)
+        self.assertEqual(morphology.class_to_lexemes[2], [4, 11])
+        self.assertEqual(morphology.lexemes_to_class[100], -1)
+        self.assertEqual(morphology.lexemes_to_class[2], 1)
+        self.assertEqual(morphology.class_to_lexemes[-1], [])
+        self.assertEqual(morphology.class_cohorts(2), set([3, 6, 7, 9, 10]))
+        self.assertEqual(morphology.class_cohorts(19), set())
+        self.assertEqual(morphology.class_cohorts(5), set())
+
 
 if __name__ == "__main__":
     absltest.main()

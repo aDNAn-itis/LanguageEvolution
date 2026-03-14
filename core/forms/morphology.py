@@ -22,7 +22,7 @@ import numpy as np
 import math
 from core.phonology.phonemes import MORPH_BOUNDARY, WORD_BOUNDARY
 from collections import defaultdict
-from typing import Sequence, Tuple, Union
+from typing import Callable, Sequence, Tuple, Union
 import logging
 import sys
 
@@ -114,7 +114,31 @@ class Morphology:
         self.patterns = defaultdict(list)
         self.pattern_probability_mass = defaultdict(float)
         self.seed = seed
+        self.lexemes_to_class = defaultdict(lambda: -1)
+        self.class_to_lexemes = defaultdict(list)
         self._initialize_rng()
+
+    def set_lexeme_classes(
+            self,
+            lexeme_classes_fn: Callable[["Morphology"], Sequence[int]],
+    ):
+        if lexeme_classes_fn is None:
+            return
+        lexeme_classes = lexeme_classes_fn(self) or []
+        if not lexeme_classes:
+            return
+        assert len(lexeme_classes) == len(self.stem_list)
+        self.lexemes_to_class.clear()
+        self.class_to_lexemes.clear()
+        for i, c in enumerate(lexeme_classes):
+            if c > -1:
+                self.lexemes_to_class[i] = c
+        for i in self.lexemes_to_class:
+            self.class_to_lexemes[self.lexemes_to_class[i]].append(i)
+
+    def class_cohorts(self, stem_index: int):
+        cohorts = self.class_to_lexemes[self.lexemes_to_class[stem_index]]
+        return set([c for c in cohorts if c != stem_index])
 
     def _initialize_rng(self):
         self.rng = np.random.default_rng(seed=self.seed)
@@ -736,6 +760,8 @@ class Morphology:
         realized forms for each stem/slot to avoid recomputation on load.
         """
         forms = [self.word_forms[s].forms for s in self.stem_list]
+        lexemes_to_class = list(self.lexemes_to_class.items())
+        class_to_lexemes = list(self.class_to_lexemes.items())
         return {
             "stems": list(self.stem_list),
             "affixes": list(self.affix_list),
@@ -745,6 +771,8 @@ class Morphology:
             "forms": forms,
             "seed": self.seed,
             "boundary": self.boundary,
+            "lexemes_to_class": lexemes_to_class,
+            "class_to_lexemes": class_to_lexemes,
         }
 
     @classmethod
@@ -758,6 +786,8 @@ class Morphology:
         origin_dialect_idx = int(payload.get("origin_dialect_idx", 0))
         seed = int(payload.get("seed", 0))
         boundary = payload.get("boundary", MORPH_BOUNDARY)
+        lexemes_to_class = list(payload.get("lexemes_to_class", []) or [])
+        class_to_lexemes = list(payload.get("class_to_lexemes", []) or [])
 
         if rule_names:
             rules = [phonrules.RULES[name] for name in rule_names]
@@ -800,6 +830,12 @@ class Morphology:
         obj.patterns = defaultdict(list)
         obj.pattern_probability_mass = defaultdict(float)
         obj.seed = seed
+        obj.lexemes_to_class = defaultdict(lambda: -1)
+        for k, v in lexemes_to_class:
+            obj.lexemes_to_class[k] = v
+        obj.class_to_lexemes = defaultdict(list)
+        for k, v in class_to_lexemes:
+            obj.class_to_lexemes[k] = v
         obj._initialize_rng()
         return obj
 

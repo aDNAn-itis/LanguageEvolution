@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, Optional, Union
 from core.forms import morphology as morph
 from core.forms.utils import stem_and_affix
 from core.phonology.phonrules import TreeRule, _replace_prefix
+from core.utils import load_component as load_comp
 from copy import deepcopy
 from math import sqrt
 
@@ -247,29 +248,12 @@ class DecisionTreeSimplify(CompressionPolicy):
         def _st(s):
             return isinstance(s, str)
 
-        def _comp(module):
-            parts = module.split(".")
-            try:
-                module, component = ".".join(parts[:-1]), parts[-1]
-                module = importlib.import_module(module)
-                return getattr(module, component)
-            # Try to see if it is an attribute of a component of the module.
-            except ModuleNotFoundError:
-                module, component, attr = (
-                    ".".join(parts[:-2]), parts[-2], parts[-1]
-                )
-                module = importlib.import_module(module)
-                component = getattr(module, component)
-                return getattr(component, attr)
-            # This will fail before it gets here:
-            return None
-
-        self.accessor = _comp(accessor) if _st(accessor) else accessor
-        self.matchers = _comp(matchers) if _st(matchers) else matchers
-        self.classifier = _comp(classifier) if _st(classifier) else classifier
-        self.splitter = _comp(splitter) if _st(splitter) else splitter
-        self.assembler = _comp(assembler) if _st(assembler) else assembler
-        self.replacer = _comp(replacer) if _st(replacer) else replacer
+        self.accessor = load_comp(accessor) if _st(accessor) else accessor
+        self.matchers = load_comp(matchers) if _st(matchers) else matchers
+        self.classifier = load_comp(classifier) if _st(classifier) else classifier
+        self.splitter = load_comp(splitter) if _st(splitter) else splitter
+        self.assembler = load_comp(assembler) if _st(assembler) else assembler
+        self.replacer = load_comp(replacer) if _st(replacer) else replacer
         self.use_sample_weights = use_sample_weights
 
     def __call__(self, m: morph.Morphology, tick: Optional[int] = None) -> bool:
@@ -398,25 +382,9 @@ class DecisionTreeSimplify2(CompressionPolicy):
         def _st(s):
             return isinstance(s, str)
 
-        def _comp(module):
-            parts = module.split(".")
-            try:
-                module, component = ".".join(parts[:-1]), parts[-1]
-                module = importlib.import_module(module)
-                return getattr(module, component)
-            # Try to see if it is an attribute of a component of the module.
-            except ModuleNotFoundError:
-                module, component, attr = (
-                    ".".join(parts[:-2]), parts[-2], parts[-1]
-                )
-                module = importlib.import_module(module)
-                component = getattr(module, component)
-                return getattr(component, attr)
-            # This will fail before it gets here:
-            return None
-
         self.data_manipulator = (
-            _comp(data_manipulator) if _st(data_manipulator) else data_manipulator
+            load_comp(data_manipulator)
+            if _st(data_manipulator) else data_manipulator
         )
         self.use_sample_weights = use_sample_weights
 

@@ -13,6 +13,7 @@ from core.population_utils import (
     make_blank_morphology_like as util_make_blank_morphology_like,
     build_morphologies_with_cache as util_build_morphologies_with_cache,
 )
+from core.utils import load_component as load_comp
 
 
 class Population:
@@ -566,6 +567,10 @@ class Population:
             Whether to apply the new cascade on current surface forms (True)
             or rebuild from UR forms (False). Note: this replaces the existing
             cascade; it does not merge rule sets.
+        lexeme_classes_fn: str, default None
+            A cascade can be associated with a function to set lexical classes
+            for the morphology. If present, this function is called by the
+            morphology's set_lexeme_classes method.
         seed : int, optional
             Random seed for reproducible agent selection
         """
@@ -578,7 +583,10 @@ class Population:
         selection_params = kwargs.get("selection_params", {})
         cumulative = kwargs.get("cumulative", True)
         seed = kwargs.get("seed", None)
-
+        lexeme_classes_fn_name = kwargs.get("lexeme_classes_fn", None)
+        lexeme_classes_fn = (
+            load_comp(lexeme_classes_fn_name) if lexeme_classes_fn_name else None
+        )
         # Build the new cascade
         rules = []
         for rule_name in cascade_rules:
@@ -604,6 +612,9 @@ class Population:
             agent = self.agents[agent_idx]
             agent.morphology.set_cascade(new_cascade, cumulative=bool(cumulative))
             agent.mark_current_forms_seen()
+            if lexeme_classes_fn:
+                print(f"\tIntroducing lexeme classes with: {lexeme_classes_fn_name}")
+                agent.morphology.set_lexeme_classes(lexeme_classes_fn)
 
         print(f"\tApplied cascade to {len(selected_agents)} agents")
 

@@ -10,8 +10,10 @@ import pynini as py
 from absl import flags
 from absl.testing import absltest
 from collections import defaultdict
+from core.forms.morphology import Morphology
 from core.forms.utils import stem_and_affix
 from core.phonology.phonrules import Cascade, RULES
+from pathlib import Path
 from typing import Sequence, Tuple
 
 GENDATA = flags.DEFINE_bool("gendata", False, "Generate test data")
@@ -166,6 +168,20 @@ class LatinTest(absltest.TestCase):
       lat.PALATALIZATION_CASCADE.tostring("farkisk+iev`ate"),
       "fartʃiʃ+iev`ate",
     )
+
+  def testStemClasses(self):
+    with open(Path(__file__).parent.resolve() / "verbs.txt") as fp:
+      stem_list = [s.strip() for s in fp.readlines()]
+    m = Morphology(
+      stem_list=stem_list,
+      affix_list=[""],
+      slot_frequencies=[1.0],
+      cascade=[],
+      seed=666,
+    )
+    m.set_lexeme_classes(lat.create_isc_classes)
+    tab = m.lexemes_to_class
+    self.assertEqual(len(tab) + sum(tab.values()), len(lat.ISC_STEMS))
 
 
 if __name__ == "__main__":

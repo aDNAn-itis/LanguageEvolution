@@ -154,6 +154,9 @@ class BernoulliAdoption(AdoptionPolicy):
                         stem_form_is_target=self.stem_form_is_target,
                         affix_form_is_target=self.affix_form_is_target,
                     )
+                    # TODO(rws): Add forms for the comparable slots of any words
+                    # in the same class, if classes are defined.
+
                     # Mark as "seen" only upon successful adoption.
                     seen.add((int(stem_id), int(slot_id), f))
                     # If adoption propagates changes beyond this one cell (e.g. stem/affix targets),

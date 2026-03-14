@@ -89,6 +89,11 @@ SPLIT_POINT = flags.DEFINE_integer(
   70,
   "Tick at which dialect split is introduced",
 )
+TICKS_PER_GENERATION = flags.DEFINE_integer(
+  "ticks_per_generation",
+  10,
+  "How many ticks per generation",
+)
 
 
 def build_template() -> Tuple[str, str]:
@@ -114,13 +119,14 @@ def build_template() -> Tuple[str, str]:
   sigmoid_scale = SIGMOID_SCALE.value
   isc_introduction = ISC_INTRODUCTION.value
   split_point = SPLIT_POINT.value
+  ticks_per_generation = TICKS_PER_GENERATION.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
     f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
     f"{compression_policy}_{compression_thresh}_"
     f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}_"
-    f"isc_{isc_introduction}_split_{split_point}"
+    f"isc_{isc_introduction}_split_{split_point}_tpg_{ticks_per_generation}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -143,6 +149,7 @@ def build_template() -> Tuple[str, str]:
     sigmoid_scale=sigmoid_scale,
     isc_introduction=isc_introduction,
     split_point=split_point,
+    ticks_per_generation=ticks_per_generation,
   )
   return templ, base_dir
 

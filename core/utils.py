@@ -1,3 +1,4 @@
+import importlib
 import random
 import warnings
 from pathlib import Path
@@ -169,3 +170,21 @@ def build_merged_config(override_cfg_path: Optional[Union[str, Path]] = None) ->
     else:
         merged = default_cfg
     return normalise_yaml(merged)
+
+
+def load_component(module):
+    parts = module.split(".")
+    try:
+        module, component = ".".join(parts[:-1]), parts[-1]
+        module = importlib.import_module(module)
+        return getattr(module, component)
+    # Try to see if it is an attribute of a component of the module.
+    except ModuleNotFoundError:
+        module, component, attr = (
+            ".".join(parts[:-2]), parts[-2], parts[-1]
+        )
+        module = importlib.import_module(module)
+        component = getattr(module, component)
+        return getattr(component, attr)
+    # This will fail before it gets here:
+    return None

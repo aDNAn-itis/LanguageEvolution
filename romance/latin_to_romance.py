@@ -266,10 +266,15 @@ ANTI_AMBULARE_RULE = Rule(
 )
 
 
+ISC_STEMS = [
+  "impart", "praesāg", "ērud",
+  "farc", "ōrd", "barr", "grunn",
+  "larg", "flōr", "disquīr",
+]
+
+
 def create_isc_augment() -> Sequence[Tuple[str, str]]:
-  stems = ["impart", "praesāg", "ērud",
-           "farc", "ōrd", "barr", "grunn",
-           "larg", "flōr", "disquīr"]
+  stems = ISC_STEMS
   verbs = []
   verbs_isc = []
   # The above verbs are all 3 or 3a, but in principle if during the evolution
@@ -368,3 +373,7 @@ PALATALIZATION_CASCADE = Cascade(
   PALATALIZATION_RULE,
   SIBILATION_RULE,
 )
+
+
+def create_isc_classes(m):
+  return [0 if s.split("/")[0] in ISC_STEMS else -1 for s in m.stem_list]
