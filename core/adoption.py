@@ -67,6 +67,46 @@ def _create_slot_proportion_weighting(
     return 1.0
 
 
+def _adopt_forms_from_same_class(
+        listener: "Agent",
+        speaker: "Agent",
+        stem_id: int,
+        slot_id: int,
+        stem_form_is_target: bool,
+        affix_form_is_target: bool,
+        verbose: bool = False,
+) -> bool:
+    cohorts = speaker.morphology.class_cohorts(stem_id)
+    cohorts = cohorts.union(listener.morphology.class_cohorts(stem_id))
+    for cohort_id in cohorts:
+        speaker_form = speaker.morphology.get_form(cohort_id, slot_id)
+        listener_form = listener.morphology.get_form(cohort_id, slot_id)
+        if speaker_form == listener_form:
+            continue
+        stem_change = (
+            listener.morphology.stem_list[int(cohort_id)]
+            != speaker.morphology.stem_list[int(cohort_id)]
+        )
+        listener.morphology.set_form(
+            cohort_id,
+            slot_id,
+            speaker_form,
+            record_transfer=True,
+            stem_change=stem_change,
+            stem_form_is_target=stem_form_is_target,
+            affix_form_is_target=affix_form_is_target,
+        )
+        if verbose:
+            msg = (
+                "_adopt_forms_from_same_class: "
+                f"`{listener_form}` (listener {listener.idx}) replaced by "
+                f"`{speaker_form}` (speaker {speaker.idx})"
+            )
+            print(msg)
+        verbose = False
+    return verbose
+
+
 class BernoulliAdoption(AdoptionPolicy):
     """Per-token probability; here consumed from listener.inbox in batch."""
 
@@ -94,6 +134,7 @@ class BernoulliAdoption(AdoptionPolicy):
         self.slot_proportional_weighting_verbose = True
         self.novelty = max(0.0, min(1.0, float(novelty or 0.0)))
         self.sigmoid_scale = sigmoid_scale
+        self.adopt_forms_from_same_class_verbose = True
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -154,17 +195,29 @@ class BernoulliAdoption(AdoptionPolicy):
                         stem_form_is_target=self.stem_form_is_target,
                         affix_form_is_target=self.affix_form_is_target,
                     )
-                    # TODO(rws): Add forms for the comparable slots of any words
-                    # in the same class, if classes are defined.
-
                     # Mark as "seen" only upon successful adoption.
                     seen.add((int(stem_id), int(slot_id), f))
-                    # If adoption propagates changes beyond this one cell (e.g. stem/affix targets),
-                    # mark the resulting current inventory as seen too (still only on adoption).
+                    # If adoption propagates changes beyond this one cell
+                    # (e.g. stem/affix targets), mark the resulting current
+                    # inventory as seen too (still only on adoption).
                     mark_all = getattr(listener, "mark_current_forms_seen", None)
                     if callable(mark_all):
                         mark_all()
                     changed_any = True
+                    # Adds forms for the comparable slots of any words in the
+                    # same class, if classes are defined.
+                    self.adopt_forms_from_same_class_verbose = (
+                        _adopt_forms_from_same_class(
+                            listener=listener,
+                            speaker=speaker,
+                            stem_id=int(stem_id),
+                            slot_id=int(slot_id),
+                            stem_form_is_target=self.stem_form_is_target,
+                            affix_form_is_target=self.affix_form_is_target,
+                            verbose=self.adopt_forms_from_same_class_verbose,
+                        )
+                    )
+
         listener.inbox.clear()
         return changed_any
 
@@ -187,7 +240,8 @@ class DegreeAdoption(AdoptionPolicy):
         self.affix_form_is_target = affix_form_is_target
         self.slot_proportional_weighting = slot_proportional_weighting
         self.slot_proportional_weighting_verbose = True
-        self.sigmoid_scale = sigmoid_scale,
+        self.sigmoid_scale = sigmoid_scale
+        self.adopt_forms_from_same_class_verbose = True
 
     def __call__(self, *, listener) -> bool:
         inbox: Counter = getattr(listener, "inbox", Counter())
@@ -234,6 +288,20 @@ class DegreeAdoption(AdoptionPolicy):
                             stem_form_is_target=self.stem_form_is_target,
                             affix_form_is_target=self.affix_form_is_target,
                         )
+                        # Adds forms for the comparable slots of any words in the
+                        # same class, if classes are defined.
+                        self.adopt_forms_from_same_class_verbose = (
+                            _adopt_forms_from_same_class(
+                                listener=listener,
+                                speaker=speaker,
+                                stem_id=int(stem_id),
+                                slot_id=int(slot_id),
+                                stem_form_is_target=self.stem_form_is_target,
+                                affix_form_is_target=self.affix_form_is_target,
+                                verbose=self.adopt_forms_from_same_class_verbose,
+                            )
+                        )
+
                         changed_any = True
         listener.inbox.clear()
         return changed_any
