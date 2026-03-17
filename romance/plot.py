@@ -269,6 +269,7 @@ def plot_data(proportions_data, output_path):
     plt.tight_layout(rect=[0, 0, 1, 0.99])
     plt.savefig(output_path, dpi=150, bbox_inches='tight')
     print(f"Plot saved to {output_path}")
+    print(f"Red curve highest at final tick (rightmost 2 plots per row): {red_highest_count}")
     plt.close()
 
 
