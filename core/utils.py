@@ -85,23 +85,8 @@ def normalise_yaml(cfg):
     ag_params.setdefault("compression_interval", 1)
     ag_params.setdefault("compression_start", 0)
 
-    events = config.pop("events", {})
-    config["events"] = {}
-    for ev in events or []:
-        t = int(ev.get("tick"))
-        params = dict(ev.get("params", {}) or {})
-        etype = str(ev.get("type", "")).lower()
-        # Ensure reproducible sampling for event handlers that can be stochastic.
-        # - split/merge: graph partitioning/rewiring
-        # - cascade: agent selection can be random/degree-based
-        # - compression_policy: agent selection can be random/degree-based
-        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"}:
-            params["seed"] = rng.getrandbits(32)
-        ev["params"] = params
-        if t not in config["events"]:
-            config["events"][t] = []
-        config["events"][t].append(ev)
-
+    # ILM and semantics seeds are derived from the main rng *before* events,
+    # so that adding/removing events does not shift ILM/semantics seeds.
     ilm_block = cfg.get("ilm")
     if ilm_block is not None:
         ilm_cfg = dict(ilm_block) if isinstance(ilm_block, dict) else ilm_block
@@ -126,6 +111,21 @@ def normalise_yaml(cfg):
         if isinstance(semantics_block, dict):
             semantics_block["seed"] = rng.getrandbits(32)
         config["semantics_params"] = semantics_block
+
+    # Events use a separate RNG so their count doesn't shift any other seeds.
+    event_rng = random.Random(f"{seed}:events")
+    events = config.pop("events", {})
+    config["events"] = {}
+    for ev in events or []:
+        t = int(ev.get("tick"))
+        params = dict(ev.get("params", {}) or {})
+        etype = str(ev.get("type", "")).lower()
+        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"}:
+            params["seed"] = event_rng.getrandbits(32)
+        ev["params"] = params
+        if t not in config["events"]:
+            config["events"][t] = []
+        config["events"][t].append(ev)
 
     return config
 
