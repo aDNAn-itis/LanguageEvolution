@@ -94,6 +94,11 @@ TICKS_PER_GENERATION = flags.DEFINE_integer(
   10,
   "How many ticks per generation",
 )
+USE_CLASSES = flags.DEFINE_bool(
+  "use_classes",
+  False,
+  "Use lexical classes if present",
+)
 
 
 def build_template() -> Tuple[str, str]:
@@ -119,14 +124,17 @@ def build_template() -> Tuple[str, str]:
   sigmoid_scale = SIGMOID_SCALE.value
   isc_introduction = ISC_INTRODUCTION.value
   split_point = SPLIT_POINT.value
+  lag = split_point - isc_introduction
   ticks_per_generation = TICKS_PER_GENERATION.value
+  use_classes = str(USE_CLASSES.value).lower()
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
     f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
     f"{compression_policy}_{compression_thresh}_"
     f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}_"
-    f"isc_{isc_introduction}_split_{split_point}_tpg_{ticks_per_generation}"
+    f"isc_{isc_introduction}_split_{lag}_tpg_{ticks_per_generation}_"
+    f"cls_{use_classes}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -150,6 +158,7 @@ def build_template() -> Tuple[str, str]:
     isc_introduction=isc_introduction,
     split_point=split_point,
     ticks_per_generation=ticks_per_generation,
+    use_classes=use_classes,
   )
   return templ, base_dir
 

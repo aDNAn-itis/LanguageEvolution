@@ -1,9 +1,10 @@
 import random
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Tuple
+from typing import Optional, Set, Tuple
 import numpy as np
 from collections import Counter, defaultdict
+from numpy.random import Generator
 import math
 
 from core.forms.utils import stem_and_affix, make_form, rem_accent
@@ -75,10 +76,15 @@ def _adopt_forms_from_same_class(
         stem_form_is_target: bool,
         affix_form_is_target: bool,
         verbose: bool = False,
+        seen: Optional[Set[Tuple[int, str]]] = None,
+        prob: float = 1.0,
+        rng: Generator = None,
 ) -> bool:
     cohorts = speaker.morphology.class_cohorts(stem_id)
     cohorts = cohorts.union(listener.morphology.class_cohorts(stem_id))
     for cohort_id in cohorts:
+        if rng.random() >= prob:
+            continue
         speaker_form = speaker.morphology.get_form(cohort_id, slot_id)
         listener_form = listener.morphology.get_form(cohort_id, slot_id)
         if speaker_form == listener_form:
@@ -96,6 +102,8 @@ def _adopt_forms_from_same_class(
             stem_form_is_target=stem_form_is_target,
             affix_form_is_target=affix_form_is_target,
         )
+        if seen:
+            seen.add((int(cohort_id), int(slot_id), speaker_form))
         if verbose:
             msg = (
                 "_adopt_forms_from_same_class: "
@@ -103,7 +111,7 @@ def _adopt_forms_from_same_class(
                 f"`{speaker_form}` (speaker {speaker.idx})"
             )
             print(msg)
-        verbose = False
+    verbose = False
     return verbose
 
 
@@ -197,13 +205,6 @@ class BernoulliAdoption(AdoptionPolicy):
                     )
                     # Mark as "seen" only upon successful adoption.
                     seen.add((int(stem_id), int(slot_id), f))
-                    # If adoption propagates changes beyond this one cell
-                    # (e.g. stem/affix targets), mark the resulting current
-                    # inventory as seen too (still only on adoption).
-                    mark_all = getattr(listener, "mark_current_forms_seen", None)
-                    if callable(mark_all):
-                        mark_all()
-                    changed_any = True
                     # Adds forms for the comparable slots of any words in the
                     # same class, if classes are defined.
                     self.adopt_forms_from_same_class_verbose = (
@@ -215,8 +216,18 @@ class BernoulliAdoption(AdoptionPolicy):
                             stem_form_is_target=self.stem_form_is_target,
                             affix_form_is_target=self.affix_form_is_target,
                             verbose=self.adopt_forms_from_same_class_verbose,
+                            seen=seen,
+                            prob=p_eff,
+                            rng=self._rng,
                         )
                     )
+                    # If adoption propagates changes beyond this one cell
+                    # (e.g. stem/affix targets), mark the resulting current
+                    # inventory as seen too (still only on adoption).
+                    mark_all = getattr(listener, "mark_current_forms_seen", None)
+                    if callable(mark_all):
+                        mark_all()
+                    changed_any = True
 
         listener.inbox.clear()
         return changed_any
@@ -299,6 +310,9 @@ class DegreeAdoption(AdoptionPolicy):
                                 stem_form_is_target=self.stem_form_is_target,
                                 affix_form_is_target=self.affix_form_is_target,
                                 verbose=self.adopt_forms_from_same_class_verbose,
+                                seen=None,
+                                prob=p_eff,
+                                rng=self._rng,
                             )
                         )
 

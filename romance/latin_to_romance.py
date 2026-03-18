@@ -287,11 +287,15 @@ def create_isc_augment() -> Sequence[Tuple[str, str]]:
   iforms = []
   for v in verbs:
     for f in FEATS:
-      iforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
+      vf = ROMANCE_CASCADE.tostring(verb_form(v, f))
+      iforms.append(vf)
+      iforms.append(vf.replace("`", ""))
   oforms = []
   for v in verbs_isc:
     for f in FEATS:
-      oforms.append(ROMANCE_CASCADE.tostring(verb_form(v, f)))
+      vf = ROMANCE_CASCADE.tostring(verb_form(v, f))
+      oforms.append(vf)
+      oforms.append(vf.replace("`", ""))
   return zip(iforms, oforms)
 
 
