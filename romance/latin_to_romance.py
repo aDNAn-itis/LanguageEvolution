@@ -266,6 +266,9 @@ ANTI_AMBULARE_RULE = Rule(
 )
 
 
+## NB: All of these have clear descendants in Italian that show the -isc
+## alternation, with the exception of disquiro
+
 ISC_STEMS = [
   "impart", "praesāg", "ērud",
   "farc", "ōrd", "barr", "grunn",

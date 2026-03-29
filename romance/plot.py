@@ -228,6 +228,9 @@ def plot_data(proportions_data, output_path):
 
     # Count how many times red curve is highest at final tick in rightmost 2 plots per row
     red_highest_count = 0
+    ambulare_red_highest_count = 0
+    both_red_highest_count = 0  # Count rows where BOTH rightmost panels have red highest
+
     for row_idx in range(n_rows):
         # Get the rightmost two plot indices for this row
         row_start = row_idx * n_cols
@@ -239,6 +242,9 @@ def plot_data(proportions_data, output_path):
             rightmost_indices = [row_end - 2, row_end - 1]
         elif row_end - row_start == 1:
             rightmost_indices = [row_end - 1]
+
+        # Track red highest for this row's rightmost panels
+        row_red_count = 0
 
         for plot_idx in rightmost_indices:
             lexeme, language = lexeme_langs[plot_idx]
@@ -261,15 +267,25 @@ def plot_data(proportions_data, output_path):
             # Check if this pattern should be highlighted (red)
             if should_highlight(max_pattern_name, language):
                 red_highest_count += 1
+                row_red_count += 1
+                # Also count if this is an ambulare plot
+                if 'ambul' in lexeme.lower():
+                    ambulare_red_highest_count += 1
+
+        # For rows after the first (ambulare) row, count if BOTH rightmost panels have red highest
+        if row_idx > 0 and len(rightmost_indices) == 2 and row_red_count == 2:
+            both_red_highest_count += 1
 
     # Add summary at the top
-    fig.suptitle(f'Red curve highest at final tick (rightmost 2 plots per row): {red_highest_count}',
+    fig.suptitle(f'Red curve highest at final tick (rightmost 2 plots per row): {red_highest_count} | Ambulare: {ambulare_red_highest_count} | Both red (non-ambulare rows): {both_red_highest_count}',
                  fontsize=14, fontweight='bold', y=0.995)
 
     plt.tight_layout(rect=[0, 0, 1, 0.99])
     plt.savefig(output_path, dpi=150, bbox_inches='tight')
     print(f"Plot saved to {output_path}")
     print(f"Red curve highest at final tick (rightmost 2 plots per row): {red_highest_count}")
+    print(f"Red curve highest at final tick (ambulare plots): {ambulare_red_highest_count}")
+    print(f"BOTH rightmost panels red highest (non-ambulare rows): {both_red_highest_count}")
     plt.close()
 
 

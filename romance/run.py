@@ -84,6 +84,11 @@ ISC_INTRODUCTION = flags.DEFINE_integer(
   50,
   "Tick at which -isc affix is introduced",
 )
+DESTRESS = flags.DEFINE_integer(
+  "destress",
+  1,
+  "Number of ticks after split to introduce destressing for French"
+)
 SPLIT_POINT = flags.DEFINE_integer(
   "split_point",
   70,
@@ -98,6 +103,12 @@ USE_CLASSES = flags.DEFINE_bool(
   "use_classes",
   False,
   "Use lexical classes if present",
+)
+NETWORK_KIND = flags.DEFINE_enum(
+  "network_kind",
+  "scale_free",
+  ["scale_free", "log_normal", "erdos_renyi", "complete"],
+  "Network topology to use",
 )
 
 
@@ -123,19 +134,22 @@ def build_template() -> Tuple[str, str]:
   mentorship_mode = MENTORSHIP_MODE.value
   sigmoid_scale = SIGMOID_SCALE.value
   isc_introduction = ISC_INTRODUCTION.value
+  destress = DESTRESS.value
   split_point = SPLIT_POINT.value
-  lag = split_point - isc_introduction
   ticks_per_generation = TICKS_PER_GENERATION.value
   use_classes = str(USE_CLASSES.value).lower()
+  network_kind = NETWORK_KIND.value
   base_dir = (
     f"romance_{yaml}_{nutts}_{num_agents}_{adoption_method}_{adoption_prob}"
     f"_{change_prob}_"
     f"no-{novelty}_{stem_form_is_target}_{affix_form_is_target}_{main_seed}_"
     f"{compression_policy}_{compression_thresh}_"
     f"spw-{slot_proportional_weighting}_{mentorship_mode}_{sigmoid_scale}_"
-    f"isc_{isc_introduction}_split_{lag}_tpg_{ticks_per_generation}_"
-    f"cls_{use_classes}"
+    f"isc_{isc_introduction}_split_{split_point}_ds_{destress}_"
+    f"tpg_{ticks_per_generation}_cls_{use_classes}"
   )
+  if network_kind != "scale_free":
+    base_dir = f"{base_dir}_{network_kind}"
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
     adoption_method=adoption_method,
@@ -156,9 +170,11 @@ def build_template() -> Tuple[str, str]:
     mentorship_mode=mentorship_mode,
     sigmoid_scale=sigmoid_scale,
     isc_introduction=isc_introduction,
+    destress=destress,
     split_point=split_point,
     ticks_per_generation=ticks_per_generation,
     use_classes=use_classes,
+    network_kind=network_kind,
   )
   return templ, base_dir
 
