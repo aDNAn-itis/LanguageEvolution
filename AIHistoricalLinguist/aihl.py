@@ -218,7 +218,7 @@ def run_dialogue(assessor_llm: LLMInterface,
         )
         logger.info(f"Initial prompt length: {len(initial_prompt)} characters")
         logger.info("Assessor analyzing morphology...")
-        assessor_response = assessor_llm.generate(initial_prompt, temperature=temperature, max_tokens=max_tokens)
+        assessor_response, assessor_usage = assessor_llm.generate(initial_prompt, temperature=temperature, max_tokens=max_tokens)
         assessor_reasons, assessor_score = parse_response(assessor_response)
         logger.info(f"Assessor score: {assessor_score}")
 
@@ -226,7 +226,7 @@ def run_dialogue(assessor_llm: LLMInterface,
         logger.info("Critic reviewing assessment...")
         critic_prompt = format_critic_prompt(initial_prompt, assessor_response)
         logger.info(f"Critic prompt length: {len(critic_prompt)} characters")
-        critic_response = critic_llm.generate(critic_prompt, temperature=temperature, max_tokens=max_tokens)
+        critic_response, critic_usage = critic_llm.generate(critic_prompt, temperature=temperature, max_tokens=max_tokens)
         critic_reasons, critic_score = parse_response(critic_response)
         logger.info(f"Critic score: {critic_score}")
 
@@ -236,8 +236,12 @@ def run_dialogue(assessor_llm: LLMInterface,
             'prompt': initial_prompt,
             'assessor_response': assessor_response,
             'assessor_rating': assessor_score,
+            'assessor_input_tokens': assessor_usage['input_tokens'],
+            'assessor_output_tokens': assessor_usage['output_tokens'],
             'critique': critic_response,
             'critic_rating': critic_score,
+            'critic_input_tokens': critic_usage['input_tokens'],
+            'critic_output_tokens': critic_usage['output_tokens'],
             'consensus': check_consensus(assessor_score, critic_score)
         }
         rounds.append(round_data)
@@ -259,14 +263,14 @@ def run_dialogue(assessor_llm: LLMInterface,
                 assessor_response,
                 critic_response
             )
-            assessor_response = assessor_llm.generate(revision_prompt, temperature=temperature, max_tokens=max_tokens)
+            assessor_response, assessor_usage = assessor_llm.generate(revision_prompt, temperature=temperature, max_tokens=max_tokens)
             assessor_reasons, assessor_score = parse_response(assessor_response)
             logger.info(f"Assessor revised score: {assessor_score}")
 
             # Critic responds
             logger.info("Critic reviewing revision...")
             critic_prompt = format_critic_prompt(initial_prompt, assessor_response)
-            critic_response = critic_llm.generate(critic_prompt, temperature=temperature, max_tokens=max_tokens)
+            critic_response, critic_usage = critic_llm.generate(critic_prompt, temperature=temperature, max_tokens=max_tokens)
             critic_reasons, critic_score = parse_response(critic_response)
             logger.info(f"Critic score: {critic_score}")
 
@@ -276,8 +280,12 @@ def run_dialogue(assessor_llm: LLMInterface,
                 'prompt': revision_prompt,
                 'assessor_response': assessor_response,
                 'assessor_rating': assessor_score,
+                'assessor_input_tokens': assessor_usage['input_tokens'],
+                'assessor_output_tokens': assessor_usage['output_tokens'],
                 'critique': critic_response,
                 'critic_rating': critic_score,
+                'critic_input_tokens': critic_usage['input_tokens'],
+                'critic_output_tokens': critic_usage['output_tokens'],
                 'consensus': check_consensus(assessor_score, critic_score)
             }
             rounds.append(round_data)

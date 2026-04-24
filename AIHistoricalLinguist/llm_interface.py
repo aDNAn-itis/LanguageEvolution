@@ -71,7 +71,7 @@ class LLMInterface:
         else:
             raise ValueError(f"Unsupported model: {self.model_name}")
 
-    def generate(self, prompt: str, temperature: float = 0.7, max_tokens: int = 8192) -> str:
+    def generate(self, prompt: str, temperature: float = 0.7, max_tokens: int = 8192):
         """
         Generate a response from the LLM.
 
@@ -81,7 +81,7 @@ class LLMInterface:
             max_tokens: Maximum tokens to generate
 
         Returns:
-            Generated text response
+            Tuple of (generated text, usage dict with keys input_tokens, output_tokens)
         """
         logger.debug(f"Generating with {self.model_name}, temp={temperature}")
 
@@ -92,8 +92,8 @@ class LLMInterface:
         elif "gemini" in self.model_name.lower():
             return self._generate_gemini(prompt, temperature, max_tokens)
 
-    def _generate_claude(self, prompt: str, temperature: float, max_tokens: int) -> str:
-        """Generate using Anthropic Claude."""
+    def _generate_claude(self, prompt: str, temperature: float, max_tokens: int):
+        """Generate using Anthropic Claude. Returns (text, usage)."""
         try:
             message = self.client.messages.create(
                 model=self.model_name,
@@ -101,7 +101,11 @@ class LLMInterface:
                 temperature=temperature,
                 messages=[{"role": "user", "content": prompt}]
             )
-            return message.content[0].text
+            usage = {
+                "input_tokens": message.usage.input_tokens,
+                "output_tokens": message.usage.output_tokens,
+            }
+            return message.content[0].text, usage
         except Exception as e:
             logger.error(f"Claude API error: {e}")
             logger.error(f"Model: {self.model_name}")
@@ -109,8 +113,8 @@ class LLMInterface:
             logger.error(f"Max tokens: {max_tokens}, Temperature: {temperature}")
             raise
 
-    def _generate_openai(self, prompt: str, temperature: float, max_tokens: int) -> str:
-        """Generate using OpenAI GPT."""
+    def _generate_openai(self, prompt: str, temperature: float, max_tokens: int):
+        """Generate using OpenAI GPT. Returns (text, usage)."""
         try:
             response = self.client.chat.completions.create(
                 model=self.model_name,
@@ -118,7 +122,11 @@ class LLMInterface:
                 temperature=temperature,
                 max_tokens=max_tokens
             )
-            return response.choices[0].message.content
+            usage = {
+                "input_tokens": response.usage.prompt_tokens,
+                "output_tokens": response.usage.completion_tokens,
+            }
+            return response.choices[0].message.content, usage
         except Exception as e:
             logger.error(f"OpenAI API error: {e}")
             logger.error(f"Model: {self.model_name}")
@@ -126,8 +134,8 @@ class LLMInterface:
             logger.error(f"Max tokens: {max_tokens}, Temperature: {temperature}")
             raise
 
-    def _generate_gemini(self, prompt: str, temperature: float, max_tokens: int) -> str:
-        """Generate using Google Gemini."""
+    def _generate_gemini(self, prompt: str, temperature: float, max_tokens: int):
+        """Generate using Google Gemini. Returns (text, usage)."""
         try:
             generation_config = genai.types.GenerationConfig(
                 temperature=temperature,
@@ -137,7 +145,12 @@ class LLMInterface:
                 prompt,
                 generation_config=generation_config
             )
-            return response.text
+            meta = response.usage_metadata
+            usage = {
+                "input_tokens": meta.prompt_token_count if meta else 0,
+                "output_tokens": meta.candidates_token_count if meta else 0,
+            }
+            return response.text, usage
         except Exception as e:
             logger.error(f"Gemini API error: {e}")
             logger.error(f"Model: {self.model_name}")
