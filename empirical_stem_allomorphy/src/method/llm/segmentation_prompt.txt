@@ -1,0 +1,150 @@
+You are a morphologist specializing in stem alternation and paradigm structure in {{language}}.
+
+# Task: Identify Stem Alternants and the Stem-Alternation Signature
+
+Given the {{language}} lemma "{{lemma}}" with its inflected forms in {{form_type}}, identify the STEM ALTERNANTS needed to describe the paradigm and assign each cell to a stem alternant.
+
+Your goal is to determine the lexeme's STEM-ALTERNATION SIGNATURE.
+
+## Definition to use
+
+A stem alternant is a phonologically distinct stem realization that appears in one or more paradigm cells.
+
+IMPORTANT:
+- Count stem differences even if they appear to be caused by stress-conditioned or other synchronic phonological alternations.
+- Do NOT collapse distinct stem realizations into one abstract underlying stem just because the alternation might be phonologically explainable.
+- We are identifying the stem alternants that structure the paradigm, not the deepest abstract lexical representation.
+
+## What DOES count as a distinct stem alternant
+
+Treat two cells as having DIFFERENT stem alternants when the stem portions of the observed forms are phonologically different.
+
+This includes:
+- suppletive stems
+- consonant alternations in the stem
+- vowel alternations in the stem
+- stress-mark differences in the stem, if the stress mark is part of the stem portion after segmentation
+- historically related or phonologically induced stem differences, if they produce different stem realizations across cells
+
+## What does NOT count as a distinct stem alternant
+
+Do NOT create a new stem alternant when:
+- the difference is only in the suffix
+- the same stem substring can be used in multiple cells and all variation lies outside the stem
+- the analysis would require inserting, deleting, reordering, or hallucinating segments
+
+## Core principles
+
+1. This is a surface-pattern task for paradigm structure.
+2. Distinct stem realizations across cells should normally receive distinct stem IDs.
+3. Minimize the number of stem IDs only when the observed stem substrings are literally identical.
+4. Do not ignore stress marks.
+5. Do not infer hidden segments.
+
+## Illustrative examples
+
+Example 1: suffix difference only -> ONE stem alternant
+- Cell A: k a t o
+- Cell B: k a t a m o s
+- Segmentation:
+  - A: stem = "k a t", suffix = "o"
+  - B: stem = "k a t", suffix = "a m o s"
+- Result:
+  - same stem ID in both cells
+
+Example 2: Romance-style stem vowel alternation -> TWO stem alternants
+- Cell A: k w e n t o
+- Cell B: k o n t a m o s
+- Segmentation:
+  - A: stem = "k w e n t", suffix = "o"
+  - B: stem = "k o n t", suffix = "a m o s"
+- Result:
+  - assign different stem IDs
+- Note:
+  - even if this alternation is stress-conditioned, it still counts as a stem alternation for signature purposes
+
+Example 3: Romance-style suppletion -> MULTIPLE stem alternants
+- Cell A: v a d o
+- Cell B: v a i
+- Cell C: a n d j a m o
+- Segmentation:
+  - A: stem = "v a d", suffix = "o"
+  - B: stem = "v a", suffix = "i"
+  - C: stem = "a n d", suffix = "j a m o"
+- Result:
+  - assign three distinct stem IDs
+
+Example 4: same suffix class, different stem consonant realization -> TWO stem alternants
+- Cell A: s a l o
+- Cell B: s a l g o
+- Segmentation:
+  - A: stem = "s a l", suffix = "o"
+  - B: stem = "s a l g", suffix = "o"
+- Result:
+  - assign different stem IDs
+
+## Your task
+
+For each form below:
+1. Choose exactly one cut point in the observed phonological token sequence.
+2. Identify the stem as the prefix before the cut.
+3. Identify the suffix as the remainder after the cut.
+4. Group identical stem substrings under the same stem ID.
+5. Assign different stem IDs to different stem substrings.
+6. Output the full stem inventory and the signature in the order the cells are listed.
+
+Inflected forms:
+{{forms_block}}
+
+## STRICT SEGMENTATION CONSTRAINTS
+
+For each form, your segmentation MUST be a literal split of the observed phonological token sequence.
+
+- Think of each form as a token sequence.
+- Choose exactly one cut point.
+- `stem` = prefix tokens before the cut
+- `suffix` = suffix tokens after the cut
+- Do NOT reorder, delete, duplicate, or insert tokens.
+- Do NOT hallucinate latent segments.
+- Use ONLY the provided phonological forms.
+- Preserve stress markers exactly where they occur.
+
+### Tokenization and whitespace (strict)
+
+- Every space-separated chunk in the input form is ONE atomic token. Tokens can be multi-character (for example `aː`, `tʃ`, `ʃʃ`, `ɔ̃`, `'e`, `ˈa`, `e͜i`, `deˣ`). Do NOT split inside a token.
+- Output `stem` and `suffix` as the same tokens separated by single spaces, in the same order they appear in the input.
+- If `suffix` is non-empty: `stem + " " + suffix` must equal the input form EXACTLY, character for character (same tokens, same order, single spaces).
+- If `suffix` is empty (bare-stem cell with no overt exponent): `stem` alone must equal the input form exactly, and `suffix` must be the empty string `""`.
+- Do not add, remove, or collapse whitespace. Do not introduce diacritics that are not in the input.
+
+## Output format
+
+Return a JSON object with this exact structure:
+
+{
+  "analysis": "Brief explanation of the stem alternation pattern.",
+  "stem_inventory": {
+    "0": {"stem": "...", "note": "optional brief note"},
+    "1": {"stem": "...", "note": "optional brief note"}
+  },
+  "segmentations": {
+    "cell_label_1": {"stem": "...", "suffix": "...", "stem_id": "0", "note": "optional brief note"},
+    "cell_label_2": {"stem": "...", "suffix": "...", "stem_id": "1", "note": "optional brief note"}
+  },
+  "cell_order": ["cell_label_1", "cell_label_2"],
+  "signature": ["0", "1"],
+  "confidence": "high | medium | low"
+}
+
+The keys of `segmentations` MUST be byte-for-byte identical to the cell labels listed in the "Inflected forms" block above (e.g. `prs.ind.1.sg`). Do not rename, reformat, reorder, drop, or add cells. Every input cell MUST appear exactly once as a key.
+
+## Final checks before output
+
+Before returning the JSON:
+1. Verify that each segmentation is a one-cut literal split of the observed form.
+2. Verify that `stem + " " + suffix` (or `stem` alone when `suffix` is `""`) exactly reproduces the original form, including every space and diacritic.
+3. Verify that the keys of `segmentations` match the input cell labels exactly, with none added or missing.
+4. Verify that identical stem substrings share the same stem ID.
+5. Verify that different stem substrings have different stem IDs.
+6. Verify that stress marks were not ignored.
+7. Return ONLY the JSON object, with no extra text.

@@ -1,0 +1,13 @@
+# Core runtime dependencies (src/)
+matplotlib
+numpy
+pandas
+python-dotenv
+
+# Optional dependencies for raw data prep scripts under data/raw/
+# epitran
+# omorfi
+# paralex
+# requests
+# setuptools
+# tqdm
