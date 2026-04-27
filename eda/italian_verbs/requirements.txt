@@ -1,5 +1,0 @@
-pandas
-numpy
-regex
-matplotlib
-pytest
