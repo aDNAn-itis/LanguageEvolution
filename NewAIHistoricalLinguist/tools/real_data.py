@@ -117,13 +117,14 @@ def load_new_style_csv(path: str) -> Tuple[Dict[str, str], int]:
     for entry in body:
       lexeme = entry[indices["lexeme"]].split("_")[0]
       if lexeme != current_lexeme:
-        num_slots = make_entry(lexeme, stems, affixes, num_slots)
+        if current_lexeme:
+          num_slots = make_entry(current_lexeme, stems, affixes, num_slots)
         current_lexeme = lexeme
         stems = []
         affixes = []
       affixes.append(entry[indices["suffix"]])
       stems.append(entry[indices["stem"]])
-  num_slots = make_entry(lexeme, stems, affixes, num_slots)
+  num_slots = make_entry(current_lexeme, stems, affixes, num_slots)
   return entries, num_slots
 
 
