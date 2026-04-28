@@ -340,7 +340,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         .label-cell {
             flex: 1;
             max-width: 120px;
-            font-size: 0.85em;
+            font-size: 0.7em;
             color: #555;
             text-align: center;
             word-wrap: break-word;
@@ -532,7 +532,12 @@ def escape_html(text: str) -> str:
 
 def shorten_language_name(full_name: str) -> str:
     """
-    Shorten language name by taking prefix up to first number.
+    Shorten language name intelligently.
+
+    For synthetic languages (starting with "synth"), keep the identifying number
+    (e.g., "synth_bot_49" from "synth_bot_49__adoption_method__degree__seed_1003_00_00").
+
+    For other languages, take prefix up to first number.
 
     Args:
         full_name: Full language name from filename
@@ -540,8 +545,17 @@ def shorten_language_name(full_name: str) -> str:
     Returns:
         Shortened name
     """
-    # Find first digit in the name
     import re
+
+    # Special handling for synthetic languages
+    if full_name.lower().startswith('synth'):
+        # Remove model information (e.g., _aihl_claude-sonnet-4-20250514_gemini-2.5-pro)
+        short_name = re.sub(r'_aihl.*$', '', full_name)
+        # Remove trailing _NN_NN patterns (e.g., _00_00)
+        short_name = re.sub(r'(_\d+_\d+)+$', '', short_name)
+        return short_name
+
+    # For other languages, find first digit in the name
     match = re.search(r'\d', full_name)
     if match:
         # Take everything before the first digit
@@ -611,9 +625,10 @@ def generate_summary_chart(language_scores: List[tuple]) -> str:
 
     # Generate labels below the chart
     for lang_name, avg_score in language_scores:
-        short_name = shorten_language_name(lang_name)
+        # Format the shortened name for display (underscores to spaces, title case)
+        display_name = lang_name.replace('_', ' ').title()
         html += f"""
-                    <div class="label-cell" title="{escape_html(lang_name)}">{escape_html(short_name)}</div>
+                    <div class="label-cell" title="{escape_html(display_name)}">{escape_html(display_name)}</div>
         """
 
     html += """
@@ -674,8 +689,11 @@ def generate_html_report(results_files: List[Path], output_file: Path):
     language_scores = []
 
     for results_file in results_files:
-        # Use filename as language name
-        language_name = results_file.stem.replace('_aihl', '').replace('_', ' ').title()
+        # Shorten the raw filename first, then format for display
+        raw_name = results_file.stem
+        shortened = shorten_language_name(raw_name)
+        # Convert to display format (underscores to spaces, title case)
+        language_name = shortened.replace('_', ' ').title()
 
         # Load rounds
         rounds = load_jsonl_results(results_file)
@@ -689,9 +707,10 @@ def generate_html_report(results_files: List[Path], output_file: Path):
         final_assessor = final_round.get('assessor_rating', 0)
         final_critic = final_round.get('critic_rating', 0)
         avg_score = (final_assessor + final_critic) / 2.0
-        language_scores.append((language_name, avg_score))
+        # Store the shortened (unformatted) name for later use in charts
+        language_scores.append((shortened, avg_score))
 
-        # Generate panel
+        # Generate panel with formatted name
         content += generate_language_panel(language_name, rounds)
 
     # Generate summary chart if we have any languages

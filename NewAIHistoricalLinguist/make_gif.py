@@ -54,9 +54,8 @@ def parse_html_scores(html_file: Path) -> Tuple[str, List[Tuple[str, float]]]:
             label_pattern2 = r'<div class="label-cell"[^>]*>([^<]+)</div>'
             labels = re.findall(label_pattern2, html_content)
 
-    # Truncate labels at _<digits> pattern (e.g., _01, _23, _1, _001)
-    # This removes numeric suffixes from language names
-    labels = [re.sub(r' \d+.*$', '', label) for label in labels]
+    # Labels from HTML are already shortened and formatted by generate_html_report.py
+    # No additional shortening needed
 
     # Combine into list of tuples
     language_scores = list(zip(labels, scores))
@@ -67,7 +66,9 @@ def parse_html_scores(html_file: Path) -> Tuple[str, List[Tuple[str, float]]]:
 def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
                            title: str,
                            all_languages: List[str],
-                           consistently_high: set = None) -> Image.Image:
+                           consistently_high: set = None,
+                           consistently_middling: set = None,
+                           consistently_low: set = None) -> Image.Image:
     """
     Create a bar chart as a PIL Image.
 
@@ -76,12 +77,18 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
         title: Title for the chart
         all_languages: All language names across all frames (for consistent ordering)
         consistently_high: Set of languages that are >= 3.0 in all frames
+        consistently_middling: Set of languages that are >= 2.0 in all frames
+        consistently_low: Set of languages that are >= 1.0 in all frames
 
     Returns:
         PIL Image of the bar chart
     """
     if consistently_high is None:
         consistently_high = set()
+    if consistently_middling is None:
+        consistently_middling = set()
+    if consistently_low is None:
+        consistently_low = set()
 
     # Create figure with larger size for better plot area
     fig, ax = plt.subplots(figsize=(12, 6))
@@ -96,16 +103,16 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
     # Create bar chart
     bars = ax.bar(range(len(languages)), scores)
 
-    # Color bars based on scores and consistency
+    # Color bars based on consistency thresholds
     for i, (bar, score, lang) in enumerate(zip(bars, scores, languages)):
         if lang in consistently_high:
-            bar.set_color('#3498db')  # Blue for consistently high
-        elif score >= 3.0:
-            bar.set_color('#27ae60')  # Green
-        elif score >= 2.0:
-            bar.set_color('#f39c12')  # Orange
+            bar.set_color('#3498db')  # Blue: Always ≥3.0
+        elif lang in consistently_middling:
+            bar.set_color('#27ae60')  # Green: Always ≥2.0
+        elif lang in consistently_low:
+            bar.set_color('#f39c12')  # Orange: Always ≥1.0
         else:
-            bar.set_color('#e74c3c')  # Red
+            bar.set_color('#e74c3c')  # Red: Sometimes <1.0
 
         # Add value labels on top of bars
         if score > 0:
@@ -118,7 +125,7 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
     ax.set_title(f'AI Historical Linguist Scores\n{title}',
                 fontsize=11, fontweight='bold', pad=15)
     ax.set_xticks(range(len(languages)))
-    ax.set_xticklabels(languages, rotation=45, ha='right', fontsize=8)
+    ax.set_xticklabels(languages, rotation=45, ha='right', fontsize=6)
     ax.tick_params(axis='y', labelsize=8)
     ax.grid(axis='y', alpha=0.3)
 
@@ -128,9 +135,9 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
 
     # Add legend with smaller font
     blue_patch = mpatches.Patch(color='#3498db', label='Always ≥3.0')
-    green_patch = mpatches.Patch(color='#27ae60', label='≥3.0: Plausible')
-    orange_patch = mpatches.Patch(color='#f39c12', label='2.0-2.9: Neutral')
-    red_patch = mpatches.Patch(color='#e74c3c', label='<2.0: Implausible')
+    green_patch = mpatches.Patch(color='#27ae60', label='Always ≥2.0')
+    orange_patch = mpatches.Patch(color='#f39c12', label='Always ≥1.0')
+    red_patch = mpatches.Patch(color='#e74c3c', label='Sometimes <1.0')
     ax.legend(handles=[blue_patch, green_patch, orange_patch, red_patch],
              loc='upper right', fontsize=7)
 
@@ -178,23 +185,37 @@ def create_animated_gif(html_files: List[Path],
     all_languages = sorted(all_languages_set)
     print(f"\nLanguages found: {', '.join(all_languages)}")
 
-    # Determine which languages are consistently >= 3.0 across all frames
-    consistently_high = set(all_languages)
+    # Determine consistency levels across all frames
+    consistently_high = set(all_languages)  # Always >= 3.0
+    consistently_middling = set(all_languages)  # Always >= 2.0
+    consistently_low = set(all_languages)  # Always >= 1.0
+
     for report_name, language_scores in all_data:
         score_dict = dict(language_scores)
         for lang in list(consistently_high):
             if score_dict.get(lang, 0) < 3.0:
                 consistently_high.discard(lang)
+        for lang in list(consistently_middling):
+            if score_dict.get(lang, 0) < 2.0:
+                consistently_middling.discard(lang)
+        for lang in list(consistently_low):
+            if score_dict.get(lang, 0) < 1.0:
+                consistently_low.discard(lang)
 
     if consistently_high:
-        print(f"\nLanguages consistently ≥3.0: {', '.join(sorted(consistently_high))}")
+        print(f"\nLanguages always ≥3.0: {', '.join(sorted(consistently_high))}")
+    if consistently_middling:
+        print(f"Languages always ≥2.0: {', '.join(sorted(consistently_middling))}")
+    if consistently_low:
+        print(f"Languages always ≥1.0: {', '.join(sorted(consistently_low))}")
 
     # Create frames
     print("\nGenerating frames...")
     frames = []
     for i, (report_name, language_scores) in enumerate(all_data, 1):
         print(f"  Frame {i}/{len(all_data)}: {report_name}")
-        frame = create_bar_chart_frame(language_scores, report_name, all_languages, consistently_high)
+        frame = create_bar_chart_frame(language_scores, report_name, all_languages,
+                                      consistently_high, consistently_middling, consistently_low)
         frames.append(frame)
 
     # Save as animated GIF
