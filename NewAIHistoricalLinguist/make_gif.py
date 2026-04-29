@@ -69,7 +69,8 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
                            consistently_high: set = None,
                            consistently_middling: set = None,
                            consistently_low: set = None,
-                           always_one: set = None) -> Image.Image:
+                           always_one: set = None,
+                           error_bars: Dict[str, float] = None) -> Image.Image:
     """
     Create a bar chart as a PIL Image.
 
@@ -81,6 +82,7 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
         consistently_middling: Set of languages that are >= 2.0 in all frames
         consistently_low: Set of languages that are >= 1.0 in all frames
         always_one: Set of languages that are always exactly 1.0 in all frames
+        error_bars: Dict mapping language names to standard deviation values (optional)
 
     Returns:
         PIL Image of the bar chart
@@ -104,8 +106,14 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
     scores = [score_dict.get(lang, 0) for lang in all_languages]
     languages = all_languages
 
-    # Create bar chart
-    bars = ax.bar(range(len(languages)), scores)
+    # Get error bar values if provided
+    yerr = None
+    if error_bars is not None:
+        yerr = [error_bars.get(lang, 0) for lang in all_languages]
+
+    # Create bar chart with optional error bars
+    bars = ax.bar(range(len(languages)), scores, yerr=yerr,
+                  error_kw={'elinewidth': 1, 'capsize': 3, 'capthick': 1})
 
     # Color bars based on consistency thresholds
     for i, (bar, score, lang) in enumerate(zip(bars, scores, languages)):
@@ -189,30 +197,40 @@ def create_mean_png(html_files: List[Path],
     all_languages = sorted(all_languages_set)
     print(f"\nLanguages found: {', '.join(all_languages)}")
 
-    # Calculate mean scores for each language
-    language_mean_scores = {}
-    language_score_counts = {lang: 0 for lang in all_languages}
+    # Calculate mean scores and standard deviations for each language
+    language_scores_by_lang = {lang: [] for lang in all_languages}
 
     for report_name, language_scores in all_data:
         score_dict = dict(language_scores)
         for lang in all_languages:
             if lang in score_dict:
-                if lang not in language_mean_scores:
-                    language_mean_scores[lang] = 0.0
-                language_mean_scores[lang] += score_dict[lang]
-                language_score_counts[lang] += 1
+                language_scores_by_lang[lang].append(score_dict[lang])
 
-    # Calculate means
+    # Calculate means and standard deviations
+    language_mean_scores = {}
+    language_std_devs = {}
+
     for lang in all_languages:
-        if language_score_counts[lang] > 0:
-            language_mean_scores[lang] /= language_score_counts[lang]
+        scores = language_scores_by_lang[lang]
+        if scores:
+            import statistics
+            language_mean_scores[lang] = statistics.mean(scores)
+            # Only calculate std dev if we have more than one score
+            if len(scores) > 1:
+                language_std_devs[lang] = statistics.stdev(scores)
+            else:
+                language_std_devs[lang] = 0.0
+        else:
+            language_mean_scores[lang] = 0.0
+            language_std_devs[lang] = 0.0
 
     # Convert to list of tuples for compatibility
     mean_scores_list = [(lang, language_mean_scores.get(lang, 0.0)) for lang in all_languages]
 
-    print("\nMean scores:")
+    print("\nMean scores (± std dev):")
     for lang, mean_score in mean_scores_list:
-        print(f"  {lang}: {mean_score:.2f}")
+        std_dev = language_std_devs.get(lang, 0.0)
+        print(f"  {lang}: {mean_score:.2f} ± {std_dev:.2f}")
 
     # Determine consistency levels (languages that meet threshold in ALL frames)
     consistently_high = set(all_languages)
@@ -235,11 +253,11 @@ def create_mean_png(html_files: List[Path],
             if score_dict.get(lang, 0) != 1.0:
                 always_one.discard(lang)
 
-    # Create frame with mean scores
-    print(f"\nGenerating PNG with mean scores...")
-    frame = create_bar_chart_frame(mean_scores_list, "Mean Scores Across All Reports",
+    # Create frame with mean scores and error bars
+    print(f"\nGenerating PNG with mean scores and error bars...")
+    frame = create_bar_chart_frame(mean_scores_list, "Mean Scores Across All Reports (± SD)",
                                    all_languages, consistently_high, consistently_middling,
-                                   consistently_low, always_one)
+                                   consistently_low, always_one, language_std_devs)
 
     # Save as PNG
     print(f"\nSaving PNG to {output_file}...")
