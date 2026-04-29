@@ -160,6 +160,95 @@ def create_bar_chart_frame(language_scores: List[Tuple[str, float]],
     return image
 
 
+def create_mean_png(html_files: List[Path],
+                    output_file: Path):
+    """
+    Create a PNG showing mean scores across all HTML reports.
+
+    Args:
+        html_files: List of HTML report files
+        output_file: Output PNG file path
+    """
+    print(f"Processing {len(html_files)} HTML files for mean scores...")
+
+    # Extract data from all files
+    all_data = []
+    all_languages_set = set()
+
+    for html_file in html_files:
+        report_name, language_scores = parse_html_scores(html_file)
+        all_data.append((report_name, language_scores))
+
+        # Collect all language names
+        for lang, _ in language_scores:
+            all_languages_set.add(lang)
+
+        print(f"  {html_file.name}: {len(language_scores)} languages")
+
+    # Sort languages alphabetically for consistent ordering
+    all_languages = sorted(all_languages_set)
+    print(f"\nLanguages found: {', '.join(all_languages)}")
+
+    # Calculate mean scores for each language
+    language_mean_scores = {}
+    language_score_counts = {lang: 0 for lang in all_languages}
+
+    for report_name, language_scores in all_data:
+        score_dict = dict(language_scores)
+        for lang in all_languages:
+            if lang in score_dict:
+                if lang not in language_mean_scores:
+                    language_mean_scores[lang] = 0.0
+                language_mean_scores[lang] += score_dict[lang]
+                language_score_counts[lang] += 1
+
+    # Calculate means
+    for lang in all_languages:
+        if language_score_counts[lang] > 0:
+            language_mean_scores[lang] /= language_score_counts[lang]
+
+    # Convert to list of tuples for compatibility
+    mean_scores_list = [(lang, language_mean_scores.get(lang, 0.0)) for lang in all_languages]
+
+    print("\nMean scores:")
+    for lang, mean_score in mean_scores_list:
+        print(f"  {lang}: {mean_score:.2f}")
+
+    # Determine consistency levels (languages that meet threshold in ALL frames)
+    consistently_high = set(all_languages)
+    consistently_middling = set(all_languages)
+    consistently_low = set(all_languages)
+    always_one = set(all_languages)
+
+    for report_name, language_scores in all_data:
+        score_dict = dict(language_scores)
+        for lang in list(consistently_high):
+            if score_dict.get(lang, 0) < 3.0:
+                consistently_high.discard(lang)
+        for lang in list(consistently_middling):
+            if score_dict.get(lang, 0) < 2.0:
+                consistently_middling.discard(lang)
+        for lang in list(consistently_low):
+            if score_dict.get(lang, 0) < 1.0:
+                consistently_low.discard(lang)
+        for lang in list(always_one):
+            if score_dict.get(lang, 0) != 1.0:
+                always_one.discard(lang)
+
+    # Create frame with mean scores
+    print(f"\nGenerating PNG with mean scores...")
+    frame = create_bar_chart_frame(mean_scores_list, "Mean Scores Across All Reports",
+                                   all_languages, consistently_high, consistently_middling,
+                                   consistently_low, always_one)
+
+    # Save as PNG
+    print(f"\nSaving PNG to {output_file}...")
+    frame.save(output_file, 'PNG')
+
+    print(f"✓ Created {output_file}")
+    print(f"  Size: {output_file.stat().st_size / 1024:.1f} KB")
+
+
 def create_animated_gif(html_files: List[Path],
                        output_file: Path,
                        duration: int = 1000):
@@ -249,7 +338,7 @@ def create_animated_gif(html_files: List[Path],
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Create animated GIF from AI Historical Linguist HTML report bar charts'
+        description='Create animated GIF or mean PNG from AI Historical Linguist HTML report bar charts'
     )
     parser.add_argument(
         'html_files',
@@ -261,13 +350,18 @@ def main():
         '-o', '--output',
         type=str,
         default='comparison.gif',
-        help='Output GIF filename (default: comparison.gif)'
+        help='Output GIF or PNG filename (default: comparison.gif)'
     )
     parser.add_argument(
         '-d', '--duration',
         type=int,
         default=1000,
         help='Duration of each frame in milliseconds (default: 1000)'
+    )
+    parser.add_argument(
+        '--mean',
+        action='store_true',
+        help='Create PNG with mean scores instead of animated GIF'
     )
 
     args = parser.parse_args()
@@ -301,8 +395,15 @@ def main():
             print(f"Error: File not found: {f}")
             return 1
 
-    # Create GIF
-    create_animated_gif(html_files, output_file, args.duration)
+    # Create output based on mode
+    if args.mean:
+        # Ensure output has .png extension
+        if not output_file.suffix.lower() == '.png':
+            output_file = output_file.with_suffix('.png')
+        create_mean_png(html_files, output_file)
+    else:
+        # Create animated GIF
+        create_animated_gif(html_files, output_file, args.duration)
 
 
 if __name__ == '__main__':
