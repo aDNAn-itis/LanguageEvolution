@@ -1,6 +1,0 @@
-absl-py
-matplotlib
-numpy
-pynini
-scipy
-sklearn
