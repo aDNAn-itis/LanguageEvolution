@@ -39,7 +39,7 @@ USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   False,
   "Weight samples by stem frequencies.",
 )
-TEMPL = flags.DEFINE_string("templ", "run_templ.yml", "YAML template")
+TEMPL = flags.DEFINE_string("templ", "run_templ_2.yml", "YAML template")
 OUTPUT_BASE = flags.DEFINE_string(
   "output_base",
   "korean",
