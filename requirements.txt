@@ -7,3 +7,11 @@ scipy
 scikit-learn
 networkx
 black
+PyYAML
+Pillow
+jinja2
+jsonlines
+pandas
+anthropic
+google-generativeai
+openai
