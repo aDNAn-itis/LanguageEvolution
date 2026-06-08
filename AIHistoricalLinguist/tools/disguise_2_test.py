@@ -1,6 +1,6 @@
 """Test phonologically-aware disguising functionality."""
 
-from NewAIHistoricalLinguist.tools.disguise_2 import disguise
+from AIHistoricalLinguist.tools.disguise_2 import disguise
 
 from absl import logging
 from absl.testing import absltest

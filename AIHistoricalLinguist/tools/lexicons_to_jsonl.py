@@ -23,8 +23,8 @@ sys.path.append(os.path.abspath("./analysis"))
 
 import jsonlines
 import glob
-import NewAIHistoricalLinguist.tools.get_examples as ge
-import NewAIHistoricalLinguist.tools.real_data as rd
+import AIHistoricalLinguist.tools.get_examples as ge
+import AIHistoricalLinguist.tools.real_data as rd
 
 from absl import app
 from absl import flags

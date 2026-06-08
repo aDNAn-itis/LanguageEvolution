@@ -3,11 +3,11 @@ import os
 
 sys.path.append(os.path.abspath("analysis"))
 
-import NewAIHistoricalLinguist.tools.get_examples as ge
+import AIHistoricalLinguist.tools.get_examples as ge
 import csv
 import random
 
-from NewAIHistoricalLinguist.tools.disguise_2 import disguise
+from AIHistoricalLinguist.tools.disguise_2 import disguise
 from absl import flags
 from collections import defaultdict
 from typing import Dict, Tuple
