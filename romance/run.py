@@ -53,7 +53,7 @@ SIGMOID_SCALE = flags.DEFINE_float(
 COMPRESSION_POLICY = flags.DEFINE_enum(
   "compression_policy",
   "snap_to_shape",
-  ["snap_to_shape", "drastic"],
+  ["snap_to_shape", "drastic", "none"],
   "Compression policy to choose",
 )
 COMPRESSION_THRESH = flags.DEFINE_float(
@@ -164,6 +164,7 @@ def build_template() -> Tuple[str, str]:
     main_seed=main_seed,
     stem_form_is_target=stem_form_is_target,
     affix_form_is_target=affix_form_is_target,
+    # NB these are not actually used in the template...
     compression_policy=compression_policy,
     compression_thresh=compression_thresh,
     slot_proportional_weighting=slot_proportional_weighting,
