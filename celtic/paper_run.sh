@@ -3,4 +3,10 @@
 ## Use seed 161
 python3 celtic/run.py --adoption_prob=0.2 --mutation_prob=0.2 --num_agents=50 --balanced --run --nutts=400 --nits=1200 --yaml=run_templ_2.yml --novelty=0.6 --agent_selection=degree_high --seed=161
 python3 celtic/run.py --adoption_prob=0.2 --mutation_prob=0.2 --num_agents=50 --nobalanced --run --nutts=400 --nits=1200 --yaml=run_templ_2.yml --novelty=0.6 --agent_selection=degree_high --seed=161
-python3 celtic/run.py --adoption_prob=0.2 --mutation_prob=0.2 --num_agents=50 --balanced --run --nutts=400 --nits=1200 --yaml=run_templ_2.yml --novelty=0.6 --agent_selection=degree_low --seed=161
+## After these have finished:
+##
+## python3 celtic/compute_celtic_stats_2.py
+##
+## then
+##
+## celtic/plot_celtic_stats.sh
