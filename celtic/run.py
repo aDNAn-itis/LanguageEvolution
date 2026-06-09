@@ -28,7 +28,7 @@ NOVELTY = flags.DEFINE_float(
 NUM_AGENTS = flags.DEFINE_integer("num_agents", 20, "Number of agents")
 NITS = flags.DEFINE_integer("nits", 201, "Number of iterations")
 NUTTS = flags.DEFINE_integer("nutts", 100, "Number of utterances")
-YAML = flags.DEFINE_string("yaml", "run_templ.yml", "YAML template to use")
+YAML = flags.DEFINE_string("yaml", "run_templ_2.yml", "YAML template to use")
 USE_SAMPLE_WEIGHTS = flags.DEFINE_bool(
   "use_sample_weights",
   False,
@@ -39,6 +39,7 @@ AGENT_SELECTION = flags.DEFINE_string(
   "random_within_component",
   "Agent selection method for applying rules",
 )
+SEED = flags.DEFINE_integer("seed", 950, "Seed")
 
 
 def build_template() -> Tuple[str, str]:
@@ -54,8 +55,8 @@ def build_template() -> Tuple[str, str]:
   mutation_prob = MUTATION_PROB.value
   yaml = YAML.value.replace(".yml", "")
   base_dir = (
-    f"celtic_{yaml}_{which}_{nutts}_{adoption_prob}_{mutation_prob}_"
-    f"no-{NOVELTY.value}_{AGENT_SELECTION.value}"
+    f"celtic_{yaml}_{SEED.value}_{which}_{nutts}_{adoption_prob}_"
+    f"{mutation_prob}_no-{NOVELTY.value}_{AGENT_SELECTION.value}"
   )
   templ = Template(templ).render(
     adoption_prob=adoption_prob,
@@ -69,6 +70,7 @@ def build_template() -> Tuple[str, str]:
     use_sample_weights=str(USE_SAMPLE_WEIGHTS.value).lower(),
     novelty=NOVELTY.value,
     agent_selection=AGENT_SELECTION.value,
+    seed=SEED.value,
   )
   return templ, base_dir
 

@@ -1,4 +1,4 @@
-seed: 950
+seed: {{ seed }}
 
 language:
   stems:
