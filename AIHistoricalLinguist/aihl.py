@@ -174,7 +174,8 @@ def run_dialogue(assessor_llm: LLMInterface,
                 num_dialects: int = 1,
                 max_tokens: int = 8192,
                 temperature: float = 0.7,
-                stats: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+                stats: Optional[Dict[str, Any]] = None,
+                sampling_seed: Optional[int] = None) -> List[Dict[str, Any]]:
     """
     Run the iterative dialogue between assessor and critic.
 
@@ -189,6 +190,7 @@ def run_dialogue(assessor_llm: LLMInterface,
         max_tokens: Maximum tokens for generation
         temperature: Temperature for generation
         stats: Dataset statistics to include in prompt
+        sampling_seed: Random seed used to sample paradigms, recorded in output
 
     Returns:
         List of dialogue rounds
@@ -233,6 +235,7 @@ def run_dialogue(assessor_llm: LLMInterface,
         # Record round 1
         round_data = {
             'round': 1,
+            'sampling_seed': sampling_seed,
             'prompt': initial_prompt,
             'assessor_response': assessor_response,
             'assessor_rating': assessor_score,
@@ -277,6 +280,7 @@ def run_dialogue(assessor_llm: LLMInterface,
             # Record round
             round_data = {
                 'round': round_num,
+                'sampling_seed': sampling_seed,
                 'prompt': revision_prompt,
                 'assessor_response': assessor_response,
                 'assessor_rating': assessor_score,
@@ -365,6 +369,15 @@ def main():
         default=0.7,
         help='Temperature for LLM generation (default: 0.7)'
     )
+    parser.add_argument(
+        '--sampling-seed',
+        type=int,
+        default=None,
+        help=(
+            'Random seed for paradigm sampling. Defaults to the historical '
+            'behavior: the total number of input lexemes.'
+        )
+    )
 
     args = parser.parse_args()
 
@@ -380,9 +393,9 @@ def main():
                 entry['dialect'] = dialect_name
         all_data.extend(data)
 
-    # Set seed based on total data length for reproducibility
-    seed = len(all_data)
-    logger.info(f"Using random seed: {seed}")
+    # Set seed based on total data length for backward-compatible reproducibility
+    seed = args.sampling_seed if args.sampling_seed is not None else len(all_data)
+    logger.info(f"Using sampling seed: {seed}")
 
     # Sample paradigms
     paradigm_samples, stats = sample_paradigms(
@@ -445,7 +458,8 @@ def main():
         num_dialects=len(args.data),
         max_tokens=args.max_tokens,
         temperature=args.temperature,
-        stats=stats
+        stats=stats,
+        sampling_seed=seed
     )
 
     # Print summary
