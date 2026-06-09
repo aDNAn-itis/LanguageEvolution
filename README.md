@@ -116,3 +116,17 @@ Run any experiment with `python run.py experiments/<name>.yml`.
 - [Architecture Overview](docs/architecture.md): Component map covering the main modules in `core/` and how they interact.
 
 If you only need the `core` library, import and construct `Simulation` directly with a normalised config dictionary from `core.utils`.
+
+## Experimental runs
+
+The `paper_experiments` directory contains settings for the main experiments
+reported in the paper.
+
+Scripts to run the default configurations for the Korean, Romance and Celtic
+experiments reported in the supplementary materials can be found in the
+`paper_run.sh` scripts in the respective directories.
+
+## Reference
+
+Aravinth Kulanthaivelu and Richard Sproat. 2026. "Agent-based models for the
+evolution of morphological alternation patterns." arXiv.
