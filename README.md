@@ -128,7 +128,7 @@ If you only need the `core` library, import and construct `Simulation` directly 
 
 ## Experimental runs
 
-The `paper_experiments` directory contains settings for the main experiments
+The `exploratory_experiments` directory contains settings for the main experiments
 reported in the paper.
 
 Scripts to run the default configurations for the Korean, Romance and Celtic
