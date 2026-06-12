@@ -35,13 +35,22 @@ At the core of the project is `core/Simulation`, which wires together a populati
 
 > Running `python run.py` with no argument automatically loads `experiments/default.yml`.
 
+## Reproducing the experiments
+
+The experiment sweep, result tables, and figures are reproduced through the
+pipeline in `exploratory_experiments/`; see
+[exploratory_experiments/README.md](exploratory_experiments/README.md) for
+the stage-by-stage guide.
+
 ## Repository layout
 
 - `run.py`: CLI entry point that loads configs, seeds RNGs, and executes `Simulation`.
 - `core/`: Library code implementing agents, networks, phonology, schedulers, caching, and metrics.
 - `experiments/`: YAML configs you can run directly or use as templates.
+- `exploratory_experiments/`: Pipeline for the experiment sweep, result tables, and figures.
+- `AIHistoricalLinguist/`: The AI Historical Linguist (AIHL) assessor/critic evaluation tool.
 - `data/`: Output directory (created at runtime) containing metrics, images, and caches.
-- `tests/`: Tsest suite covering adoption, agent behaviour, cascade events, ILM, and more.
+- `tests/`: Test suite covering adoption, agent behaviour, cascade events, ILM, and more.
 - `requirements.txt`: Dependency lock for the Python environment.
 - `docs/`: Additional documentation (configuration guide, architecture notes, and workflow tips).
 
