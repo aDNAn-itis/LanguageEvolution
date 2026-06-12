@@ -1,0 +1,46 @@
+{
+  "retrieved_date": "2026-04-15",
+  "note": "Prices in USD per million tokens (input / output). Verify before large runs — providers update pricing without notice.",
+  "sources": [
+    "https://platform.claude.com/docs/en/about-claude/pricing",
+    "https://ai.google.dev/gemini-api/docs/pricing",
+    "https://openai.com/api/pricing/"
+  ],
+  "models": {
+    "claude-sonnet-4-20250514": {
+      "input_per_mtok": 3.00,
+      "output_per_mtok": 15.00,
+      "note": "Claude Sonnet 4 (May 2025). Pricing approximated from Sonnet 4.x series."
+    },
+    "claude-opus-4-6": {
+      "input_per_mtok": 5.00,
+      "output_per_mtok": 25.00,
+      "note": "Claude Opus 4.6."
+    },
+    "claude-haiku-4-5-20251001": {
+      "input_per_mtok": 1.00,
+      "output_per_mtok": 5.00,
+      "note": "Claude Haiku 4.5."
+    },
+    "gemini-2.5-flash": {
+      "input_per_mtok": 0.30,
+      "output_per_mtok": 2.50,
+      "note": "Gemini 2.5 Flash (standard tier, non-batch)."
+    },
+    "gemini-2.5-pro": {
+      "input_per_mtok": 1.00,
+      "output_per_mtok": 10.00,
+      "note": "Gemini 2.5 Pro (up to 200K context)."
+    },
+    "gpt-5": {
+      "input_per_mtok": 0.625,
+      "output_per_mtok": 5.00,
+      "note": "GPT-5."
+    },
+    "gpt-5-mini": {
+      "input_per_mtok": 0.25,
+      "output_per_mtok": 2.00,
+      "note": "GPT-5 Mini."
+    }
+  }
+}
