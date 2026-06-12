@@ -7,7 +7,7 @@ Two stacked pipelines:
       listener's propagate the new stem across the whole paradigm.
 
 Usage:
-    python figure_scripts/agent_adoption_diagram.py   # saves PDF + PNG
+    python diagrams/agent_adoption_diagram.py   # saves PDF + PNG
 """
 
 from pathlib import Path
