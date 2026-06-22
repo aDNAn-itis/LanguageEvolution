@@ -92,6 +92,43 @@ simulation:
 
 Other supported events live in `core/simulation.py` and `core/network.py` (e.g., network splits/merges).
 
+#### Adoption-policy events (target components or agents)
+
+Adoption-policy events let you switch the **adoption method** mid-run, and optionally target
+only a **component** (after a split) or an explicit list of **agent IDs**.
+
+```yaml
+simulation:
+  events:
+    - tick: 100
+      type: adoption_policy   # alias: set_adoption_policy
+      params:
+        policy:
+          method: bernoulli
+          p: 0.05
+          novelty: 0.5
+        agent_selection: all
+
+    # Flat shorthand is also accepted.
+    - tick: 200
+      type: adoption_policy
+      params:
+        method: bernoulli
+        p: 0.1
+        novelty: 0.25
+        agent_selection: agents
+        selection_params:
+          agent_ids: [3, 7, 11]
+```
+
+- `policy`: Adoption policy config (must include `method`; see `core/adoption.py`).
+- `agent_selection`: `all` (default), `random`, `component`, `random_within_component`, `degree_high`,
+  `degree_low`, or `agents`.
+- `selection_params`: Extra arguments:
+  - `fraction` for `random` / `degree_high` / `degree_low` / `random_within_component`
+  - `component_id` for `component` / `random_within_component`
+  - `agent_ids` for `agents`
+
 #### Compression-policy events (target components or agents)
 
 Compression-policy events let you switch the **compression method** mid-run, and optionally target

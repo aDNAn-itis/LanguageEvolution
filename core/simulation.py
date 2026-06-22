@@ -20,8 +20,8 @@ class Simulation:
         agent grouping (emit groups) and update mode (barrier vs inline).
     events : dict
         Mapping from tick (int) to a list of event specifications
-        ``{"type": str, "params": dict}``. Supported types: ``split`` and
-        ``merge``; see ``Population.split``/``Population.merge`` for parameters.
+        ``{"type": str, "params": dict}``. Supported types include network,
+        cascade, compression-policy, and adoption-policy events.
     collector_params : dict
         Configuration forwarded to ``core.metrics.DataCollector``.
     population_params : dict
@@ -156,6 +156,8 @@ class Simulation:
             self.population.introduce_cascade(**params)
         elif etype in ("compression_policy", "set_compression_policy"):
             self.population.set_compression_policy(current_tick=current_tick, **params)
+        elif etype in ("adoption_policy", "set_adoption_policy"):
+            self.population.set_adoption_policy(**params)
 
     def run(self):
         self.collector.report_tick(self.population, 0)

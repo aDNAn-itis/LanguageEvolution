@@ -141,7 +141,13 @@ class SimulationTester(absltest.TestCase):
         super().tearDown()
 
     def _mk_sim(
-        self, *, n_agents=3, sched_mode="barrier", refine_order=None, ilm=None
+        self,
+        *,
+        n_agents=3,
+        sched_mode="barrier",
+        refine_order=None,
+        events=None,
+        ilm=None,
     ) -> Simulation:
         return Simulation(
             iterations=3,
@@ -150,7 +156,7 @@ class SimulationTester(absltest.TestCase):
                 "update_mode": sched_mode,
                 "refine_order": refine_order or list(range(n_agents)),
             },
-            events={},
+            events=events or {},
             collector_params={},
             population_params={
                 "num_agents": n_agents,
@@ -305,6 +311,40 @@ class SimulationTester(absltest.TestCase):
         self.assertEqual(
             len({a.component for a in sim.population.agents}), 3
         )  # component labels retained
+
+    def test_event_sets_adoption_policy(self):
+        """Scheduled adoption_policy events update selected agents only."""
+        logging.info("test_event_sets_adoption_policy()")
+
+        events = {
+            1: [
+                {
+                    "type": "adoption_policy",
+                    "params": {
+                        "method": "bernoulli",
+                        "p": 0.25,
+                        "novelty": 0.5,
+                        "agent_selection": "agents",
+                        "selection_params": {"agent_ids": [1]},
+                        "seed": 123,
+                    },
+                }
+            ]
+        }
+        sim = self._mk_sim(events=events)
+
+        sim.step(1)
+
+        for idx, ag in enumerate(sim.population.agents):
+            if idx == 1:
+                self.assertEqual(
+                    ag.adoption_policy.__class__.__name__, "BernoulliAdoption"
+                )
+                self.assertEqual(ag.adoption_policy.p, 0.25)
+                self.assertEqual(ag.adoption_policy.novelty, 0.5)
+            else:
+                self.assertEqual(ag.adoption_policy.p, 1.0)
+                self.assertEqual(ag.adoption_policy.novelty, 0.0)
 
     def test_ilm_turnover_occurs_on_schedule(self):
         """With ticks_per_generation=1, turnover should replace morphologies each step."""

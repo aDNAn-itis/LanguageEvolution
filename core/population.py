@@ -549,6 +549,66 @@ class Population:
                 # Reset schedule to align with the configured start.
                 agent._compression_tick = agent.compression_start
 
+    def set_adoption_policy(self, **kwargs) -> None:
+        """Change the adoption policy for a subset of agents.
+
+        Parameters
+        ----------
+        policy : dict, optional
+            Adoption policy configuration (e.g.,
+            {"method": "bernoulli", "p": 0.05, "novelty": 0.5}).
+            Must include a ``method`` key that maps to a registered policy.
+            For convenience, policy keys may also be provided directly in
+            ``kwargs`` (e.g., method/p/novelty beside agent_selection).
+        agent_selection : str | list[int], optional
+            Which agents to update. Supported: "all" (default), "random",
+            "component", "random_within_component", "degree_high",
+            "degree_low", "agents", or a literal list of agent indices.
+        selection_params : dict, optional
+            Extra selection arguments:
+            - fraction (for random/degree_* / random_within_component)
+            - component_id (for component / random_within_component / degree_*)
+            - agent_ids (for agents)
+        seed : int, optional
+            Random seed for reproducible selection and per-agent policy seeds.
+        """
+        from core.adoption import make_policy as make_adoption
+
+        event_keys = {"agent_selection", "selection_params", "seed"}
+        policy_cfg = kwargs.get("policy", None)
+        if policy_cfg is None:
+            policy_cfg = {k: v for k, v in kwargs.items() if k not in event_keys}
+        policy_cfg = dict(policy_cfg or {})
+
+        agent_selection = kwargs.get("agent_selection", "all")
+        selection_params = kwargs.get("selection_params", {}) or {}
+        seed = kwargs.get("seed", None)
+
+        if not policy_cfg or "method" not in policy_cfg:
+            print(
+                "\tWarning: No valid policy config provided, "
+                "skipping adoption policy change"
+            )
+            return
+
+        selected_agents = self._select_agents(agent_selection, selection_params, seed)
+        if not selected_agents:
+            print("\tWarning: No agents selected for adoption policy change, skipping")
+            return
+
+        print(
+            f"\tSetting adoption policy '{policy_cfg.get('method')}' "
+            f"for {len(selected_agents)} agents (selection={agent_selection})"
+        )
+
+        rng = random.Random(seed) if seed is not None else None
+        for agent_idx in selected_agents:
+            agent = self.agents[int(agent_idx)]
+            agent_policy_cfg = dict(policy_cfg)
+            if rng is not None and "seed" not in agent_policy_cfg:
+                agent_policy_cfg["seed"] = rng.getrandbits(32)
+            agent.adoption_policy = make_adoption(agent_policy_cfg)
+
     def introduce_cascade(self, **kwargs) -> None:
         """Introduce a new phonological cascade to selected agents.
 

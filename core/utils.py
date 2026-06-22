@@ -120,7 +120,15 @@ def normalise_yaml(cfg):
         t = int(ev.get("tick"))
         params = dict(ev.get("params", {}) or {})
         etype = str(ev.get("type", "")).lower()
-        if etype in {"split", "merge", "cascade", "compression_policy", "set_compression_policy"}:
+        if etype in {
+            "split",
+            "merge",
+            "cascade",
+            "compression_policy",
+            "set_compression_policy",
+            "adoption_policy",
+            "set_adoption_policy",
+        }:
             params["seed"] = event_rng.getrandbits(32)
         ev["params"] = params
         if t not in config["events"]:
