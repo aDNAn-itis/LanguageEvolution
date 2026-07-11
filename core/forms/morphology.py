@@ -12,9 +12,7 @@ import core.phonology.phonrules as phonrules
 # deal with additional rule sets.
 #
 # Also I'm not sure this is safe since mutation_2 may override mutation
-import celtic.mutation
 import celtic.mutation_2
-import korean.korean
 import korean.korean_2
 import romance.latin_to_romance
 

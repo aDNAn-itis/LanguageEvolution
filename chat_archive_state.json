@@ -1,4 +1,4 @@
 {
     "_description": "This file tracks the exact ID (step_index) of the last message saved to agent_responses_only.md. This ensures the script only appends NEW messages and never duplicates or deletes older chat history.",
-    "/home/adnan/.gemini/antigravity-cli/brain/8e9018be-5156-4ea8-80cc-777e8f4bd980/.system_generated/logs/transcript_full.jsonl": 261
+    "/home/adnan/.gemini/antigravity-cli/brain/8e9018be-5156-4ea8-80cc-777e8f4bd980/.system_generated/logs/transcript_full.jsonl": 351
 }

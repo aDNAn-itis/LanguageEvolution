@@ -246,12 +246,12 @@ def draw_network(
     nodes = sorted(G.nodes())
     values = [metric_map.get(n, 0.0) for n in nodes]
     norm = mpl.colors.Normalize(vmin=vmin, vmax=vmax)
-    cmap = mpl.cm.get_cmap(cmap_name)
+    cmap = plt.get_cmap(cmap_name)
     colors = [cmap(norm(v)) for v in values]
 
     comp_ids = [G.nodes[n].get("component_id", -1) for n in nodes]
     unique_cids = sorted(set(comp_ids))
-    comp_cmap = mpl.cm.get_cmap("tab20", max(1, len(unique_cids)))
+    comp_cmap = plt.get_cmap("tab20", max(1, len(unique_cids)))
     cid_to_color = {cid: comp_cmap(i) for i, cid in enumerate(unique_cids)}
     edge_colors = [cid_to_color[cid] for cid in comp_ids]
 
