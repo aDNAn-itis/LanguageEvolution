@@ -1,3 +1,18 @@
+# Agent-Based Morphological Alternation Project Context
+
+When answering questions or writing code in this workspace, always align with the following project context and mechanics:
+
+## Core Mechanics
+1. **Network Topology**: The simulation uses a **Scale-Free Social Network**. Social status is not programmed via explicit individual weights (like "boss" or "elder"); instead, "influencer" nodes (highly connected agents) naturally drive massive language shifts.
+2. **Bernoulli Adoption**: Agents probabilistically adopt new words upon hearing them, rather than immediately switching their lexicon.
+3. **Synonymy Avoidance**: Based on Carstairs-McCarthy’s theory. If agents encounter two different words for the same grammatical slot, they assume they mean slightly different things.
+4. **Mutations**: Variants are introduced via phonological drift (sound changes over time) or lexical alternative injection (suppletion).
+
+## Known Theoretical Quirks to Account For
+- **Macro over Micro**: The agents lack semantic awareness (meaning), so they will sometimes over-generate nonsensical suppletions (random replacements). 
+- **Success Metric**: The success of the simulation is NOT based on generating perfectly human-readable words, but on whether the resulting language's morphological rules mathematically match a **Power-Law curve** (a few rules used 90% of the time, and a long tail of rare irregularities).
+
+---
 
 ## 📂 CRITICAL WORKSPACE ORGANIZATION RULES
 
@@ -11,20 +26,22 @@ When acting in this environment, you MUST adhere to the following file-saving lo
    - **Purpose**: Pure, factual breakdowns of how the original Sakana AI authors wrote their codebase (engine logic, dictionary mappings, loops).
 
 3. **`research_idea.md`**
-   - **Purpose**: The pure theory for the Lossfunk fellowship and brain storming baout my new research idea
+   - **Purpose**: The pure theory for the Lossfunk fellowship (MARL, Noisy Channel, Zipf's Law, Bandwidth Bottleneck, Culture Clash).
 
 4. **`Implementation_Brainstorming.md`**
    - **Purpose**: The bridge between theory and engineering. This tracks how to physically hack the *new theory* into the *old code*.
 
 ---
 
-## 🏷️ THE SEMANTIC ROUTER PROTOCOL (AGENT DECISION)
+## 🏷️ THE SEMANTIC ROUTER PROTOCOL (FREE WILL)
 
 To ensure the user's automated backup script (`./saveagentchat.py`) routes your chat logs correctly, you MUST start your response with a tag. 
 
-**Do not follow rigid keywords. Use your AI intelligence to read the user's intent and choose the correct tag:**
+**You have absolute free will to choose between these two tags based entirely on your own understanding of the conversation:**
 
-- **`[OLD_CODE]`**: Use your intelligence. If the user is just asking you to explain how a file in the original Sakana AI repo works, tag it `[OLD_CODE]`.
-- **`[NEW_IDEA]`**: Use your intelligence. If the user is talking about their own research, proposing an idea, asking how to modify the code, discussing AGI, or brainstorming anything that isn't just a factual question about the original codebase, tag it `[NEW_IDEA]`. 
+- **`[OLD_CODE]`**
+- **`[NEW_IDEA]`**
 
-Trust your judgment. Analyze the conversation context and choose the most accurate tag.
+There are no rules, no keywords, and no hardcoded triggers. If the user is brainstorming about the old Sakana code, you can use `[OLD_CODE]`. If they are brainstorming about their new Lossfunk code, use `[NEW_IDEA]`. 
+
+Just read the chat, think about what file the user would want this saved in, and type the tag.
