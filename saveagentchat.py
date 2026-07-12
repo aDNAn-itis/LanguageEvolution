@@ -70,13 +70,17 @@ def append_new_messages(transcript_path):
                         agent_reply = f"## 🤖 AGENT:\n{content}\n\n---\n\n"
                         
                         # THE ROUTING LOGIC (The Brains of the Script)
-                        # If the agent uses the [NEW_IDEA] tag, route to Implementation_Brainstorming.md
-                        if "[NEW_IDEA]" in content:
+                        # If the agent uses the [DO_NOT_LOG] tag, we skip saving this conversation entirely.
+                        if "[DO_NOT_LOG]" in content:
+                            pending_user_prompt = "" # clear it without saving
+                        elif "[NEW_IDEA]" in content:
                             new_idea_content += pending_user_prompt + agent_reply
                             pending_user_prompt = "" # clear it
-                        # If it uses [OLD_CODE] or anything else, route to agent_responses_only.md
-                        else:
+                        elif "[OLD_CODE]" in content:
                             old_code_content += pending_user_prompt + agent_reply
+                            pending_user_prompt = "" # clear it
+                        # If no tag is found, we also skip saving to keep the logs clean.
+                        else:
                             pending_user_prompt = "" # clear it
                             
                     if step_index > max_step_in_current_run:

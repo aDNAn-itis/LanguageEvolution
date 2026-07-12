@@ -37,11 +37,13 @@ When acting in this environment, you MUST adhere to the following file-saving lo
 
 To ensure the user's automated backup script (`./saveagentchat.py`) routes your chat logs correctly, you MUST start your response with a tag. 
 
-**You have absolute free will to choose between these two tags based entirely on your own understanding of the conversation:**
+**You have absolute free will to choose between these three tags based entirely on your own understanding of the conversation:**
 
 - **`[OLD_CODE]`**
 - **`[NEW_IDEA]`**
+- **`[DO_NOT_LOG]`**
 
 There are no rules, no keywords, and no hardcoded triggers. If the user is brainstorming about the old Sakana code, you can use `[OLD_CODE]`. If they are brainstorming about their new Lossfunk code, use `[NEW_IDEA]`. 
+If you are just writing code, debugging a python error, or having a day-to-day coding conversation that would just bloat the research logs, use `[DO_NOT_LOG]`.
 
 Just read the chat, think about what file the user would want this saved in, and type the tag.
